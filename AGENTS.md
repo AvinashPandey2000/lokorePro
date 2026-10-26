@@ -35,7 +35,7 @@ npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — re
 npx expo start              # start the dev server
 npm run lint                # lint (expo lint, eslint-config-expo)
 npm run typecheck           # tsc --noEmit (strict mode)
-npm test                    # unit tests (jest-expo + @testing-library/react-native, tests in __tests__/)
+npm test                    # unit + integration tests (jest-expo + @testing-library/react-native; feature tests in src/**/__tests__/, route-level flows in __tests__/ via src/test-utils/renderApp)
 npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
@@ -46,7 +46,7 @@ After `npx expo install` of a dev-only package (test, lint, type tooling), check
 
 ## Navigation & Routing
 
-- The app currently has a single screen (`App.tsx`, registered in `index.js`) and no router. When the first additional screen is needed, migrate to Expo Router rather than adding another navigation library.
+- Entry is `expo-router/entry`. Route groups: `(intro)` and `(auth)` (signed out) and `(app)` (signed in: drawer → stack → tabs), guarded with `Stack.Protected` in `src/app/_layout.tsx`; `src/app/index.tsx` is the guard anchor that redirects each session state.
 - Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Docs: https://docs.expo.dev/router/introduction.md

@@ -1,0 +1,109 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import type { ComponentProps } from 'react';
+import type { StyleProp, TextStyle } from 'react-native';
+
+import { useTheme } from '@/theme';
+import type { ColorRole } from '@/theme';
+
+// The app's one icon family (DESIGN_RULES §1): MaterialCommunityIcons. Screens
+// use semantic names; this map is the single place a glyph is chosen, so a
+// visual refresh is a one-file change. `filled` picks the solid glyph (focused
+// tab, selected state).
+
+type GlyphName = ComponentProps<typeof MaterialCommunityIcons>['name'];
+
+const GLYPHS = {
+  home: ['home-outline', 'home'],
+  grid: ['view-grid-outline', 'view-grid'],
+  moreGrid: ['dots-grid', 'dots-grid'],
+  calendar: ['calendar-blank-outline', 'calendar-blank'],
+  calendarCheck: ['calendar-check-outline', 'calendar-check'],
+  calendarWeek: ['calendar-week', 'calendar-week'],
+  clock: ['clock-outline', 'clock'],
+  clockPlus: ['clock-plus-outline', 'clock-plus'],
+  users: ['account-multiple-outline', 'account-multiple'],
+  patientGroup: ['account-group-outline', 'account-group'],
+  user: ['account-outline', 'account'],
+  building: ['office-building-outline', 'office-building'],
+  mapPin: ['map-marker-outline', 'map-marker'],
+  bell: ['bell-outline', 'bell'],
+  mail: ['email-outline', 'email'],
+  wallet: ['wallet-outline', 'wallet'],
+  gear: ['cog-outline', 'cog'],
+  search: ['magnify', 'magnify'],
+  plus: ['plus', 'plus'],
+  minus: ['minus', 'minus'],
+  chevronRight: ['chevron-right', 'chevron-right'],
+  chevronLeft: ['chevron-left', 'chevron-left'],
+  chevronDown: ['chevron-down', 'chevron-down'],
+  chevronUp: ['chevron-up', 'chevron-up'],
+  arrowRight: ['arrow-right', 'arrow-right'],
+  activity: ['pulse', 'pulse'],
+  check: ['check', 'check'],
+  checkCircle: ['check-circle-outline', 'check-circle'],
+  logout: ['logout', 'logout'],
+  edit: ['pencil-outline', 'pencil'],
+  shield: ['shield-check-outline', 'shield-check'],
+  lock: ['lock-outline', 'lock'],
+  phone: ['phone-outline', 'phone'],
+  video: ['video-outline', 'video'],
+  close: ['close', 'close'],
+  dots: ['dots-horizontal', 'dots-horizontal'],
+  stethoscope: ['stethoscope', 'stethoscope'],
+  briefcase: ['briefcase-outline', 'briefcase'],
+  star: ['star-outline', 'star'],
+  ratingStar: ['star', 'star'],
+  medicalHome: ['hospital-building', 'hospital-building'],
+  list: ['format-list-bulleted', 'format-list-bulleted'],
+  menu: ['menu', 'menu'],
+  chat: ['chat-outline', 'chat'],
+  send: ['send-outline', 'send'],
+  upload: ['upload-outline', 'upload'],
+  camera: ['camera-outline', 'camera'],
+  image: ['image-outline', 'image'],
+  clipboard: ['clipboard-text-outline', 'clipboard-text'],
+  fileText: ['file-document-outline', 'file-document'],
+  play: ['play-outline', 'play'],
+  pill: ['pill', 'pill'],
+  info: ['information-outline', 'information'],
+  warningTriangle: ['alert-outline', 'alert'],
+  alertCircle: ['alert-circle-outline', 'alert-circle'],
+  sun: ['white-balance-sunny', 'white-balance-sunny'],
+  heart: ['heart-outline', 'heart'],
+  eye: ['eye-outline', 'eye'],
+  eyeOff: ['eye-off-outline', 'eye-off'],
+  translate: ['translate', 'translate'],
+  wifiOff: ['wifi-off', 'wifi-off'],
+  refresh: ['refresh', 'refresh'],
+} as const satisfies Record<string, readonly [GlyphName, GlyphName]>;
+
+export type IconName = keyof typeof GLYPHS;
+
+export const ICON_NAMES = Object.keys(GLYPHS) as IconName[];
+
+export interface IconProps {
+  name: IconName;
+  size?: number;
+  /** A theme colour role; ignored when `colorValue` is given. */
+  color?: ColorRole;
+  /** A resolved colour for callers that already hold one (e.g. an active tint). */
+  colorValue?: string;
+  filled?: boolean;
+  style?: StyleProp<TextStyle>;
+}
+
+/** Decorative by default: pair it with text or an accessibilityLabel on its pressable. */
+export function Icon({ name, size = 20, color = 'textMuted', colorValue, filled = false, style }: IconProps) {
+  const theme = useTheme();
+  const [outline, solid] = GLYPHS[name];
+  return (
+    <MaterialCommunityIcons
+      name={filled ? solid : outline}
+      size={size}
+      color={colorValue ?? theme.colors[color]}
+      style={style}
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+    />
+  );
+}

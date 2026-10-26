@@ -4,7 +4,10 @@ This file is the visual source of truth for every new screen, component, and UI 
 
 ## 0. Current project state
 
-The design system does **not exist yet**: there is no theme file and no shared UI components. The first UI task must create the foundation described in section 2 (`src/theme/` and the shared components in section 3) before building screens on top of it. After that, every screen must use it. Once the brand values (colors, font, exact scales) are decided, record them in section 2 of this file.
+The design system exists and every screen uses it:
+
+- Tokens and palettes: `src/theme/palettes.ts` (raw brand values per market — the only colour literals in the app) and `src/theme/tokens.ts` (spacing, radius, typography, controls, shadows). Read them through `useTheme()`; build styles with `makeStyles((theme) => ({ … }))` from `@/theme`.
+- Shared components: `src/components/` — `ScreenContainer`, `ThemedText`, `Button`, `TextField`, `Card`, `ListRow`, `SectionHeader`, `Avatar`, `Badge`, `Chip`, `SubTabs`, `Segmented`, `StatCard`, `MiniBars`, `ProgressBar`, `IconTile`, `IconButton`, `Icon`, `EmptyState`, `ErrorState`, `Banner`, `ToastHost`, `Skeleton`, `QueryState`, `Sheet`, `DateField`, `TimeField`, `PickerField`, `Select`/`MultiSelect`, `DialPicker`, `OtpInput`, `Checkbox`, `TextLink`, `FluidGrid`, `ImageCarousel`, `Accordion`, `BrandGradient`, `SiteChips`, `AuthScreen`, `AppHeader`, `ErrorBoundary`, and the app shell in `src/components/shell/` (`AppShellScreen`, `LiquidTabBar`).
 
 ## 1. Non-negotiable rules
 
@@ -21,6 +24,29 @@ The design system does **not exist yet**: there is no theme file and no shared U
 ## 2. Theme foundation
 
 All values live in `src/theme/` and are read through `useTheme()`. If a value will be used more than once, it belongs in the theme or a shared component.
+
+### Recorded values (Burkina Faso market)
+
+Brand: Commissioner (9 weights, embedded with the `expo-font` config plugin). Icon family: **MaterialCommunityIcons** from `@expo/vector-icons`, always through `<Icon name=… />` so the glyph map in `src/components/Icon.tsx` stays the single place a glyph is chosen.
+
+| Role | Light | Dark |
+| --- | --- | --- |
+| `primary` / `primaryText` / `primarySoft` | #107ACC / #FFFFFF / #EAF3FC | #5AAEEB / #00264C / #12314F |
+| `primaryStrong` (pressed, brand text) | #00589E | #8CC7F2 |
+| `background` | #F1F7FE | #0A1726 |
+| `surface` / `surfaceMuted` / `card` | #FFFFFF / #E4EFFA / #FFFFFF | #172C45 / #1B3350 / #11233A |
+| `border` / `borderSubtle` / `borderStrong` | #D5E3F0 / #E3EDF7 / #B9CCDD | #2A4461 / #1E3550 / #3A587A |
+| `text` / `textBody` / `textMuted` / `textSubtle` | #0B2239 / #3C5468 / #4F6477 / #5C7183 | #EAF2FA / #C3D3E2 / #9DB2C5 / #8499AC |
+| `success` / `successSurface` | #107ACC / #EAF3FC | #5AAEEB / #12314F |
+| `info` / `infoSurface` / `infoBorder` | #107ACC / #EAF3FC / #B8D3EE | #5AAEEB / #12314F / #2E5A85 |
+| `warning` / `warningSurface` / `accent` | #8A6300 / #FFF6DC / #F5B400 | #F5C542 / #3A2E0A / #F5B400 |
+| `danger` / `dangerSurface` / `dangerBorder` | #B0211A / #FFF3F2 / #F0A9A3 | #FF8A80 / #3A1414 / #8C3A34 |
+| `overlay` | rgba(11,34,57,0.45) | rgba(0,0,0,0.6) |
+| `brandDeep` / `brandBright` (brand panels, gradient) | #00264C / #2E9BE0 | same |
+
+Market decision carried over from the first app: **success and selected states stay in the blue brand family — no green appears in this market's UI.** Success is therefore always paired with a text label or a check icon, never colour alone. `textMuted`/`textSubtle` are one step darker than the first app's greys so secondary text meets WCAG AA on every light surface.
+
+Spacing is exactly the 4-point scale below. Radius: `sm` 8 (segment items, small tiles), `md` 12 (inputs, icon tiles, banners), `lg` 20 (cards), `xl` 28 (sheets), `pill` 999 (buttons, chips, badges). Typography (size/line height): `h1` 23/30 ExtraBold, `h2` 19/25 Bold, `title` 16/22 Bold, `bodyLg` 16/22 Medium, `body` 14/20 Regular, `label` 12/16 SemiBold, `caption` 11/15 Regular. Controls: button 50 (compact 44), input 48, border 1.5, icon button 44. Shadows: `card`, `button`, `raised`, `floating` (per scheme, in `tokens.ts`). Tablet column 720 (app) / 468 (forms) / 480 (sheets), switching at 768 wide.
 
 ### Color roles
 

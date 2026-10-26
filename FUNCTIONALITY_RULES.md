@@ -6,15 +6,25 @@ Visual styling and user-facing presentation are governed by `DESIGN_RULES.md`. A
 
 ## 0. Current project state
 
-The project is at an early stage. The following shared infrastructure does **not exist yet**:
+The shared infrastructure exists — reuse it, never add a second one:
 
-- Shared API client, service layer, and error normalizer
-- TanStack Query `QueryClient` / provider
-- Redux Toolkit store / provider
-- Expo Router navigation (`src/app/`)
-- Secure storage / auth session flow
+| Responsibility | Where |
+| --- | --- |
+| API client, interceptors (auth header, AES response decoding, single-flight 401 sign-out), `AppError` normaliser, endpoints | `src/core/api/` (`client.ts`, `appError.ts`, `crypto.ts`, `endpoints.ts`, `session.ts`, `csrf.ts`, `errorMessage.ts`) |
+| Mock transport for services whose backend is not routed yet | `src/core/api/mockTransport.ts` + `src/data/mock/backend.ts` |
+| QueryClient (+ AppState focus and NetInfo online wiring) | `src/core/query/queryClient.ts` |
+| Redux store (`session`, `preferences`, `availability`; only `preferences` persisted) | `src/core/store/` |
+| Secure token storage (`expo-secure-store`, fresh-install reset) | `src/core/storage/secureStorage.ts` |
+| Central sign-in / sign-out / restore, 401 wiring, idle logout | `src/features/session/` |
+| Env config (`EXPO_PUBLIC_*`) | `src/core/config/env.ts` |
+| Logging, Sentry (scrubbed) | `src/core/logging/` |
+| i18n (fr primary, en fallback) | `src/core/i18n/` |
+| Push notifications (`expo-notifications`) and target → route mapping | `src/core/notifications/` |
+| Toast queue | `src/core/feedback/toast.ts` + `src/components/ToastHost.tsx` |
+| Routes (Expo Router, guards in the root layout) | `src/app/` |
+| Features (service + query keys + hooks + model) | `src/features/<feature>/` |
 
-When the first task needs one of these, create it **once**, in the shape described in this file, and every later task must reuse it. Install `@tanstack/react-query`, `@reduxjs/toolkit`, `react-redux`, `expo-router`, or `expo-secure-store` only at that point, following the library-selection rule in `DEVELOPMENT_RULES.md` and using `npx expo install`.
+Feature services for appointments, patients, schedule, prescriptions, invitations, centers, earnings, settings, notifications and the provider profile currently resolve against the in-memory mock backend (no gateway pod yet). Auth uses the real identity endpoints when `EXPO_PUBLIC_AUTH_MODE=live`; the default `mock` keeps the UI-only flow. Replacing a mock service body with a `getJson`/`postJson` call must not require any screen change.
 
 ## 1. Non-negotiable rules
 

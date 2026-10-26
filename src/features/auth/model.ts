@@ -1,0 +1,66 @@
+// Auth domain types and pure helpers.
+
+export type OtpIntent = 'login' | 'forgot' | 'signup';
+
+export const isOtpIntent = (value: unknown): value is OtpIntent =>
+  value === 'login' || value === 'forgot' || value === 'signup';
+
+export type LoginMethod = 'email' | 'phone';
+
+export interface LoginInput {
+  /** Email address or international phone number. */
+  identifier: string;
+  password: string;
+  /** Keep the session across restarts. */
+  persist: boolean;
+}
+
+export interface ForgotPasswordInput {
+  email?: string;
+  mobile?: string;
+}
+
+export interface RegisterProviderInput {
+  email: string;
+  phone: string;
+  password: string;
+  firstName: string;
+  middleName?: string;
+  lastName: string;
+  gender: 'male' | 'female';
+  /** Calendar date `YYYY-MM-DD`. */
+  dateOfBirth: string;
+}
+
+export interface AuthSession {
+  token: string | null;
+  userId: string | null;
+}
+
+/** Shapes the gateway has used for the token over time. */
+export interface AuthResponseBody {
+  accessToken?: string;
+  refreshToken?: string;
+  apiToken?: string;
+  token?: string;
+  userId?: string;
+  id?: string;
+  _id?: string;
+}
+
+/**
+ * `accessToken` is where the gateway puts it today; the others are kept for the
+ * older response shapes the client was written against.
+ */
+export const extractSession = (body: AuthResponseBody | null | undefined): AuthSession => ({
+  token: body?.accessToken || body?.apiToken || body?.token || null,
+  userId: body?.userId || body?.id || body?._id || null,
+});
+
+export interface ProviderAccount {
+  id?: string;
+  _id?: string;
+  name?: string;
+  email?: string;
+  phone?: string;
+}

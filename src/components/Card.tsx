@@ -1,0 +1,46 @@
+import type { ReactNode } from 'react';
+import { Pressable, View } from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
+
+import { makeStyles } from '@/theme';
+
+export interface CardProps {
+  children: ReactNode;
+  /** Standard 16pt inset. Pass false for edge-to-edge list cards. */
+  padded?: boolean;
+  elevated?: boolean;
+  onPress?: () => void;
+  accessibilityLabel?: string;
+  style?: StyleProp<ViewStyle>;
+}
+
+const useStyles = makeStyles((theme) => ({
+  card: {
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSubtle,
+    width: '100%',
+  },
+  padded: { padding: theme.spacing.lg },
+  elevated: theme.shadow.card,
+  pressed: { opacity: theme.opacity.pressed },
+}));
+
+export function Card({ children, padded = true, elevated = false, onPress, accessibilityLabel, style }: CardProps) {
+  const styles = useStyles();
+  const cardStyle = [styles.card, padded && styles.padded, elevated && styles.elevated, style];
+  if (onPress) {
+    return (
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        style={({ pressed }) => [cardStyle, pressed && styles.pressed]}
+      >
+        {children}
+      </Pressable>
+    );
+  }
+  return <View style={cardStyle}>{children}</View>;
+}

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "26390613247",
+    "project_id": "loktoredoctor-6c2d4",
+    "storage_bucket": "loktoredoctor-6c2d4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:26390613247:android:6d2ec5d15e684eda1750ca",
+        "android_client_info": {
+          "package_name": "com.loktore.doctor.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDJDtvvMIZWwe7_faD9P-afYFl7Tj2xKjM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

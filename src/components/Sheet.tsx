@@ -1,0 +1,94 @@
+import type { ReactNode } from 'react';
+import { Modal, Pressable, View } from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { TABLET_SHEET_MAX } from '@/constants/layout';
+import { useIsTablet } from '@/hooks/useIsTablet';
+import { makeStyles } from '@/theme';
+
+import { IconButton } from './IconButton';
+import { ThemedText } from './ThemedText';
+
+export interface SheetProps {
+  visible: boolean;
+  onClose: () => void;
+  title: string;
+  closeLabel: string;
+  children: ReactNode;
+  contentStyle?: StyleProp<ViewStyle>;
+}
+
+const useStyles = makeStyles((theme) => ({
+  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: theme.colors.overlay },
+  dock: { flex: 1, justifyContent: 'flex-end' },
+  dockTablet: { justifyContent: 'center', alignItems: 'center', paddingHorizontal: theme.spacing.xl },
+  card: {
+    backgroundColor: theme.colors.card,
+    borderTopLeftRadius: theme.radius.xl,
+    borderTopRightRadius: theme.radius.xl,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSubtle,
+    paddingBottom: theme.spacing.lg,
+    maxHeight: '90%',
+    width: '100%',
+    ...theme.shadow.floating,
+  },
+  cardTablet: { maxWidth: TABLET_SHEET_MAX, maxHeight: '80%', borderRadius: theme.radius.xl },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: theme.spacing.md,
+    paddingBottom: theme.spacing.sm,
+  },
+  title: { flex: 1, minWidth: 0 },
+  scroll: { flexGrow: 0 },
+  body: { paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md, paddingBottom: theme.spacing.sm },
+}));
+
+/**
+ * Bottom sheet on phones, centred dialog card on tablets. A plain `Modal`
+ * keeps it predictable across nested navigators.
+ */
+export function Sheet({ visible, onClose, title, closeLabel, children, contentStyle }: SheetProps) {
+  const styles = useStyles();
+  const isTablet = useIsTablet();
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType={isTablet ? 'fade' : 'slide'}
+      onRequestClose={onClose}
+      statusBarTranslucent
+      navigationBarTranslucent
+    >
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel={closeLabel} />
+      <SafeAreaView
+        pointerEvents="box-none"
+        edges={isTablet ? ['top', 'bottom'] : ['bottom']}
+        style={[styles.dock, isTablet && styles.dockTablet]}
+      >
+        <View style={[styles.card, isTablet && styles.cardTablet]} accessibilityViewIsModal>
+          <View style={styles.header}>
+            <ThemedText variant="title" accessibilityRole="header" style={styles.title}>
+              {title}
+            </ThemedText>
+            <IconButton icon="close" color="textMuted" accessibilityLabel={closeLabel} onPress={onClose} />
+          </View>
+          <KeyboardAwareScrollView
+            bounces={false}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            style={styles.scroll}
+            contentContainerStyle={[styles.body, contentStyle]}
+          >
+            {children}
+          </KeyboardAwareScrollView>
+        </View>
+      </SafeAreaView>
+    </Modal>
+  );
+}
