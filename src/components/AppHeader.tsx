@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 
+import { useIncreaseCount } from '@/hooks/useIncreaseCount';
 import { makeStyles } from '@/theme';
 
 import { IconButton } from './IconButton';
@@ -30,7 +31,7 @@ const useStyles = makeStyles((theme) => ({
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.md,
   },
-  titleWrap: { flex: 1, minWidth: 0 },
+  titleWrap: { flex: 1, minWidth: 0, gap: 2 },
 }));
 
 /** The app shell's top bar. */
@@ -47,6 +48,7 @@ export function AppHeader({
   style,
 }: AppHeaderProps) {
   const styles = useStyles();
+  const newNotifications = useIncreaseCount(unread);
   return (
     <View style={[styles.bar, style]}>
       {onBack ? (
@@ -55,11 +57,11 @@ export function AppHeader({
         <IconButton icon="menu" accessibilityLabel={menuLabel} onPress={onMenu} />
       ) : null}
       <View style={styles.titleWrap}>
-        <ThemedText variant="title" accessibilityRole="header" numberOfLines={1}>
+        <ThemedText variant="h2" accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.4}>
           {title}
         </ThemedText>
         {subtitle ? (
-          <ThemedText variant="caption" color="textMuted" numberOfLines={1}>
+          <ThemedText variant="caption" color="textMuted" numberOfLines={1} maxFontSizeMultiplier={1.6}>
             {subtitle}
           </ThemedText>
         ) : null}
@@ -70,6 +72,8 @@ export function AppHeader({
           accessibilityLabel={unread > 0 ? `${bellLabel} (${unread})` : bellLabel}
           onPress={onBell}
           dot={unread > 0}
+          animation="ring"
+          animationTrigger={newNotifications}
         />
       ) : null}
     </View>

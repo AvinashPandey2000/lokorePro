@@ -48,6 +48,7 @@ export default function ResetPasswordScreen() {
             setErrors((current) => ({ ...current, password: null }));
           }}
           error={message(errors.password)}
+          leftIcon="lock"
           secureTextEntry
           autoCapitalize="none"
           autoComplete="new-password"
@@ -62,6 +63,7 @@ export default function ResetPasswordScreen() {
             setErrors((current) => ({ ...current, confirm: null }));
           }}
           error={message(errors.confirm)}
+          leftIcon="lock"
           secureTextEntry
           autoCapitalize="none"
           autoComplete="new-password"

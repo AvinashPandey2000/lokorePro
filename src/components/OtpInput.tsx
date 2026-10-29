@@ -84,7 +84,7 @@ const useStyles = makeStyles((theme) => ({
     paddingVertical: theme.spacing.sm,
   },
   accessoryButton: { minHeight: theme.control.iconButton, justifyContent: 'center', paddingHorizontal: theme.spacing.md },
-  accessoryLabel: { fontFamily: theme.typography.title.fontFamily, fontSize: 16, color: theme.colors.primary },
+  accessoryLabel: { fontFamily: theme.typography.title.fontFamily, fontSize: theme.typography.bodyLg.fontSize, color: theme.colors.primary },
   accessoryDisabled: { color: theme.colors.textSubtle },
 }));
 

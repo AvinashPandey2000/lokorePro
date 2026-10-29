@@ -75,6 +75,13 @@ const GLYPHS = {
   translate: ['translate', 'translate'],
   wifiOff: ['wifi-off', 'wifi-off'],
   refresh: ['refresh', 'refresh'],
+  circle: ['checkbox-blank-circle-outline', 'checkbox-blank-circle'],
+  cash: ['cash', 'cash'],
+  timer: ['timer-outline', 'timer'],
+  idCard: ['card-account-details-outline', 'card-account-details'],
+  insurance: ['shield-plus-outline', 'shield-plus'],
+  doctor: ['doctor', 'doctor'],
+  history: ['history', 'history'],
 } as const satisfies Record<string, readonly [GlyphName, GlyphName]>;
 
 export type IconName = keyof typeof GLYPHS;

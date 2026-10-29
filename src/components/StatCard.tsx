@@ -20,6 +20,8 @@ export interface StatCardProps {
   tone?: IconTileTone;
   /** Icon and value share a row above the label. */
   compact?: boolean;
+  /** Entrance stagger position (see Card). */
+  reveal?: number | false;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -36,10 +38,10 @@ const useStyles = makeStyles((theme) => ({
   compactValue: { flexShrink: 1 },
 }));
 
-export function StatCard({ icon, value, label, delta, deltaTone = 'up', tone = 'brand', compact = false, style }: StatCardProps) {
+export function StatCard({ icon, value, label, delta, deltaTone = 'up', tone = 'brand', compact = false, reveal, style }: StatCardProps) {
   const styles = useStyles();
   return (
-    <Card elevated style={[compact && styles.compactCard, style]}>
+    <Card elevated reveal={reveal} style={[compact && styles.compactCard, style]}>
       <View
         style={[styles.row, compact && styles.rowCompact]}
         accessible

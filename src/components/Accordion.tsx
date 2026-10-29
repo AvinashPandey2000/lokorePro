@@ -48,6 +48,10 @@ export function Accordion({ title, children, initiallyExpanded = false, duration
     const target = expanded ? contentHeight : 0;
     return { height: reducedMotion ? target : withTiming(target, { duration: durationMs }) };
   });
+  const chevronStyle = useAnimatedStyle(() => {
+    const target = expanded ? 180 : 0;
+    return { transform: [{ rotate: `${reducedMotion ? target : withTiming(target, { duration: durationMs })}deg` }] };
+  });
 
   return (
     <View style={styles.container}>
@@ -60,7 +64,9 @@ export function Accordion({ title, children, initiallyExpanded = false, duration
         <ThemedText weight="semibold" style={styles.title}>
           {title}
         </ThemedText>
-        <Icon name={expanded ? 'chevronUp' : 'chevronDown'} size={20} color="textMuted" />
+        <Animated.View style={chevronStyle}>
+          <Icon name="chevronDown" size={20} color="textMuted" />
+        </Animated.View>
       </Pressable>
       <Animated.View style={[styles.body, bodyStyle]} importantForAccessibility={expanded ? 'auto' : 'no-hide-descendants'}>
         <View style={styles.measure} onLayout={(event) => setContentHeight(event.nativeEvent.layout.height)}>

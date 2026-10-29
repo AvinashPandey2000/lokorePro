@@ -1,7 +1,4 @@
-import { BlurView } from 'expo-blur';
-import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
@@ -10,15 +7,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TAB_BAR_PILL_HEIGHT, TAB_BAR_WRAP_PAD, TABLET_CONTENT_MAX } from '@/constants/layout';
 import { useIsTablet } from '@/hooks/useIsTablet';
 import { useLiquidTab } from '@/hooks/useLiquidTab';
-import { makeStyles, useTheme } from '@/theme';
+import { makeStyles } from '@/theme';
 
-import { Icon } from '../Icon';
+import { AnimatedIcon } from '../AnimatedIcon';
+import { GlassSurface } from '../GlassSurface';
 import type { IconName } from '../Icon';
 import { ThemedText } from '../ThemedText';
 
-// Floating pill tab bar; content scrolls behind it. iOS 26+ renders native
-// Liquid Glass (expo-glass-effect); elsewhere a blur (expo-blur) with a frosted
-// fill. The active "bubble" follows the finger (see useLiquidTab).
+// Floating pill tab bar; content scrolls behind it. The surface is GlassSurface
+// (native Liquid Glass on iOS 26+, blur on older iOS, tonal on Android). The
+// active "bubble" follows the finger (see useLiquidTab) and the newly focused
+// icon pops as it fills.
 
 export const TAB_ICONS: Record<string, IconName> = {
   dashboard: 'home',
@@ -42,14 +41,11 @@ const useStyles = makeStyles((theme) => ({
   pillTablet: { width: '100%', maxWidth: TABLET_CONTENT_MAX, alignSelf: 'center' },
   pill: {
     borderRadius: theme.radius.pill,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: theme.colors.glassBorder,
     minHeight: TAB_BAR_PILL_HEIGHT,
     paddingVertical: theme.spacing.xs,
     paddingHorizontal: theme.spacing.md,
     overflow: 'hidden',
   },
-  frost: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: theme.colors.card, opacity: 0.72 },
   row: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   bubble: {
     position: 'absolute',
@@ -62,26 +58,7 @@ const useStyles = makeStyles((theme) => ({
     borderColor: theme.colors.glassBorder,
   },
   item: { flex: 1, minWidth: 0, minHeight: theme.control.iconButton, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  label: { fontSize: 10, lineHeight: 14 },
 }));
-
-function Glass({ children, style }: { children: ReactNode; style: object }) {
-  const theme = useTheme();
-  const styles = useStyles();
-  if (isLiquidGlassAvailable()) {
-    return (
-      <GlassView glassEffectStyle="regular" colorScheme={theme.dark ? 'dark' : 'light'} style={style}>
-        {children}
-      </GlassView>
-    );
-  }
-  return (
-    <BlurView intensity={40} tint={theme.dark ? 'dark' : 'light'} style={style}>
-      <View pointerEvents="none" style={styles.frost} />
-      {children}
-    </BlurView>
-  );
-}
 
 export function LiquidTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const styles = useStyles();
@@ -103,7 +80,7 @@ export function LiquidTabBar({ state, descriptors, navigation }: BottomTabBarPro
     <View pointerEvents="box-none" style={[styles.band, { paddingBottom: insets.bottom }]}>
       <View pointerEvents="box-none" style={styles.wrap}>
         <View style={[styles.pillShadow, isTablet && styles.pillTablet]}>
-          <Glass style={styles.pill}>
+          <GlassSurface interactive style={styles.pill}>
             <GestureDetector gesture={liquid.pan}>
               <View collapsable={false} style={styles.row} onLayout={liquid.onLayout} accessibilityRole="tablist">
                 {liquid.ready ? <Animated.View pointerEvents="none" style={[styles.bubble, liquid.bubbleStyle]} /> : null}
@@ -125,16 +102,15 @@ export function LiquidTabBar({ state, descriptors, navigation }: BottomTabBarPro
                       testID={`tab-${route.name}`}
                       style={styles.item}
                     >
-                      <Icon name={icon} filled={focused} size={24} color={color} />
+                      <AnimatedIcon animation="pop" trigger={focused} name={icon} filled={focused} size={24} color={color} />
                       <ThemedText
-                        variant="label"
+                        variant="tab"
                         color={color}
                         numberOfLines={1}
                         adjustsFontSizeToFit
                         minimumFontScale={0.8}
                         maxFontSizeMultiplier={1.3}
                         importantForAccessibility="no"
-                        style={styles.label}
                       >
                         {label}
                       </ThemedText>
@@ -143,7 +119,7 @@ export function LiquidTabBar({ state, descriptors, navigation }: BottomTabBarPro
                 })}
               </View>
             </GestureDetector>
-          </Glass>
+          </GlassSurface>
         </View>
       </View>
     </View>

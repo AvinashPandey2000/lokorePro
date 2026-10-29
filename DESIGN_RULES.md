@@ -7,7 +7,7 @@ This file is the visual source of truth for every new screen, component, and UI 
 The design system exists and every screen uses it:
 
 - Tokens and palettes: `src/theme/palettes.ts` (raw brand values per market — the only colour literals in the app) and `src/theme/tokens.ts` (spacing, radius, typography, controls, shadows). Read them through `useTheme()`; build styles with `makeStyles((theme) => ({ … }))` from `@/theme`.
-- Shared components: `src/components/` — `ScreenContainer`, `ThemedText`, `Button`, `TextField`, `Card`, `ListRow`, `SectionHeader`, `Avatar`, `Badge`, `Chip`, `SubTabs`, `Segmented`, `StatCard`, `MiniBars`, `ProgressBar`, `IconTile`, `IconButton`, `Icon`, `EmptyState`, `ErrorState`, `Banner`, `ToastHost`, `Skeleton`, `QueryState`, `Sheet`, `DateField`, `TimeField`, `PickerField`, `Select`/`MultiSelect`, `DialPicker`, `OtpInput`, `Checkbox`, `TextLink`, `FluidGrid`, `ImageCarousel`, `Accordion`, `BrandGradient`, `SiteChips`, `AuthScreen`, `AppHeader`, `ErrorBoundary`, and the app shell in `src/components/shell/` (`AppShellScreen`, `LiquidTabBar`).
+- Shared components: `src/components/` — `ScreenContainer`, `ThemedText`, `Button`, `TextField`, `Card`, `ListRow`, `SectionHeader`, `Avatar`, `Badge`, `Chip`, `SubTabs`, `Segmented`, `StatCard`, `MiniBars`, `ProgressBar`, `IconTile`, `IconButton`, `Icon`, `EmptyState`, `ErrorState`, `Banner`, `ToastHost`, `Skeleton`, `QueryState`, `Sheet`, `DateField`, `TimeField`, `PickerField`, `Select`/`MultiSelect`, `DialPicker`, `OtpInput`, `Checkbox`, `TextLink`, `FluidGrid`, `ImageCarousel`, `Accordion`, `BrandGradient`, `SiteChips`, `AuthScreen`, `AppHeader`, `ErrorBoundary`, `PressableScale`, `AnimatedIcon`, `GlassSurface`, `InfoRow`, `MetaText`, `Flag`, and the app shell in `src/components/shell/` (`AppShellScreen`, `LiquidTabBar`).
 
 ## 1. Non-negotiable rules
 
@@ -46,7 +46,7 @@ Brand: Commissioner (9 weights, embedded with the `expo-font` config plugin). Ic
 
 Market decision carried over from the first app: **success and selected states stay in the blue brand family — no green appears in this market's UI.** Success is therefore always paired with a text label or a check icon, never colour alone. `textMuted`/`textSubtle` are one step darker than the first app's greys so secondary text meets WCAG AA on every light surface.
 
-Spacing is exactly the 4-point scale below. Radius: `sm` 8 (segment items, small tiles), `md` 12 (inputs, icon tiles, banners), `lg` 20 (cards), `xl` 28 (sheets), `pill` 999 (buttons, chips, badges). Typography (size/line height): `h1` 23/30 ExtraBold, `h2` 19/25 Bold, `title` 16/22 Bold, `bodyLg` 16/22 Medium, `body` 14/20 Regular, `label` 12/16 SemiBold, `caption` 11/15 Regular. Controls: button 50 (compact 44), input 48, border 1.5, icon button 44. Shadows: `card`, `button`, `raised`, `floating` (per scheme, in `tokens.ts`). Tablet column 720 (app) / 468 (forms) / 480 (sheets), switching at 768 wide.
+Spacing is exactly the 4-point scale below. Radius: `sm` 8 (segment items, small tiles), `md` 12 (inputs, icon tiles, banners), `lg` 20 (cards), `xl` 28 (sheets), `pill` 999 (buttons, chips, badges). Typography (size/line height): `h1` 26/32 Bold, `h2` 20/26 Bold, `title` 17/24 SemiBold, `bodyLg` 16/24 Medium, `body` 15/22 Regular, `label` 13/18 Medium, `caption` 12/17 Regular, `tab` 11/14 Medium (tab bar only). Icons: `iconSize` xs 14 / sm 16 / md 20 / lg 24 / xl 28. Avatars: `avatarSize` sm 32 / md 40 / lg 52 / xl 64. Controls: button 50 (compact 44), input 48, border 1.5, icon button 44. Shadows: `card`, `button`, `raised`, `floating` (per scheme, in `tokens.ts`). Tablet column 720 (app) / 468 (forms) / 480 (sheets), switching at 768 wide.
 
 ### Color roles
 
@@ -98,21 +98,64 @@ Color usage:
 
 ### Typography roles
 
+Font: **Commissioner** (already bundled, nine weights, full Latin Extended coverage for French — é è ê à ù ç œ). It is the brand face, so it is kept rather than replaced with Inter; do not add a second family.
+
 Use a shared `ThemedText` component with variants. Do not set one-off font sizes when a role fits.
 
-| Role | Typical use |
-| --- | --- |
-| `h1` | Onboarding / major empty-state title |
-| `h2` | Screen title |
-| `title` | Card, modal, and section titles |
-| `bodyLg` | Emphasized supporting text |
-| `body` | Default copy, list content, inputs |
-| `label` | Form labels |
-| `caption` | Timestamps, metadata, helper and inline error text |
+| Role | Size / line | Weight | Typical use |
+| --- | --- | --- | --- |
+| `h1` | 26 / 32 | Bold | Onboarding, auth and success titles |
+| `h2` | 20 / 26 | Bold | Screen title in the app header, major section headings |
+| `title` | 17 / 24 | SemiBold | Card, modal, section titles; patient/doctor names |
+| `bodyLg` | 16 / 24 | Medium | Button labels, emphasised supporting text |
+| `body` | 15 / 22 | Regular | Default copy, list content, input text |
+| `label` | 13 / 18 | Medium | Form labels, chips, tabs (add `weight="semibold"` for controls) |
+| `caption` | 12 / 17 | Regular | Timestamps, metadata, helper and inline error text |
+| `tab` | 11 / 14 | Medium | Floating tab bar labels only |
 
 - Use sentence case for headings, labels, and buttons. Reserve uppercase for small section labels.
-- No font size below 11.
-- Support system font scaling. Do not put text in fixed-height containers that clip larger text.
+- No font size below 11, and nothing carrying medical, appointment or fee information below 12.
+- Body line height stays around 1.45× so long French strings never clip.
+- `ThemedText` sets `includeFontPadding: false` so text centres with icons on Android; do not re-add vertical padding to compensate.
+- Support system font scaling. Do not put text in fixed-height containers that clip larger text. Headers cap scaling with `maxFontSizeMultiplier` rather than truncating content.
+
+### 2a. Motion
+
+Motion tokens live in `theme.motion` (durations 150/220/320, stagger 45ms capped at 6 siblings, springs `press`/`settle`/`pop`). All animation runs on the UI thread with Reanimated and honours Reduce Motion.
+
+| Situation | Use |
+| --- | --- |
+| Any tappable surface | `PressableScale` (Button, Card, Chip, IconButton already use it). Keep the 0.85 opacity cue as well. |
+| Content appearing (skeleton → data, tab/filter change) | `Card` animates in by default; pass `reveal={index}` to stagger siblings, `reveal={false}` to opt out. Other views: `revealEntering(index)` / `fadeEntering()` from `components/reveal.ts`. |
+| List reordering after filter/search | `layout={LinearTransition…}` on the row (see the appointments list). |
+| Selection indicators | `Segmented` and `SubTabs` slide their selected surface; the tab bar bubble follows the finger. |
+| Icon micro-interactions | `AnimatedIcon` — see §2c. |
+| Success confirmation | The success tile springs in (`SuccessPanel`); toasts pop (success/info) or shake (warning/danger) their icon. |
+
+Do not animate decoratively, loop anything except an in-progress `spin`, or exceed ~350ms for an entrance.
+
+### 2b. Glass surfaces
+
+`GlassSurface` is the only translucent surface. It is used for floating chrome that sits over scrolling content: the tab bar and toasts. Do not put forms or medical data on glass.
+
+| Device | Rendering |
+| --- | --- |
+| iOS 26+ | Native Liquid Glass (`expo-glass-effect`), guarded by `isGlassEffectAPIAvailable()` |
+| iOS < 26 | `expo-blur` system thin material + light frost |
+| Android | Tonal near-opaque surface (Material convention; `expo-blur` would need a `BlurTargetView` around every screen) |
+| Reduce Transparency on | Opaque card fill |
+
+Glass clips to its radius (`overflow: 'hidden'`), so shadows go on a wrapper view.
+
+### 2c. Icons, flags, and images
+
+- One family: MaterialCommunityIcons through `Icon` (`src/components/Icon.tsx` is the only place a glyph is chosen).
+- Add an icon where it speeds recognition: site/address → `mapPin`, phone → `phone`, email → `mail`, date → `calendar`, time → `clock`, fee → `cash`, practitioner → `doctor`, reason/specialty → `stethoscope`, insurance → `insurance`, file reference → `idCard`, centre → `medicalHome`. Do not add icons that only repeat obvious text.
+- Status badges carry an icon (`Badge icon=…`) because success and info share the blue family in this market.
+- Inline icon + fact: `MetaText` (icon centred on the first text line, so wrapping stays aligned). Labelled facts on detail screens/sheets: `InfoRow`.
+- `AnimatedIcon` animations: `pop` (selection, check), `ring` (new notifications — plays only when the unread count goes up), `shake` (error), `bounce` (attention), `spin` (in-progress). They recreate UseAnimations-style motion on our own glyphs; do not import UseAnimations assets (web-only SVG, different stroke style).
+- Language flags come from `LANGUAGE_META` (`src/core/i18n/languages.ts`) and render with `Flag`, always next to the language's own name. French uses 🇫🇷 — never Burkina Faso's flag for the language. Region-less `en` uses 🇬🇧 until a regional variant ships.
+- Avatars use `avatarSize` tokens (lists `md`, card/detail headers `lg`, own identity `xl`). Photos (`uri`) are `cover`-cropped and clipped; initials show while loading and on error. Logos and illustrations use `contentFit="contain"`.
 
 ## 3. Shared components
 

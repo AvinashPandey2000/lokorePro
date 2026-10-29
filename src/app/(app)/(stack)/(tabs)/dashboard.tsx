@@ -77,19 +77,20 @@ export default function DashboardScreen() {
     >
       <View style={styles.actions}>
         <View style={styles.action}>
-          <Button title={t('mobile.blockCta')} variant="secondary" onPress={() => setAvailabilityOpen(true)} />
+          <Button title={t('mobile.blockCta')} variant="secondary" iconLeft="clockPlus" onPress={() => setAvailabilityOpen(true)} />
         </View>
         <View style={styles.action}>
-          <Button title={t('mobile.dashOpenAgenda')} onPress={() => router.navigate('/schedule')} />
+          <Button title={t('mobile.dashOpenAgenda')} iconLeft="calendarWeek" onPress={() => router.navigate('/schedule')} />
         </View>
       </View>
       <QueryState query={summary}>
         {(data) => (
           <>
             <FluidGrid>
-              {data.kpis.map((kpi) => (
+              {data.kpis.map((kpi, index) => (
                 <StatCard
                   key={kpi.label[1]}
+                  reveal={index}
                   icon={kpi.icon}
                   value={kpi.value}
                   label={pick(kpi.label)}
@@ -99,7 +100,7 @@ export default function DashboardScreen() {
                 />
               ))}
             </FluidGrid>
-            <Card elevated>
+            <Card elevated reveal={4}>
               <SectionHeader title={t('mobile.attnHeading')} subtitle={t('mobile.attnSub')} />
               {data.attention.map((item, index) => {
                 const tone = ATTENTION_TONE[item.tone];
@@ -126,7 +127,7 @@ export default function DashboardScreen() {
         )}
       </QueryState>
       {next ? (
-        <Card elevated>
+        <Card elevated reveal={5}>
           <SectionHeader title={t('mobile.schedNextAppt')} />
           <ListRow
             title={next.name}
@@ -160,7 +161,7 @@ export default function DashboardScreen() {
           </View>
         </Card>
       ) : null}
-      <Card elevated>
+      <Card elevated reveal={6}>
         <SectionHeader title={t('mobile.dashTodaySchedule')} actionLabel={t('mobile.seeAll')} onActionPress={() => router.navigate('/appointments')} />
         <QueryState query={appointments} skeleton={null}>
           {() =>
@@ -181,11 +182,11 @@ export default function DashboardScreen() {
       </Card>
       {summary.data ? (
         <>
-          <Card elevated>
+          <Card elevated reveal={6}>
             <SectionHeader title={t('mobile.dashWeekGlance')} />
             <MiniBars data={summary.data.weekBars.map((bar) => ({ label: pick(bar.label), value: bar.value }))} />
           </Card>
-          <Card elevated>
+          <Card elevated reveal={6}>
             <SectionHeader title={t('mobile.dashProfileStrength')} actionLabel={`${summary.data.profileStrength}%`} onActionPress={() => router.push('/profile')} />
             <ProgressBar pct={summary.data.profileStrength} accessibilityLabel={t('mobile.dashProfileStrength')} />
             <ThemedText variant="caption" color="textMuted" style={styles.hint}>
@@ -195,7 +196,7 @@ export default function DashboardScreen() {
           </Card>
         </>
       ) : null}
-      <Card elevated>
+      <Card elevated reveal={6}>
         <SectionHeader title={t('mobile.dashPendingInvites')} actionLabel={t('mobile.dashReview')} onActionPress={() => router.push('/invitations')} />
         {(invitations.data?.incoming ?? []).map((invite, index, list) => (
           <ListRow

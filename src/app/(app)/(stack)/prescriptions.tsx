@@ -61,6 +61,7 @@ export default function PrescriptionsScreen() {
       <Banner tone="info" message={t('mobile.rxNotice')} />
       <Button
         title={t('mobile.writeRx')}
+        iconLeft="edit"
         loading={createDraft.isPending}
         onPress={() =>
           createDraft.mutate(patientId, {
@@ -72,7 +73,7 @@ export default function PrescriptionsScreen() {
       {kpis.data ? (
         <FluidGrid>
           {kpis.data.map((kpi, index) => (
-            <StatCard key={kpi.label[1]} icon={kpi.icon} value={kpi.value} label={pick(kpi.label)} tone={KPI_TONES[index] ?? 'brand'} />
+            <StatCard key={kpi.label[1]} reveal={index} icon={kpi.icon} value={kpi.value} label={pick(kpi.label)} tone={KPI_TONES[index] ?? 'brand'} />
           ))}
         </FluidGrid>
       ) : null}

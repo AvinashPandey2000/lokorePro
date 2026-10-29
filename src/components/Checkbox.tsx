@@ -3,7 +3,7 @@ import type { StyleProp, ViewStyle } from 'react-native';
 
 import { makeStyles } from '@/theme';
 
-import { Icon } from './Icon';
+import { AnimatedIcon } from './AnimatedIcon';
 import { ThemedText } from './ThemedText';
 
 export interface CheckboxProps {
@@ -29,6 +29,7 @@ const useStyles = makeStyles((theme) => ({
   checked: { borderColor: theme.colors.primary, backgroundColor: theme.colors.primary },
   error: { borderColor: theme.colors.danger },
   label: { flexShrink: 1 },
+  hidden: { opacity: 0 },
 }));
 
 export function Checkbox({ checked, onChange, label, error = false, style }: CheckboxProps) {
@@ -42,7 +43,15 @@ export function Checkbox({ checked, onChange, label, error = false, style }: Che
       style={[styles.row, style]}
     >
       <View style={[styles.box, checked && styles.checked, error && !checked && styles.error]}>
-        {checked ? <Icon name="check" size={15} color="primaryText" /> : null}
+        {/* Always mounted so checking pops the mark instead of snapping it in. */}
+        <AnimatedIcon
+          animation="pop"
+          trigger={checked}
+          name="check"
+          size={15}
+          color="primaryText"
+          containerStyle={!checked && styles.hidden}
+        />
       </View>
       {label ? (
         <ThemedText color="textBody" style={styles.label}>

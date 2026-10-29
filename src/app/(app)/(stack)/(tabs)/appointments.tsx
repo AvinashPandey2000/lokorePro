@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { LinearTransition, ReduceMotion } from 'react-native-reanimated';
 
 import { Avatar } from '@/components/Avatar';
 import { Badge } from '@/components/Badge';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
+import { PressableScale } from '@/components/PressableScale';
 import { EmptyState } from '@/components/EmptyState';
-import { Icon } from '@/components/Icon';
+import { MetaText } from '@/components/MetaText';
 import { QueryState } from '@/components/QueryState';
 import { AppShellScreen } from '@/components/shell/AppShellScreen';
 import { SubTabs } from '@/components/SubTabs';
@@ -26,10 +28,12 @@ import {
 import type { Appointment, AppointmentFilter } from '@/features/appointments/model';
 import { DAYS_OF_WEEK } from '@/features/schedule/model';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { useIsTablet } from '@/hooks/useIsTablet';
-import { makeStyles } from '@/theme';
+import { avatarSize, makeStyles } from '@/theme';
 
 type ViewKey = 'list' | 'week';
+
+// Rows slide into place when a filter or search changes the list.
+const ROW_LAYOUT = LinearTransition.springify().damping(20).reduceMotion(ReduceMotion.System);
 
 const useStyles = makeStyles((theme) => ({
   chrome: { paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.md, gap: theme.spacing.xs },
@@ -40,14 +44,20 @@ const useStyles = makeStyles((theme) => ({
   pressed: { opacity: theme.opacity.pressed },
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
   rowBody: { flex: 1, minWidth: 0 },
-  nameRow: { flexDirection: 'row', justifyContent: 'space-between', gap: theme.spacing.sm },
+  nameRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm },
   name: { flexShrink: 1 },
-  rowFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm, paddingLeft: 52 },
-  site: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, flexShrink: 1 },
+  time: { flexShrink: 0 },
+  // Aligns the footer with the name column, past the avatar and its gap.
+  rowFoot: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: theme.spacing.sm,
+    paddingLeft: avatarSize.md + theme.spacing.md,
+  },
+  site: { flexShrink: 1 },
   weekScroll: { gap: theme.spacing.sm },
-  weekRow: { flexDirection: 'row', gap: theme.spacing.sm },
   weekCol: { width: 128, gap: theme.spacing.sm },
-  weekColFit: { flex: 1, minWidth: 0, gap: theme.spacing.sm },
   event: { padding: theme.spacing.sm, gap: 2 },
   eventPending: { borderColor: theme.colors.accent },
   eventCancelled: { opacity: theme.opacity.disabled },
@@ -58,7 +68,9 @@ function AppointmentRow({ appointment, last, onPress }: { appointment: Appointme
   const { pick } = useLocale();
   const status = APPOINTMENT_STATUS[appointment.st];
   return (
-    <Pressable
+    <PressableScale
+      scale="card"
+      layout={ROW_LAYOUT}
       accessibilityRole="button"
       accessibilityLabel={`${appointment.name}, ${appointment.time}, ${pick(appointment.act)}, ${pick(status.label)}`}
       onPress={onPress}
@@ -71,9 +83,9 @@ function AppointmentRow({ appointment, last, onPress }: { appointment: Appointme
             <ThemedText weight="semibold" style={styles.name} numberOfLines={1}>
               {appointment.name}
             </ThemedText>
-            <ThemedText variant="label" color="primary">
+            <MetaText icon="clock" variant="label" color="primary" style={styles.time}>
               {appointment.time}
-            </ThemedText>
+            </MetaText>
           </View>
           <ThemedText variant="caption" color="textMuted">
             {pick(appointment.act)}
@@ -81,22 +93,19 @@ function AppointmentRow({ appointment, last, onPress }: { appointment: Appointme
         </View>
       </View>
       <View style={styles.rowFoot}>
-        <View style={styles.site}>
-          <Icon name={APPOINTMENT_TYPE[appointment.type].icon} size={16} color="primary" />
-          <ThemedText variant="caption" color="textBody" numberOfLines={1}>
-            {appointment.site}
-          </ThemedText>
-        </View>
-        <Badge label={pick(status.label)} tone={status.tone} />
+        <MetaText icon={APPOINTMENT_TYPE[appointment.type].icon} iconColor="primary" color="textBody" numberOfLines={1} style={styles.site}>
+          {appointment.site}
+        </MetaText>
+        <Badge label={pick(status.label)} tone={status.tone} icon={status.icon} />
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 
-function WeekColumn({ label, appointments, fit, onOpen }: { label: string; appointments: Appointment[]; fit: boolean; onOpen: (appt: Appointment) => void }) {
+function WeekColumn({ label, appointments, onOpen }: { label: string; appointments: Appointment[]; onOpen: (appt: Appointment) => void }) {
   const styles = useStyles();
   return (
-    <View style={fit ? styles.weekColFit : styles.weekCol}>
+    <View style={styles.weekCol}>
       <ThemedText variant="label" color="textBody">
         {label}
       </ThemedText>
@@ -126,7 +135,6 @@ function WeekColumn({ label, appointments, fit, onOpen }: { label: string; appoi
 export default function AppointmentsScreen() {
   const styles = useStyles();
   const { t, pick } = useLocale();
-  const isTablet = useIsTablet();
   const appointments = useAppointments();
   const [view, setView] = useState<ViewKey>('list');
   const [filter, setFilter] = useState<AppointmentFilter>('all');
@@ -193,16 +201,10 @@ export default function AppointmentsScreen() {
                 ))}
               </Card>
             )
-          ) : isTablet ? (
-            <View style={styles.weekRow}>
-              {DAYS_OF_WEEK.map((day, index) => (
-                <WeekColumn key={day.key} fit label={pick(day.short)} appointments={appointmentsOnDay(data, index)} onOpen={setSheetAppointment} />
-              ))}
-            </View>
           ) : (
-            <ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={styles.weekScroll}>
+            <ScrollView testID="appointments-week-scroll" horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={styles.weekScroll}>
               {DAYS_OF_WEEK.map((day, index) => (
-                <WeekColumn key={day.key} fit={false} label={pick(day.short)} appointments={appointmentsOnDay(data, index)} onOpen={setSheetAppointment} />
+                <WeekColumn key={day.key} label={pick(day.short)} appointments={appointmentsOnDay(data, index)} onOpen={setSheetAppointment} />
               ))}
             </ScrollView>
           )

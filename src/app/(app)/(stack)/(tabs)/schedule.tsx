@@ -7,6 +7,7 @@ import { DateField } from '@/components/DateField';
 import { FluidGrid } from '@/components/FluidGrid';
 import { IconButton } from '@/components/IconButton';
 import { IconTile } from '@/components/IconTile';
+import { MetaText } from '@/components/MetaText';
 import { ListRow } from '@/components/ListRow';
 import { QueryState } from '@/components/QueryState';
 import { SectionHeader } from '@/components/SectionHeader';
@@ -30,7 +31,6 @@ import {
   weekdayIndex,
 } from '@/features/schedule/model';
 import type { ScheduleBlock } from '@/features/schedule/model';
-import { useIsTablet } from '@/hooks/useIsTablet';
 import { birthDateValue } from '@/utils/dateOfBirth';
 import { calendarParts } from '@/utils/dateTime';
 import { makeStyles } from '@/theme';
@@ -44,9 +44,7 @@ const useStyles = makeStyles((theme) => ({
   weekNav: { flexDirection: 'row', alignItems: 'flex-end', gap: theme.spacing.sm },
   date: { flex: 1, minWidth: 0 },
   weekScroll: { gap: theme.spacing.sm },
-  weekRow: { flexDirection: 'row', gap: theme.spacing.sm },
   dayCol: { width: 150, gap: theme.spacing.sm },
-  dayColFit: { flex: 1, minWidth: 0, gap: theme.spacing.sm },
   dayFull: { gap: theme.spacing.sm },
   eyebrow: { letterSpacing: 1 },
   next: { gap: theme.spacing.xs },
@@ -73,7 +71,6 @@ function DayBlocks({ label, blocks, style }: { label: string; blocks: readonly S
 export default function ScheduleScreen() {
   const styles = useStyles();
   const { t, pick, lang } = useLocale();
-  const isTablet = useIsTablet();
   const sites = useScheduleSites();
   const appointments = useAppointments();
   const [siteIndex, setSiteIndex] = useState(0);
@@ -135,10 +132,10 @@ export default function ScheduleScreen() {
       }
     >
       <FluidGrid>
-        <StatCard compact icon="clock" value={stats.availHrs} label={t('mobile.schedAvailHours')} tone="info" />
-        <StatCard compact icon="calendar" value={stats.booked} label={t('mobile.schedBooked')} tone="brand" />
-        <StatCard compact icon="plus" value={stats.openSlots} label={t('mobile.schedOpenSlots')} tone="info" />
-        <StatCard compact icon="activity" value={`${stats.utilization}%`} label={t('mobile.schedUtilization')} tone="brand" />
+        <StatCard compact reveal={0} icon="clock" value={stats.availHrs} label={t('mobile.schedAvailHours')} tone="info" />
+        <StatCard compact reveal={1} icon="calendar" value={stats.booked} label={t('mobile.schedBooked')} tone="brand" />
+        <StatCard compact reveal={2} icon="plus" value={stats.openSlots} label={t('mobile.schedOpenSlots')} tone="info" />
+        <StatCard compact reveal={3} icon="activity" value={`${stats.utilization}%`} label={t('mobile.schedUtilization')} tone="brand" />
       </FluidGrid>
       {next ? (
         <Card style={styles.next}>
@@ -146,9 +143,9 @@ export default function ScheduleScreen() {
             {t('mobile.schedNextAppt').toUpperCase()}
           </ThemedText>
           <ThemedText variant="title">{next.name}</ThemedText>
-          <ThemedText variant="caption" color="textMuted">
-            {pick(next.act)} · {next.time} · Atlas — {next.site}
-          </ThemedText>
+          <MetaText icon="stethoscope">{pick(next.act)}</MetaText>
+          <MetaText icon="clock">{next.time}</MetaText>
+          <MetaText icon="mapPin">{`Atlas — ${next.site}`}</MetaText>
         </Card>
       ) : null}
       <QueryState query={blocksQuery}>
@@ -165,14 +162,8 @@ export default function ScheduleScreen() {
             </Card>
           ) : view === 'day' ? (
             <DayBlocks label={pick(DAYS_OF_WEEK[selectedDay]?.label ?? ['', ''])} blocks={data[selectedDay] ?? []} style={styles.dayFull} />
-          ) : isTablet ? (
-            <View style={styles.weekRow}>
-              {DAYS_OF_WEEK.map((day, index) => (
-                <DayBlocks key={day.key} label={pick(day.short)} blocks={data[index] ?? []} style={styles.dayColFit} />
-              ))}
-            </View>
           ) : (
-            <ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={styles.weekScroll}>
+            <ScrollView testID="schedule-week-scroll" horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={styles.weekScroll}>
               {DAYS_OF_WEEK.map((day, index) => (
                 <DayBlocks key={day.key} label={pick(day.label)} blocks={data[index] ?? []} style={styles.dayCol} />
               ))}
@@ -193,9 +184,7 @@ export default function ScheduleScreen() {
           />
         ))}
       </Card>
-      <ThemedText variant="caption" color="textMuted">
-        {t('schedule.delegationNote')}
-      </ThemedText>
+      <MetaText icon="info">{t('schedule.delegationNote')}</MetaText>
     </AppShellScreen>
   );
 }

@@ -2,9 +2,10 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+import Animated, { useAnimatedScrollHandler, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
@@ -15,6 +16,7 @@ import { TABLET_CONTENT_MAX } from '@/constants/layout';
 import { useLocale } from '@/core/i18n/useLocale';
 import { introCompleted } from '@/core/store/preferencesSlice';
 import { useAppDispatch } from '@/core/store/hooks';
+import { SlideIllustration } from '@/features/intro/components/SlideIllustration';
 import { makeStyles, useTheme } from '@/theme';
 
 // Intro slider on the navy brand panel: badge → headline → supporting line →
@@ -23,9 +25,9 @@ import { makeStyles, useTheme } from '@/theme';
 type SlideId = 'login' | 'getStarted' | 'otp';
 
 const SLIDES: { id: SlideId; image: number }[] = [
-  { id: 'login', image: require('@assets/images/onboardingOne.png') },
-  { id: 'getStarted', image: require('@assets/images/onboardingTwo.png') },
-  { id: 'otp', image: require('@assets/images/onboardingThree.png') },
+  { id: 'login', image: require('@assets/images/intro/practice.png') },
+  { id: 'getStarted', image: require('@assets/images/intro/clinic.png') },
+  { id: 'otp', image: require('@assets/images/intro/security.png') },
 ];
 const BULLETS = ['b1', 'b2', 'b3'] as const;
 const LOGO = require('@assets/images/loctoreLogo2.png');
@@ -43,7 +45,6 @@ const useStyles = makeStyles((theme) => ({
   logo: { width: 96, height: 28 },
   skip: { minHeight: theme.control.iconButton, justifyContent: 'center', paddingHorizontal: theme.spacing.sm },
   slide: { padding: theme.spacing.xl, gap: theme.spacing.md, flexGrow: 1, justifyContent: 'center' },
-  illustration: { width: '100%', height: 180, marginBottom: theme.spacing.sm },
   badge: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
@@ -68,7 +69,7 @@ const useStyles = makeStyles((theme) => ({
   footer: { paddingHorizontal: theme.spacing.xl, paddingBottom: theme.spacing.md, gap: theme.spacing.md },
   progress: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   dots: { flexDirection: 'row', alignItems: 'center' },
-  dotTarget: { width: theme.control.iconButton - 16, height: theme.control.iconButton, alignItems: 'center', justifyContent: 'center' },
+  dotTarget: { width: theme.control.iconButton, height: theme.control.iconButton, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.onBrandSurfaceSelected },
   dotActive: { width: 22, backgroundColor: theme.colors.onBrand },
   actions: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
@@ -82,10 +83,24 @@ export default function OnboardingScreen() {
   const styles = useStyles();
   const { t } = useLocale();
   const dispatch = useAppDispatch();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const reducedMotion = useReducedMotion();
+  const progress = useSharedValue(0);
   const pageWidth = Math.min(width, TABLET_CONTENT_MAX);
   const listRef = useRef<FlatList<(typeof SLIDES)[number]>>(null);
   const [index, setIndex] = useState(0);
+  const illustrationHeight = Math.min(260, Math.max(144, height * 0.25), (pageWidth - theme.spacing.xl * 2) * 2 / 3);
+  const onScroll = useAnimatedScrollHandler((event) => {
+    progress.value = event.contentOffset.x / pageWidth;
+  });
+  // The list remounts at its selected page when the viewport width changes.
+  const previousWidth = useRef(pageWidth);
+  useEffect(() => {
+    if (previousWidth.current !== pageWidth) {
+      progress.set(index);
+      previousWidth.current = pageWidth;
+    }
+  }, [pageWidth, index, progress]);
   const isLast = index === SLIDES.length - 1;
 
   const finish = () => {
@@ -94,7 +109,7 @@ export default function OnboardingScreen() {
   };
   const goTo = (next: number) => {
     setIndex(next);
-    listRef.current?.scrollToIndex({ index: next, animated: true });
+    listRef.current?.scrollToIndex({ index: next, animated: !reducedMotion });
   };
   // Derive the page from the scroll offset, which cannot report a transient
   // empty viewable list the way onViewableItemsChanged can.
@@ -113,7 +128,7 @@ export default function OnboardingScreen() {
     >
       <StatusBar style="light" />
       <SafeAreaView style={styles.fill}>
-        <View style={styles.header}>
+        <View style={[styles.header, { width: pageWidth, alignSelf: 'center' }]}>
           <Image source={LOGO} style={styles.logo} contentFit="contain" tintColor={theme.colors.onBrand} accessibilityLabel="Loktoré" />
           <Pressable onPress={finish} accessibilityRole="button" accessibilityLabel={t('intro.skipA11y')} style={styles.skip}>
             <ThemedText weight="semibold" color="onBrand">
@@ -121,7 +136,12 @@ export default function OnboardingScreen() {
             </ThemedText>
           </Pressable>
         </View>
-        <FlatList
+        <Animated.FlatList
+          testID="intro-slides"
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          initialNumToRender={SLIDES.length}
+          removeClippedSubviews={false}
           key={pageWidth}
           ref={listRef}
           data={SLIDES}
@@ -134,11 +154,11 @@ export default function OnboardingScreen() {
           onMomentumScrollEnd={onScrollEnd}
           getItemLayout={(_, i) => ({ length: pageWidth, offset: pageWidth * i, index: i })}
           style={{ alignSelf: 'center', width: pageWidth }}
-          renderItem={({ item }) => {
+          renderItem={({ item, index: slideIndex }) => {
             const base = `intro.slides.${item.id}`;
             return (
               <ScrollView style={{ width: pageWidth }} contentContainerStyle={styles.slide}>
-                <Image source={item.image} style={styles.illustration} contentFit="contain" accessible={false} />
+                <SlideIllustration source={item.image} page={slideIndex} progress={progress} height={illustrationHeight} reducedMotion={reducedMotion} />
                 <View style={styles.badge}>
                   <Icon name="shield" size={14} color="onBrand" />
                   <ThemedText variant="caption" weight="semibold" color="onBrand">
@@ -167,7 +187,7 @@ export default function OnboardingScreen() {
             );
           }}
         />
-        <View style={styles.footer}>
+        <View style={[styles.footer, { width: pageWidth, alignSelf: 'center' }]}>
           <View style={styles.progress}>
             <ThemedText variant="caption" color="onBrandMuted">
               {index + 1} {t('intro.of')} {SLIDES.length}

@@ -36,6 +36,15 @@ const useStyles = makeStyles((theme) => ({
     ...theme.shadow.floating,
   },
   cardTablet: { maxWidth: TABLET_SHEET_MAX, maxHeight: '80%', borderRadius: theme.radius.xl },
+  // Same grabber as the dial picker: signals a dismissible bottom sheet on phones.
+  grabber: {
+    alignSelf: 'center',
+    width: 38,
+    height: 4,
+    borderRadius: 2,
+    marginTop: theme.spacing.sm,
+    backgroundColor: theme.colors.border,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -72,6 +81,7 @@ export function Sheet({ visible, onClose, title, closeLabel, children, contentSt
         style={[styles.dock, isTablet && styles.dockTablet]}
       >
         <View style={[styles.card, isTablet && styles.cardTablet]} accessibilityViewIsModal>
+          {isTablet ? null : <View style={styles.grabber} />}
           <View style={styles.header}>
             <ThemedText variant="title" accessibilityRole="header" style={styles.title}>
               {title}

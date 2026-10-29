@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import type { StyleProp, ViewStyle } from 'react-native';
+import type { LayoutChangeEvent, StyleProp, ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 
-import { makeStyles } from '@/theme';
+import { makeStyles, useTheme } from '@/theme';
 
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
@@ -50,6 +52,16 @@ const useStyles = makeStyles((theme) => ({
     paddingHorizontal: theme.spacing.sm,
   },
   active: { backgroundColor: theme.colors.card, ...theme.shadow.raised },
+  // The selected surface slides between items instead of jumping.
+  thumb: {
+    position: 'absolute',
+    top: theme.spacing.xs,
+    bottom: theme.spacing.xs,
+    left: theme.spacing.xs,
+    borderRadius: theme.radius.sm,
+    backgroundColor: theme.colors.card,
+    ...theme.shadow.raised,
+  },
 }));
 
 /** Pill-track segmented control. */
@@ -62,9 +74,30 @@ export function Segmented<K extends string>({
   style,
 }: SegmentedProps<K>) {
   const styles = useStyles();
+  const theme = useTheme();
+  const reducedMotion = useReducedMotion();
   const lg = size === 'lg';
+  const [trackWidth, setTrackWidth] = useState(0);
+  const selected = Math.max(0, options.findIndex((option) => option.key === value));
+  const itemWidth = options.length > 0 ? Math.max(0, trackWidth - theme.spacing.xs * 2) / options.length : 0;
+  const offset = useSharedValue(0);
+
+  useEffect(() => {
+    const target = selected * itemWidth;
+    offset.set(reducedMotion ? target : withSpring(target, theme.motion.spring.settle));
+  }, [selected, itemWidth, reducedMotion, offset, theme.motion.spring.settle]);
+
+  const thumbStyle = useAnimatedStyle(() => ({ width: itemWidth, transform: [{ translateX: offset.get() }] }));
+  const measured = itemWidth > 0;
+
   return (
-    <View style={[lg ? styles.trackLg : styles.trackSm, style]} accessibilityRole="tablist" accessibilityLabel={accessibilityLabel}>
+    <View
+      style={[lg ? styles.trackLg : styles.trackSm, style]}
+      accessibilityRole="tablist"
+      accessibilityLabel={accessibilityLabel}
+      onLayout={(event: LayoutChangeEvent) => setTrackWidth(event.nativeEvent.layout.width)}
+    >
+      {measured ? <Animated.View pointerEvents="none" style={[styles.thumb, thumbStyle]} /> : null}
       {options.map((option) => {
         const active = option.key === value;
         const color = active ? 'primary' : 'textMuted';
@@ -74,7 +107,7 @@ export function Segmented<K extends string>({
             onPress={() => onChange(option.key)}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            style={[styles.item, active && styles.active]}
+            style={[styles.item, active && !measured && styles.active]}
           >
             {lg && option.icon ? <Icon name={option.icon} size={18} color={color} /> : null}
             <ThemedText weight="semibold" color={color} numberOfLines={1} align="center">

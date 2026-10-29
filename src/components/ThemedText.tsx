@@ -17,6 +17,9 @@ export interface ThemedTextProps extends TextProps {
 }
 
 const useStyles = makeStyles((theme) => ({
+  // Android pads glyphs for ascenders by default, which pushes text off-centre
+  // next to icons and inside pills; line heights already reserve that space.
+  base: { includeFontPadding: false },
   h1: theme.typography.h1,
   h2: theme.typography.h2,
   title: theme.typography.title,
@@ -24,6 +27,7 @@ const useStyles = makeStyles((theme) => ({
   body: theme.typography.body,
   label: theme.typography.label,
   caption: theme.typography.caption,
+  tab: theme.typography.tab,
 }));
 
 export function ThemedText({
@@ -42,6 +46,7 @@ export function ThemedText({
     <Text
       accessibilityRole={accessibilityRole ?? (isHeading ? 'header' : undefined)}
       style={[
+        styles.base,
         styles[variant],
         { color: theme.colors[color] },
         weight ? { fontFamily: fontFamily[weight] } : null,

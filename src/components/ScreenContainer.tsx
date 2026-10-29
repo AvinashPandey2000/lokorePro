@@ -25,6 +25,8 @@ export interface ScreenContainerProps {
   /** Apply the standard screen padding (24). */
   padded?: boolean;
   contentContainerStyle?: StyleProp<ViewStyle>;
+  /** Root (safe-area) style, e.g. a background matching full-bleed content. */
+  style?: StyleProp<ViewStyle>;
   /** Pinned below the scroll body (e.g. a submit bar). */
   footer?: ReactNode;
   testID?: string;
@@ -50,6 +52,7 @@ export function ScreenContainer({
   maxWidth = 'app',
   padded = false,
   contentContainerStyle,
+  style,
   footer,
   testID,
 }: ScreenContainerProps) {
@@ -64,7 +67,7 @@ export function ScreenContainer({
   ];
 
   return (
-    <SafeAreaView style={styles.root} edges={edges} testID={testID}>
+    <SafeAreaView style={[styles.root, style]}edges={edges} testID={testID}>
       {scrollable ? (
         <KeyboardAwareScrollView
           style={styles.fill}

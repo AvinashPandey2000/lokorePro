@@ -74,6 +74,7 @@ export default function ForgotPasswordScreen() {
             setError(null);
           }}
           error={error}
+          leftIcon={isEmail ? 'mail' : 'phone'}
           keyboardType={isEmail ? 'email-address' : 'phone-pad'}
           autoCapitalize="none"
           autoCorrect={false}

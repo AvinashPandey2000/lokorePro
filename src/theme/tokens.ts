@@ -35,17 +35,59 @@ export const fontFamily = {
 
 type TypeRole = Required<Pick<TextStyle, 'fontFamily' | 'fontSize' | 'lineHeight'>>;
 
+// Healthcare reading scale (DESIGN_RULES §2): nothing that carries medical or
+// appointment information goes below 12; body copy sits at ~1.45 line height
+// so long French strings (accents, "œ", "ç") never clip.
 export const typography = {
-  h1: { fontFamily: fontFamily.extrabold, fontSize: 23, lineHeight: 30 },
-  h2: { fontFamily: fontFamily.bold, fontSize: 19, lineHeight: 25 },
-  title: { fontFamily: fontFamily.bold, fontSize: 16, lineHeight: 22 },
-  bodyLg: { fontFamily: fontFamily.medium, fontSize: 16, lineHeight: 22 },
-  body: { fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
-  label: { fontFamily: fontFamily.semibold, fontSize: 12, lineHeight: 16 },
-  caption: { fontFamily: fontFamily.regular, fontSize: 11, lineHeight: 15 },
+  h1: { fontFamily: fontFamily.bold, fontSize: 26, lineHeight: 32 },
+  h2: { fontFamily: fontFamily.bold, fontSize: 20, lineHeight: 26 },
+  title: { fontFamily: fontFamily.semibold, fontSize: 17, lineHeight: 24 },
+  bodyLg: { fontFamily: fontFamily.medium, fontSize: 16, lineHeight: 24 },
+  body: { fontFamily: fontFamily.regular, fontSize: 15, lineHeight: 22 },
+  label: { fontFamily: fontFamily.medium, fontSize: 13, lineHeight: 18 },
+  caption: { fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 17 },
+  /** Floating tab bar labels only — the one place 11pt is allowed. */
+  tab: { fontFamily: fontFamily.medium, fontSize: 11, lineHeight: 14 },
 } as const satisfies Record<string, TypeRole>;
 
 export type TypographyRole = keyof typeof typography;
+
+/** Icon sizes. Inline-with-caption icons use `sm`, list/field icons `md`, tab and hero icons `lg`. */
+export const iconSize = {
+  xs: 14,
+  sm: 16,
+  md: 20,
+  lg: 24,
+  xl: 28,
+} as const;
+
+/** Avatar diameters, so a person looks the same size in every list, card and sheet. */
+export const avatarSize = {
+  sm: 32,
+  md: 40,
+  lg: 52,
+  xl: 64,
+} as const;
+
+/**
+ * Motion tokens (DESIGN_RULES §2a). Short, physical, purposeful: presses
+ * respond in one spring, entrances settle in ~300ms, lists stagger by a
+ * fraction of that and cap so long lists never feel slow.
+ */
+export const motion = {
+  duration: { fast: 150, base: 220, slow: 320 },
+  /** Delay between staggered siblings, and how many siblings stagger at most. */
+  stagger: 45,
+  staggerMax: 6,
+  /** Pixels an entering card travels upward. */
+  enterOffset: 10,
+  pressScale: { button: 0.97, card: 0.985, chip: 0.95, icon: 0.9 },
+  spring: {
+    press: { damping: 18, stiffness: 420, mass: 0.6 },
+    settle: { damping: 20, stiffness: 220, mass: 0.8 },
+    pop: { damping: 9, stiffness: 320, mass: 0.6 },
+  },
+} as const;
 
 /** Standard control sizes (DESIGN_RULES §5). */
 export const control = {
@@ -107,6 +149,9 @@ export const createTheme = (scheme: ColorScheme) => {
     typography,
     control,
     opacity,
+    iconSize,
+    avatarSize,
+    motion,
     shadow: makeShadows(colors, scheme === 'dark'),
   } as const;
 };

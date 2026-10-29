@@ -12,7 +12,7 @@ import { useLocale } from '@/core/i18n/useLocale';
 import { useAuthFlow } from '@/features/auth/authFlow';
 import { useProviderIdentity } from '@/features/provider/hooks';
 import { useSession } from '@/features/session/useSession';
-import { makeStyles } from '@/theme';
+import { avatarSize, makeStyles } from '@/theme';
 
 const useStyles = makeStyles((theme) => ({
   body: { gap: theme.spacing.lg },
@@ -65,7 +65,7 @@ export default function RoleDetectScreen() {
         </ThemedText>
         <Card elevated style={styles.card}>
           <View style={styles.idRow}>
-            <Avatar name={id?.userName} initials={id?.initials} size={52} />
+            <Avatar name={id?.userName} initials={id?.initials} size={avatarSize.lg} />
             <View style={styles.idText}>
               <ThemedText variant="title">{id?.userName ?? ' '}</ThemedText>
               <ThemedText variant="caption" color="textMuted">

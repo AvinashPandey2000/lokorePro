@@ -6,7 +6,12 @@ import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { withScreenErrorBoundary } from '@/components/ErrorBoundary';
+import type { IconName } from '@/components/Icon';
+import { IconTile } from '@/components/IconTile';
+import type { IconTileTone } from '@/components/IconTile';
+import { InfoRow } from '@/components/InfoRow';
 import { ListRow } from '@/components/ListRow';
+import { MetaText } from '@/components/MetaText';
 import { QueryState } from '@/components/QueryState';
 import { SectionHeader } from '@/components/SectionHeader';
 import { AppShellScreen } from '@/components/shell/AppShellScreen';
@@ -24,16 +29,23 @@ import { APPOINTMENT_STATUS, isActionable } from '@/features/appointments/model'
 import type { AppointmentStatus } from '@/features/appointments/model';
 import { usePatients } from '@/features/patients/hooks';
 import { findPatientByName } from '@/features/patients/model';
-import { makeStyles } from '@/theme';
+import { avatarSize, makeStyles } from '@/theme';
+
+// Timeline events read by icon + label, never colour alone.
+const TIMELINE_ICON: Record<'success' | 'info' | 'warning' | 'danger', { icon: IconName; tone: IconTileTone }> = {
+  success: { icon: 'checkCircle', tone: 'brand' },
+  info: { icon: 'info', tone: 'info' },
+  warning: { icon: 'clock', tone: 'warning' },
+  danger: { icon: 'alertCircle', tone: 'danger' },
+};
 
 const useStyles = makeStyles((theme) => ({
   head: { gap: theme.spacing.md },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
-  headText: { flex: 1, minWidth: 0 },
+  headText: { flex: 1, minWidth: 0, gap: theme.spacing.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
   grow: { flexGrow: 1, flexBasis: '46%', minWidth: 0 },
-  dot: { width: 10, height: 10, borderRadius: 5 },
 }));
 
 function AppointmentDetailScreen() {
@@ -62,33 +74,31 @@ function AppointmentDetailScreen() {
         {(appt) => {
           const status = APPOINTMENT_STATUS[appt.st];
           const patient = findPatientByName(patients, appt.name);
-          const rows = [
-            { key: t('appointments.fieldAct'), value: pick(appt.act) },
-            { key: t('appointments.fieldTime'), value: `${appt.time} · ${appt.dur}` },
-            { key: t('appointments.fieldPractitioner'), value: appt.pro },
-            { key: t('mobile.apptFieldSite'), value: `Atlas — ${appt.site}` },
-            { key: t('appointments.fieldPrice'), value: appt.price },
+          const rows: { icon: IconName; label: string; value: string }[] = [
+            { icon: 'stethoscope', label: t('appointments.fieldAct'), value: pick(appt.act) },
+            { icon: 'clock', label: t('appointments.fieldTime'), value: `${appt.time} · ${appt.dur}` },
+            { icon: 'doctor', label: t('appointments.fieldPractitioner'), value: appt.pro },
+            { icon: 'mapPin', label: t('mobile.apptFieldSite'), value: `Atlas — ${appt.site}` },
+            { icon: 'cash', label: t('appointments.fieldPrice'), value: appt.price },
           ];
           return (
             <>
               <Card elevated style={styles.head}>
                 <View style={styles.headRow}>
-                  <Avatar name={appt.name} size={52} />
+                  <Avatar name={appt.name} initials={appt.ini} size={avatarSize.lg} />
                   <View style={styles.headText}>
                     <ThemedText variant="title">{appt.name}</ThemedText>
-                    <ThemedText variant="caption" color="textMuted">
-                      {t('appointments.patientFile', { ref: appt.id.toUpperCase() })}
-                    </ThemedText>
+                    <MetaText icon="idCard">{t('appointments.patientFile', { ref: appt.id.toUpperCase() })}</MetaText>
                   </View>
                 </View>
                 <View style={styles.chips}>
-                  <Badge label={pick(status.label)} tone={status.tone} />
+                  <Badge label={pick(status.label)} tone={status.tone} icon={status.icon} />
                   <Badge label={pick(appt.ins)} tone="neutral" />
                 </View>
               </Card>
-              <Card elevated>
+              <Card elevated reveal={1}>
                 {rows.map((row, index) => (
-                  <ListRow key={row.key} title={row.key} meta={row.value} last={index === rows.length - 1} />
+                  <InfoRow key={row.label} icon={row.icon} label={row.label} value={row.value} last={index === rows.length - 1} />
                 ))}
               </Card>
               <View style={styles.actions}>
@@ -123,7 +133,7 @@ function AppointmentDetailScreen() {
                 variant="secondary"
                 onPress={() => router.push(patient ? { pathname: '/prescriptions', params: { patientId: patient.id } } : '/prescriptions')}
               />
-              <Card elevated>
+              <Card elevated reveal={2}>
                 <SectionHeader title={t('mobile.timeline')} />
                 {(timeline.data ?? []).map((event, index, list) => (
                   <ListRow
@@ -131,7 +141,7 @@ function AppointmentDetailScreen() {
                     title={pick(event.label)}
                     subtitle={event.at}
                     last={index === list.length - 1}
-                    leading={<Badge label="●" tone={event.tone === 'success' ? 'success' : event.tone} />}
+                    leading={<IconTile icon={TIMELINE_ICON[event.tone].icon} tone={TIMELINE_ICON[event.tone].tone} size={32} round />}
                   />
                 ))}
               </Card>

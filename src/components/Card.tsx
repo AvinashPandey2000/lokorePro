@@ -1,8 +1,11 @@
 import type { ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { makeStyles } from '@/theme';
+
+import { PressableScale } from './PressableScale';
+import { revealEntering } from './reveal';
 
 export interface CardProps {
   children: ReactNode;
@@ -11,6 +14,11 @@ export interface CardProps {
   elevated?: boolean;
   onPress?: () => void;
   accessibilityLabel?: string;
+  /**
+   * Position among sibling cards; staggers the entrance. Pass `false` for
+   * cards that must appear instantly (inside sheets, nested in another card).
+   */
+  reveal?: number | false;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -27,20 +35,27 @@ const useStyles = makeStyles((theme) => ({
   pressed: { opacity: theme.opacity.pressed },
 }));
 
-export function Card({ children, padded = true, elevated = false, onPress, accessibilityLabel, style }: CardProps) {
+export function Card({ children, padded = true, elevated = false, onPress, accessibilityLabel, reveal = 0, style }: CardProps) {
   const styles = useStyles();
   const cardStyle = [styles.card, padded && styles.padded, elevated && styles.elevated, style];
+  const entering = reveal === false ? undefined : revealEntering(reveal);
   if (onPress) {
     return (
-      <Pressable
+      <PressableScale
+        scale="card"
+        entering={entering}
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
         style={({ pressed }) => [cardStyle, pressed && styles.pressed]}
       >
         {children}
-      </Pressable>
+      </PressableScale>
     );
   }
-  return <View style={cardStyle}>{children}</View>;
+  return (
+    <Animated.View entering={entering} style={cardStyle}>
+      {children}
+    </Animated.View>
+  );
 }

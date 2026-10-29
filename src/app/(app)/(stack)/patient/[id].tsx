@@ -12,6 +12,7 @@ import { withScreenErrorBoundary } from '@/components/ErrorBoundary';
 import { FluidGrid } from '@/components/FluidGrid';
 import { IconTile } from '@/components/IconTile';
 import { ListRow } from '@/components/ListRow';
+import { MetaText } from '@/components/MetaText';
 import { QueryState } from '@/components/QueryState';
 import { SectionHeader } from '@/components/SectionHeader';
 import { AppShellScreen } from '@/components/shell/AppShellScreen';
@@ -24,14 +25,14 @@ import { APPOINTMENT_STATUS, APPOINTMENT_TYPE } from '@/features/appointments/mo
 import { usePatient, usePatientClinical } from '@/features/patients/hooks';
 import { usePrescriptions } from '@/features/prescriptions/hooks';
 import { PRESCRIPTION_STATUS } from '@/features/prescriptions/model';
-import { makeStyles } from '@/theme';
+import { avatarSize, makeStyles } from '@/theme';
 
 type TabKey = 'summary' | 'visits' | 'rx' | 'appointments';
 
 const useStyles = makeStyles((theme) => ({
   head: { gap: theme.spacing.md },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
-  headText: { flex: 1, minWidth: 0 },
+  headText: { flex: 1, minWidth: 0, gap: theme.spacing.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
   grow: { flexGrow: 1, flexBasis: '46%', minWidth: 0 },
@@ -65,7 +66,7 @@ function PatientDetailScreen() {
           subtitle={compact ? `${pick(appt.act)} · ${appt.site}` : `${appt.site} · ${pick(APPOINTMENT_TYPE[appt.type].label)}`}
           last={index === visits.length - 1}
           showChevron
-          trailing={<Badge label={pick(APPOINTMENT_STATUS[appt.st].label)} tone={APPOINTMENT_STATUS[appt.st].tone} />}
+          trailing={<Badge label={pick(APPOINTMENT_STATUS[appt.st].label)} tone={APPOINTMENT_STATUS[appt.st].tone} icon={APPOINTMENT_STATUS[appt.st].icon} />}
           onPress={() => onPress(appt.id)}
         />
       ))
@@ -97,16 +98,15 @@ function PatientDetailScreen() {
           <>
             <Card elevated style={styles.head}>
               <View style={styles.headRow}>
-                <Avatar name={data.name} initials={data.ini} size={52} />
+                <Avatar name={data.name} initials={data.ini} size={avatarSize.lg} />
                 <View style={styles.headText}>
                   <ThemedText variant="title">{data.name}</ThemedText>
-                  <ThemedText variant="caption" color="textMuted">
-                    {data.phone} · {t('patients.fileRef', { ref: data.id.toUpperCase() })}
-                  </ThemedText>
+                  <MetaText icon="phone">{data.phone}</MetaText>
+                  <MetaText icon="idCard">{t('patients.fileRef', { ref: data.id.toUpperCase() })}</MetaText>
                 </View>
               </View>
               <View style={styles.chips}>
-                <Badge label={pick(data.ins)} tone="info" />
+                <Badge label={pick(data.ins)} tone="info" icon="insurance" />
                 <Badge label={t('patients.visitCount', { count: Number(data.visits) })} tone="neutral" />
               </View>
             </Card>
@@ -131,7 +131,7 @@ function PatientDetailScreen() {
             <Button title={t('mobile.planAppt')} variant="secondary" onPress={() => showToast({ tone: 'info', title: t('mobile.planApptToast') })} />
             {tab === 'summary' ? (
               <>
-                <Card elevated>
+                <Card elevated reveal={1}>
                   <SectionHeader title={t('mobile.pdVitals')} />
                   {clinical.data && clinical.data.vitals.length > 0 ? (
                     <FluidGrid>
@@ -148,7 +148,7 @@ function PatientDetailScreen() {
                     <ThemedText color="textMuted">{t('patients.noVitals')}</ThemedText>
                   )}
                 </Card>
-                <Card elevated>
+                <Card elevated reveal={2}>
                   <SectionHeader title={t('mobile.pdProblems')} />
                   {clinical.data && clinical.data.problems.length > 0 ? (
                     clinical.data.problems.map((problem, index, list) => (
@@ -156,6 +156,7 @@ function PatientDetailScreen() {
                         key={problem.label[1]}
                         title={pick(problem.label)}
                         subtitle={pick(problem.since)}
+                        leading={<IconTile icon="history" tone={problem.active ? 'warning' : 'muted'} size={32} round />}
                         last={index === list.length - 1}
                         trailing={<Badge label={problem.active ? t('patients.active') : t('patients.resolved')} tone={problem.active ? 'warning' : 'neutral'} />}
                       />
@@ -164,9 +165,7 @@ function PatientDetailScreen() {
                     <ThemedText color="textMuted">{t('mobile.pdNoProblems')}</ThemedText>
                   )}
                 </Card>
-                <ThemedText variant="caption" color="textMuted">
-                  {t('mobile.pdDiagNotice')}
-                </ThemedText>
+                <MetaText icon="info">{t('mobile.pdDiagNotice')}</MetaText>
               </>
             ) : null}
             {tab === 'visits' ? <Card elevated>{visitRows(openAppointment, false)}</Card> : null}

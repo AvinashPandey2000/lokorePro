@@ -7,6 +7,7 @@ import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
+import { MetaText } from '@/components/MetaText';
 import { QueryState } from '@/components/QueryState';
 import { AppShellScreen } from '@/components/shell/AppShellScreen';
 import { SubTabs } from '@/components/SubTabs';
@@ -15,7 +16,7 @@ import { showToast } from '@/core/feedback/toast';
 import { useLocale } from '@/core/i18n/useLocale';
 import { useInvitations, useRespondToInvitation } from '@/features/invitations/hooks';
 import type { InvitationResponse, InvitationState } from '@/features/invitations/api/invitationsService';
-import { makeStyles } from '@/theme';
+import { avatarSize, makeStyles } from '@/theme';
 
 const useStyles = makeStyles((theme) => ({
   chrome: { paddingHorizontal: theme.spacing.lg },
@@ -69,12 +70,12 @@ export default function InvitationsScreen() {
               <EmptyState icon="mail" title={t('mobile.emptyInvites')} />
             </Card>
           ) : (
-            data[tab].map((invite) => {
+            data[tab].map((invite, index) => {
               const pending = respond.isPending && respond.variables?.id === invite.id;
               return (
-                <Card key={invite.id} elevated style={styles.card}>
+                <Card key={invite.id} elevated reveal={index} style={styles.card}>
                   <View style={styles.head}>
-                    <Avatar initials={invite.ini} size={44} />
+                    <Avatar initials={invite.ini} size={avatarSize.lg} />
                     <View style={styles.headText}>
                       <ThemedText variant="title">{invite.center}</ThemedText>
                       <ThemedText variant="caption" color="textMuted">
@@ -82,9 +83,9 @@ export default function InvitationsScreen() {
                       </ThemedText>
                     </View>
                   </View>
-                  <ThemedText variant="caption" color="textBody">
+                  <MetaText icon="clock" color="textBody">
                     {pick(invite.meta)}
-                  </ThemedText>
+                  </MetaText>
                   {invite.state === 'incoming' ? (
                     <View style={styles.actions}>
                       <View style={styles.grow}>
@@ -98,6 +99,7 @@ export default function InvitationsScreen() {
                     <Badge
                       label={invite.state === 'accepted' ? t('invitations.accepted') : t('invitations.declined')}
                       tone={invite.state === 'accepted' ? 'success' : 'danger'}
+                      icon={invite.state === 'accepted' ? 'checkCircle' : 'close'}
                     />
                   )}
                 </Card>

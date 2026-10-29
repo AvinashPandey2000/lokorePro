@@ -109,6 +109,7 @@ export default function LoginScreen() {
               clear('email');
             }}
             error={message(errors.email)}
+            leftIcon="mail"
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
@@ -146,6 +147,7 @@ export default function LoginScreen() {
               clear('password');
             }}
             error={message(errors.password)}
+            leftIcon="lock"
             secureTextEntry
             autoCapitalize="none"
             autoComplete="current-password"

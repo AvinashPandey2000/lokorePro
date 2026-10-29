@@ -48,7 +48,7 @@ export function SkeletonList({ rows = 4, cards = 2 }: { rows?: number; cards?: n
               <SkeletonBlock width={40} height={40} round />
               <View style={styles.lines}>
                 <SkeletonBlock width="70%" />
-                <SkeletonBlock width="45%" height={11} />
+                <SkeletonBlock width="45%" height={12} />
               </View>
             </View>
           ))}

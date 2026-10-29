@@ -6,6 +6,8 @@ import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
+import type { IconName } from '@/components/Icon';
+import { MetaText } from '@/components/MetaText';
 import { ProgressBar } from '@/components/ProgressBar';
 import { QueryState } from '@/components/QueryState';
 import { SectionHeader } from '@/components/SectionHeader';
@@ -16,14 +18,18 @@ import { showToast } from '@/core/feedback/toast';
 import { useLocale } from '@/core/i18n/useLocale';
 import { AvailabilityToggle } from '@/features/provider/components/AvailabilityToggle';
 import { useProviderIdentity, useProviderProfile, useUpdateProviderProfile } from '@/features/provider/hooks';
-import { makeStyles } from '@/theme';
+import { avatarSize, iconSize, makeStyles } from '@/theme';
+
+// Field keys the backend sends for contact details; unknown keys get no icon.
+const CONTACT_ICONS: Partial<Record<string, IconName>> = { email: 'mail', phone: 'phone', address: 'mapPin' };
 
 const useStyles = makeStyles((theme) => ({
   identity: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
-  identityText: { flex: 1, minWidth: 0 },
+  identityText: { flex: 1, minWidth: 0, gap: theme.spacing.xs },
   fields: { gap: theme.spacing.md },
   checklist: { gap: theme.spacing.sm, marginTop: theme.spacing.md },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
+  checkLabel: { flex: 1, minWidth: 0 },
 }));
 
 export default function ProfileScreen() {
@@ -51,12 +57,12 @@ export default function ProfileScreen() {
       onBack={() => router.back()}
     >
       <Card elevated style={styles.identity}>
-        <Avatar name={identity?.userName} initials={identity?.initials} size={56} />
+        <Avatar name={identity?.userName} initials={identity?.initials} size={avatarSize.xl} />
         <View style={styles.identityText}>
           <ThemedText variant="title">{identity?.userName ?? ' '}</ThemedText>
-          <ThemedText variant="caption" color="textMuted">
-            {identity ? `${pick(identity.specialty)} · ${pick(identity.experience)}` : ' '}
-          </ThemedText>
+          {identity ? (
+            <MetaText icon="stethoscope">{`${pick(identity.specialty)} · ${pick(identity.experience)}`}</MetaText>
+          ) : null}
         </View>
       </Card>
       <QueryState query={profile}>
@@ -85,6 +91,7 @@ export default function ProfileScreen() {
                     label={pick(field.label)}
                     value={edits[field.key] ?? field.value}
                     onChangeText={(value) => setEdits((current) => ({ ...current, [field.key]: value }))}
+                    leftIcon={CONTACT_ICONS[field.key]}
                     keyboardType={field.key === 'email' ? 'email-address' : field.key === 'phone' ? 'phone-pad' : 'default'}
                     autoCapitalize={field.key === 'email' ? 'none' : 'sentences'}
                     autoComplete={field.key === 'email' ? 'email' : field.key === 'phone' ? 'tel' : undefined}
@@ -99,8 +106,10 @@ export default function ProfileScreen() {
               <View style={styles.checklist}>
                 {data.checklist.map((item) => (
                   <View key={item.label[1]} style={styles.checkRow}>
-                    <Icon name={item.done ? 'checkCircle' : 'activity'} filled={item.done} size={18} color={item.done ? 'primary' : 'textSubtle'} />
-                    <ThemedText color={item.done ? 'text' : 'textMuted'}>{pick(item.label)}</ThemedText>
+                    <Icon name={item.done ? 'checkCircle' : 'circle'} filled={item.done} size={iconSize.md} color={item.done ? 'primary' : 'textSubtle'} />
+                    <ThemedText color={item.done ? 'text' : 'textMuted'} style={styles.checkLabel}>
+                      {pick(item.label)}
+                    </ThemedText>
                   </View>
                 ))}
               </View>

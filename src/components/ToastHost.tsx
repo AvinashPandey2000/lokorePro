@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
+import Animated, { FadeInUp, FadeOutUp, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TIMING } from '@/constants/timings';
@@ -9,32 +9,39 @@ import type { Toast, ToastTone } from '@/core/feedback/toast';
 import { makeStyles, useTheme } from '@/theme';
 import type { ColorRole } from '@/theme';
 
-import { Icon } from './Icon';
+import { AnimatedIcon } from './AnimatedIcon';
+import type { IconAnimation } from './AnimatedIcon';
+import { GlassSurface } from './GlassSurface';
 import type { IconName } from './Icon';
 import { ThemedText } from './ThemedText';
 
-const TONES: Record<ToastTone, { icon: IconName; fg: ColorRole; bg: ColorRole }> = {
-  success: { icon: 'checkCircle', fg: 'primaryStrong', bg: 'successSurface' },
-  info: { icon: 'info', fg: 'primaryStrong', bg: 'infoSurface' },
-  warning: { icon: 'warningTriangle', fg: 'warning', bg: 'warningSurface' },
-  danger: { icon: 'alertCircle', fg: 'danger', bg: 'dangerSurface' },
+const TONES: Record<ToastTone, { icon: IconName; fg: ColorRole; bg: ColorRole; animation: IconAnimation }> = {
+  success: { icon: 'checkCircle', fg: 'primaryStrong', bg: 'successSurface', animation: 'pop' },
+  info: { icon: 'info', fg: 'primaryStrong', bg: 'infoSurface', animation: 'pop' },
+  warning: { icon: 'warningTriangle', fg: 'warning', bg: 'warningSurface', animation: 'shake' },
+  danger: { icon: 'alertCircle', fg: 'danger', bg: 'dangerSurface', animation: 'shake' },
 };
 
 const useStyles = makeStyles((theme) => ({
   host: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: theme.spacing.lg },
+  // The glass clips to its radius, so the shadow lives on this wrapper.
+  shadow: { width: '100%', maxWidth: 520, borderRadius: theme.radius.lg, ...theme.shadow.floating },
   toast: {
-    width: '100%',
-    maxWidth: 520,
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: theme.spacing.sm,
+    alignItems: 'center',
+    gap: theme.spacing.md,
     padding: theme.spacing.md,
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    ...theme.shadow.floating,
+    borderRadius: theme.radius.lg,
+    overflow: 'hidden',
   },
-  body: { flex: 1, gap: 2 },
+  iconWrap: {
+    width: theme.control.iconButton - theme.spacing.sm,
+    height: theme.control.iconButton - theme.spacing.sm,
+    borderRadius: theme.radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  body: { flex: 1, minWidth: 0, gap: 2 },
 }));
 
 /**
@@ -61,21 +68,29 @@ export function ToastHost() {
 
   return (
     <View pointerEvents="box-none" style={[styles.host, { top: insets.top + theme.spacing.sm }]}>
-      <Animated.View key={current.id} entering={FadeInUp} exiting={FadeOutUp} style={{ width: '100%', alignItems: 'center' }}>
+      <Animated.View
+        key={current.id}
+        entering={FadeInUp.springify().damping(18).reduceMotion(ReduceMotion.System)}
+        exiting={FadeOutUp.duration(theme.motion.duration.base).reduceMotion(ReduceMotion.System)}
+        style={styles.shadow}
+      >
         <Pressable
           onPress={() => dismissToast(current.id)}
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
           accessibilityLabel={current.message ? `${current.title}. ${current.message}` : current.title}
-          style={[styles.toast, { backgroundColor: theme.colors[tone.bg] }]}
         >
-          <Icon name={tone.icon} size={20} color={tone.fg} />
-          <View style={styles.body}>
-            <ThemedText weight="semibold" color={tone.fg}>
-              {current.title}
-            </ThemedText>
-            {current.message ? <ThemedText color="textBody">{current.message}</ThemedText> : null}
-          </View>
+          <GlassSurface style={styles.toast}>
+            <View style={[styles.iconWrap, { backgroundColor: theme.colors[tone.bg] }]}>
+              <AnimatedIcon animation={tone.animation} playOnMount name={tone.icon} size={theme.iconSize.md} color={tone.fg} filled />
+            </View>
+            <View style={styles.body}>
+              <ThemedText weight="semibold" color="text">
+                {current.title}
+              </ThemedText>
+              {current.message ? <ThemedText variant="caption" color="textBody">{current.message}</ThemedText> : null}
+            </View>
+          </GlassSurface>
         </Pressable>
       </Animated.View>
     </View>

@@ -40,6 +40,8 @@ const useStyles = makeStyles((theme) => ({
     ...theme.shadow.card,
   },
   tabletCenter: { flexGrow: 1, justifyContent: 'center' },
+  // Phone: the card is full-bleed, so the safe areas match it instead of showing background bands.
+  phoneRoot: { backgroundColor: theme.colors.card },
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -83,7 +85,11 @@ export function AuthScreen({ children, title, subtitle, headingFooter, onBack, s
   const { t } = useLocale();
 
   return (
-    <ScreenContainer maxWidth="form" contentContainerStyle={isTablet ? styles.tabletCenter : undefined}>
+    <ScreenContainer
+      maxWidth="form"
+      style={isTablet ? undefined : styles.phoneRoot}
+      contentContainerStyle={isTablet ? styles.tabletCenter : undefined}
+    >
       <View style={[styles.card, isTablet && styles.cardTablet]}>
         <View style={styles.brandRow}>
           <Image source={LOGO} style={styles.logo} contentFit="contain" tintColor={theme.colors.primary} accessibilityLabel="Loktoré" />

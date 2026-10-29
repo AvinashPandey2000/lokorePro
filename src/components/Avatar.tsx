@@ -1,7 +1,9 @@
-import { View } from 'react-native';
+import { Image } from 'expo-image';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 
-import { useTheme } from '@/theme';
+import { avatarSize, useTheme } from '@/theme';
 import type { ColorRole } from '@/theme';
 
 import { ThemedText } from './ThemedText';
@@ -12,6 +14,9 @@ export interface AvatarProps {
   /** Initials are derived from the first two words. */
   name?: string;
   initials?: string;
+  /** Profile photo. Initials show while it loads and if it fails. */
+  uri?: string | null;
+  /** Diameter; prefer the `avatarSize` tokens so people look the same everywhere. */
   size?: number;
   tone?: AvatarTone;
   square?: boolean;
@@ -32,10 +37,15 @@ const TONES: Record<AvatarTone, { bg: ColorRole; fg: ColorRole }> = {
   muted: { bg: 'surfaceMuted', fg: 'textBody' },
 };
 
-/** Decorative: the name is always shown next to it, so it is hidden from screen readers. */
-export function Avatar({ name, initials, size = 40, tone = 'brand', square = false, style }: AvatarProps) {
+/**
+ * Decorative: the name is always shown next to it, so it is hidden from screen
+ * readers. Photos are cropped to fill (`cover`) and clipped to the shape.
+ */
+export function Avatar({ name, initials, uri, size = avatarSize.md, tone = 'brand', square = false, style }: AvatarProps) {
   const theme = useTheme();
   const colors = TONES[tone];
+  const [failedUri, setFailedUri] = useState<string | null>(null);
+  const showPhoto = !!uri && failedUri !== uri;
   return (
     <View
       accessibilityElementsHidden
@@ -48,6 +58,7 @@ export function Avatar({ name, initials, size = 40, tone = 'brand', square = fal
           backgroundColor: theme.colors[colors.bg],
           alignItems: 'center',
           justifyContent: 'center',
+          overflow: 'hidden',
         },
         style,
       ]}
@@ -55,6 +66,17 @@ export function Avatar({ name, initials, size = 40, tone = 'brand', square = fal
       <ThemedText weight="bold" color={colors.fg} style={{ fontSize: size * 0.36, lineHeight: size * 0.5 }} maxFontSizeMultiplier={1.2}>
         {initials ?? initialsOf(name)}
       </ThemedText>
+      {showPhoto ? (
+        <Image
+          testID="avatar-photo"
+          source={{ uri }}
+          recyclingKey={uri}
+          contentFit="cover"
+          transition={theme.motion.duration.base}
+          onError={() => setFailedUri(uri)}
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
     </View>
   );
 }

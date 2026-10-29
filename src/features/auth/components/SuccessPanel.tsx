@@ -1,4 +1,5 @@
 import { View } from 'react-native';
+import Animated, { ReduceMotion, ZoomIn } from 'react-native-reanimated';
 
 import { Button } from '@/components/Button';
 import { IconTile } from '@/components/IconTile';
@@ -23,7 +24,10 @@ export function SuccessPanel({ title, body, action, onAction, loading = false }:
   const styles = useStyles();
   return (
     <View style={styles.content}>
-      <IconTile icon="checkCircle" size={88} round />
+      {/* The confirmation lands with a spring: the moment of success, not decoration. */}
+      <Animated.View entering={ZoomIn.springify().damping(12).reduceMotion(ReduceMotion.System)}>
+        <IconTile icon="checkCircle" size={88} round />
+      </Animated.View>
       <ThemedText variant="h1" align="center">
         {title}
       </ThemedText>

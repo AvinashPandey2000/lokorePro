@@ -1,0 +1,17 @@
+{
+  "tool": "Built-in image_gen",
+  "prompts": [
+    {
+      "file": "practice.png",
+      "prompt": "Create a premium polished healthcare onboarding illustration for Loktore Doctor mobile app, transparent background, landscape composition 3:2 with tightly framed subjects and small safe margins. Sophisticated soft 3D clay editorial style, rounded forms, matte porcelain white, azure blue and pale sky blue, dark navy details, natural warm brown skin tones. West African healthcare professionals, friendly competent adults, beautifully composed, readable at 220px high. No words, no letters, no watermark, no rectangular background, no green or red. One female doctor wearing white coat and stethoscope beside a large floating tablet showing an abstract appointment dashboard with a calendar and blue check marks. A small floating clock. Digital practice management, not a hospital bed."
+    },
+    {
+      "file": "clinic.png",
+      "prompt": "Create a premium polished healthcare onboarding illustration for Loktore Doctor mobile app, transparent background, landscape composition 3:2 with tightly framed subjects and small safe margins. Sophisticated soft 3D clay editorial style, rounded forms, matte porcelain white, azure blue and pale sky blue, dark navy details, natural warm brown skin tones. West African healthcare professionals, friendly competent adults, beautifully composed, readable at 220px high. No words, no letters, no watermark, no rectangular background, no green or red. Two healthcare professionals, woman doctor and male clinic coordinator, beside a small elegant clinic building and three connected rounded profile tiles. A blue check badge conveys completed setup. Connected care team and online clinic."
+    },
+    {
+      "file": "security.png",
+      "prompt": "Create a premium polished healthcare onboarding illustration for Loktore Doctor mobile app, transparent background, landscape composition 3:2 with tightly framed subjects and small safe margins. Sophisticated soft 3D clay editorial style, rounded forms, matte porcelain white, azure blue and pale sky blue, dark navy details, natural warm brown skin tones. West African healthcare professionals, friendly competent adults, beautifully composed, readable at 220px high. No words, no letters, no watermark, no rectangular background, no green or red. A female doctor holding a smartphone beside a large white and blue protective shield with a lock and a floating six-dot verification card. Secure professional login, welcoming and calm."
+    }
+  ]
+}

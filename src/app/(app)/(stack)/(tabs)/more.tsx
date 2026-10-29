@@ -10,6 +10,7 @@ import { ListRow } from '@/components/ListRow';
 import { SectionHeader } from '@/components/SectionHeader';
 import { AppShellScreen } from '@/components/shell/AppShellScreen';
 import { ThemedText } from '@/components/ThemedText';
+import { LANGUAGE_META } from '@/core/i18n/languages';
 import { useLocale } from '@/core/i18n/useLocale';
 import { hrefForTarget } from '@/core/notifications/notificationTarget';
 import { AvailabilityToggle } from '@/features/provider/components/AvailabilityToggle';
@@ -17,7 +18,7 @@ import { LanguageToggle } from '@/features/provider/components/LanguageToggle';
 import { useProviderIdentity } from '@/features/provider/hooks';
 import { LEGACY_ROWS, MORE_ROWS } from '@/features/provider/menu';
 import { useSession } from '@/features/session/useSession';
-import { makeStyles } from '@/theme';
+import { avatarSize, makeStyles } from '@/theme';
 import type { Href } from 'expo-router';
 
 const LEGACY_HREFS: Record<string, Href> = {
@@ -31,12 +32,13 @@ const LEGACY_HREFS: Record<string, Href> = {
 const useStyles = makeStyles((theme) => ({
   profile: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
   profileText: { flex: 1, minWidth: 0, gap: theme.spacing.xs },
-  langRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.md },
+  langRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
+  langText: { flex: 1, minWidth: 0 },
 }));
 
 export default function MoreScreen() {
   const styles = useStyles();
-  const { t, pick } = useLocale();
+  const { t, pick, lang } = useLocale();
   const { signOut } = useSession();
   const identity = useProviderIdentity().data;
 
@@ -48,19 +50,19 @@ export default function MoreScreen() {
   return (
     <AppShellScreen title={t('mobile.titleMore')} subtitle={identity?.orgLabel}>
       <Card elevated style={styles.profile}>
-        <Avatar name={identity?.userName} initials={identity?.initials} size={56} />
+        <Avatar name={identity?.userName} initials={identity?.initials} size={avatarSize.xl} />
         <View style={styles.profileText}>
           <ThemedText variant="title">{identity?.userName ?? ' '}</ThemedText>
           <ThemedText variant="caption" color="textMuted">
             {identity ? `${pick(identity.specialty)} · ${identity.orgLabel}` : ' '}
           </ThemedText>
-          <Badge label={t('mobile.mfaOn')} tone="success" />
+          <Badge label={t('mobile.mfaOn')} tone="success" icon="shield" />
         </View>
       </Card>
-      <Card elevated>
+      <Card elevated reveal={1}>
         <AvailabilityToggle />
       </Card>
-      <Card elevated>
+      <Card elevated reveal={2}>
         {MORE_ROWS.map((row, index) => (
           <ListRow
             key={row.target}
@@ -74,14 +76,19 @@ export default function MoreScreen() {
           />
         ))}
       </Card>
-      <Card elevated>
-        <SectionHeader title={t('mobile.language')} />
+      <Card elevated reveal={3}>
         <View style={styles.langRow}>
-          <ThemedText color="textBody">{t('mobile.language')}</ThemedText>
+          <IconTile icon="translate" />
+          <View style={styles.langText}>
+            <ThemedText weight="semibold">{t('mobile.language')}</ThemedText>
+            <ThemedText variant="caption" color="textMuted">
+              {LANGUAGE_META[lang].nativeName}
+            </ThemedText>
+          </View>
           <LanguageToggle />
         </View>
       </Card>
-      <Card elevated>
+      <Card elevated reveal={4}>
         <SectionHeader title={t('legacy.sectionTitle')} subtitle={t('legacy.sectionSubtitle')} />
         {LEGACY_ROWS.map((row, index) => (
           <ListRow

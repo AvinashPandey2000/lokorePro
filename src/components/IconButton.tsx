@@ -1,11 +1,14 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 
-import { makeStyles } from '@/theme';
+import { iconSize, makeStyles } from '@/theme';
 import type { ColorRole } from '@/theme';
 
+import { AnimatedIcon } from './AnimatedIcon';
+import type { IconAnimation } from './AnimatedIcon';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
+import { PressableScale } from './PressableScale';
 
 export interface IconButtonProps {
   icon: IconName;
@@ -18,6 +21,9 @@ export interface IconButtonProps {
   dot?: boolean;
   variant?: 'outlined' | 'plain';
   disabled?: boolean;
+  /** Micro-interaction played on the glyph when `animationTrigger` turns truthy. */
+  animation?: IconAnimation;
+  animationTrigger?: unknown;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -55,11 +61,14 @@ export function IconButton({
   dot = false,
   variant = 'outlined',
   disabled = false,
+  animation,
+  animationTrigger,
   style,
 }: IconButtonProps) {
   const styles = useStyles();
   return (
-    <Pressable
+    <PressableScale
+      scale="icon"
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
@@ -74,8 +83,12 @@ export function IconButton({
         style,
       ]}
     >
-      <Icon name={icon} size={20} color={color} />
+      {animation ? (
+        <AnimatedIcon name={icon} size={iconSize.md} color={color} animation={animation} trigger={animationTrigger} />
+      ) : (
+        <Icon name={icon} size={iconSize.md} color={color} />
+      )}
       {dot ? <View style={styles.dot} /> : null}
-    </Pressable>
+    </PressableScale>
   );
 }

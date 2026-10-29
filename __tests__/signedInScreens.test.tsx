@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { changeLanguage } from '@/core/i18n';
 import { setStoredApiToken } from '@/core/storage/secureStorage';
@@ -41,6 +41,24 @@ describe('signed-in app', () => {
     await waitFor(() => expect(app.getPathname()).toBe(path));
     expect(await screen.findByText(expectedText)).toBeOnTheScreen();
     expect(screen.queryByText('Something went wrong')).toBeNull();
+  });
+
+  it('presents appointment facts as labelled rows a screen reader can read', async () => {
+    const app = await renderApp('/appointment/a3');
+    await waitFor(() => expect(app.getPathname()).toBe('/appointment/a3'));
+    expect(await screen.findByLabelText(/^Time: /)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Practitioner: /)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Price: /)).toBeOnTheScreen();
+  });
+
+  it.each([
+    ['/appointments', 'appointments-week-scroll'],
+    ['/schedule', 'schedule-week-scroll'],
+  ])('keeps the seven-day view scrollable on %s', async (path, testID) => {
+    const app = await renderApp(path);
+    await waitFor(() => expect(app.getPathname()).toBe(path));
+    fireEvent.press(await screen.findByRole('tab', { name: 'Week' }));
+    expect((await screen.findByTestId(testID)).props.horizontal).toBe(true);
   });
 
   it('keeps a signed-in user out of the sign-in screen', async () => {

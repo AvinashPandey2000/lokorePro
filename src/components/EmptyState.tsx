@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
+import Animated, { ReduceMotion, ZoomIn } from 'react-native-reanimated';
 
 import { makeStyles } from '@/theme';
 
 import type { IconName } from './Icon';
 import { IconTile } from './IconTile';
+import { fadeEntering } from './reveal';
 import { ThemedText } from './ThemedText';
 
 export interface EmptyStateProps {
@@ -31,8 +33,10 @@ const useStyles = makeStyles((theme) => ({
 export function EmptyState({ icon = 'list', title, message, action, style }: EmptyStateProps) {
   const styles = useStyles();
   return (
-    <View style={[styles.wrap, style]}>
-      <IconTile icon={icon} tone="muted" size={56} round style={styles.tile} />
+    <Animated.View entering={fadeEntering()} style={[styles.wrap, style]}>
+      <Animated.View entering={ZoomIn.springify().damping(14).reduceMotion(ReduceMotion.System)} style={styles.tile}>
+        <IconTile icon={icon} tone="muted" size={56} round />
+      </Animated.View>
       <ThemedText variant="title" color="textBody" align="center">
         {title}
       </ThemedText>
@@ -42,6 +46,6 @@ export function EmptyState({ icon = 'list', title, message, action, style }: Emp
         </ThemedText>
       ) : null}
       {action ? <View style={styles.action}>{action}</View> : null}
-    </View>
+    </Animated.View>
   );
 }

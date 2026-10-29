@@ -10,11 +10,13 @@ export type Appointment = MockAppt;
 export type AppointmentStatus = ApptStatus;
 export type AppointmentType = ApptType;
 
-export const APPOINTMENT_STATUS: Record<AppointmentStatus, { label: LocalePair; tone: BadgeTone }> = {
-  pending: { label: ['À confirmer', 'Pending'], tone: 'warning' },
-  confirmed: { label: ['Confirmé', 'Confirmed'], tone: 'success' },
-  done: { label: ['Réalisé', 'Completed'], tone: 'info' },
-  cancelled: { label: ['Annulé', 'Cancelled'], tone: 'danger' },
+// Confirmed and completed share the blue family in this market (no green), so
+// each status also carries its own icon.
+export const APPOINTMENT_STATUS: Record<AppointmentStatus, { label: LocalePair; tone: BadgeTone; icon: IconName }> = {
+  pending: { label: ['À confirmer', 'Pending'], tone: 'warning', icon: 'clock' },
+  confirmed: { label: ['Confirmé', 'Confirmed'], tone: 'success', icon: 'calendarCheck' },
+  done: { label: ['Réalisé', 'Completed'], tone: 'info', icon: 'checkCircle' },
+  cancelled: { label: ['Annulé', 'Cancelled'], tone: 'danger', icon: 'close' },
 };
 
 export const APPOINTMENT_TYPE: Record<AppointmentType, { label: LocalePair; tone: BadgeTone; icon: IconName }> = {

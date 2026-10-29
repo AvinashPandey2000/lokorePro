@@ -1,10 +1,13 @@
 export { makeStyles, ThemeProvider, useTheme } from './ThemeProvider';
 export {
+  avatarSize,
   control,
   createTheme,
   darkTheme,
   fontFamily,
+  iconSize,
   lightTheme,
+  motion,
   opacity,
   radius,
   spacing,

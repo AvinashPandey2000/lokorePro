@@ -4,13 +4,16 @@ import { View } from 'react-native';
 import { Avatar } from '@/components/Avatar';
 import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
+import type { IconName } from '@/components/Icon';
+import { InfoRow } from '@/components/InfoRow';
+import { MetaText } from '@/components/MetaText';
 import { Sheet } from '@/components/Sheet';
 import { ThemedText } from '@/components/ThemedText';
 import { showToast } from '@/core/feedback/toast';
 import { useLocale } from '@/core/i18n/useLocale';
 import { findPatientByName } from '@/features/patients/model';
 import { usePatients } from '@/features/patients/hooks';
-import { makeStyles } from '@/theme';
+import { avatarSize, makeStyles } from '@/theme';
 
 import { useRequestReschedule, useStartConsultation, useUpdateAppointmentStatus } from '../hooks';
 import { APPOINTMENT_STATUS, APPOINTMENT_TYPE, isActionable } from '../model';
@@ -18,16 +21,7 @@ import type { Appointment } from '../model';
 
 const useStyles = makeStyles((theme) => ({
   head: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
-  headText: { flex: 1, minWidth: 0 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: theme.spacing.md,
-    paddingVertical: theme.spacing.md,
-  },
-  divider: { borderBottomWidth: 1, borderBottomColor: theme.colors.borderSubtle },
-  value: { flexShrink: 1 },
+  headText: { flex: 1, minWidth: 0, gap: theme.spacing.xs },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
   grow: { flexGrow: 1, flexBasis: '46%', minWidth: 0 },
 }));
@@ -55,11 +49,11 @@ export function AppointmentSheet({ appointment, onClose }: AppointmentSheetProps
   const type = APPOINTMENT_TYPE[appointment.type];
   const patient = findPatientByName(patients, appointment.name);
   const busy = updateStatus.isPending || reschedule.isPending || startConsult.isPending;
-  const fields = [
-    { key: t('mobile.apptFieldReason'), value: pick(appointment.act) },
-    { key: t('mobile.apptFieldSite'), value: `Atlas — ${appointment.site}` },
-    { key: t('mobile.apptFieldType'), value: pick(type.label) },
-    { key: t('mobile.apptFieldStatus'), value: pick(status.label) },
+  const fields: { icon: IconName; label: string; value: string }[] = [
+    { icon: 'stethoscope', label: t('mobile.apptFieldReason'), value: pick(appointment.act) },
+    { icon: 'mapPin', label: t('mobile.apptFieldSite'), value: `Atlas — ${appointment.site}` },
+    { icon: type.icon, label: t('mobile.apptFieldType'), value: pick(type.label) },
+    { icon: status.icon, label: t('mobile.apptFieldStatus'), value: pick(status.label) },
   ];
 
   const finish = (message: string) => {
@@ -75,24 +69,15 @@ export function AppointmentSheet({ appointment, onClose }: AppointmentSheetProps
   return (
     <Sheet visible onClose={onClose} title={t('mobile.apptSheetTitle')} closeLabel={t('common.close')}>
       <View style={styles.head}>
-        <Avatar name={appointment.name} initials={appointment.ini} size={48} />
+        <Avatar name={appointment.name} initials={appointment.ini} size={avatarSize.lg} />
         <View style={styles.headText}>
           <ThemedText variant="title">{appointment.name}</ThemedText>
-          <ThemedText variant="caption" color="textMuted">
-            {appointment.time} · {pick(type.label)}
-          </ThemedText>
+          <MetaText icon="clock">{`${appointment.time} · ${pick(type.label)}`}</MetaText>
         </View>
       </View>
       <View>
         {fields.map((field, index) => (
-          <View key={field.key} style={[styles.row, index < fields.length - 1 && styles.divider]}>
-            <ThemedText variant="caption" color="textMuted">
-              {field.key}
-            </ThemedText>
-            <ThemedText weight="semibold" align="right" style={styles.value}>
-              {field.value}
-            </ThemedText>
-          </View>
+          <InfoRow key={field.label} icon={field.icon} label={field.label} value={field.value} last={index === fields.length - 1} />
         ))}
       </View>
       <View style={styles.actions}>
@@ -176,7 +161,7 @@ export function AppointmentSheet({ appointment, onClose }: AppointmentSheetProps
           }
         />
       ) : null}
-      {appointment.st === 'done' ? <Badge label={pick(status.label)} tone={status.tone} /> : null}
+      {appointment.st === 'done' ? <Badge label={pick(status.label)} tone={status.tone} icon={status.icon} /> : null}
     </Sheet>
   );
 }

@@ -77,6 +77,7 @@ export default function SignUpAccountScreen() {
           value={form.email}
           onChangeText={(value) => set('email', value)}
           error={message(errors.email)}
+          leftIcon="mail"
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
@@ -99,6 +100,7 @@ export default function SignUpAccountScreen() {
           value={form.password}
           onChangeText={(value) => set('password', value)}
           error={message(errors.password)}
+          leftIcon="lock"
           secureTextEntry
           autoCapitalize="none"
           autoComplete="new-password"
@@ -110,6 +112,7 @@ export default function SignUpAccountScreen() {
           value={form.confirmPassword}
           onChangeText={(value) => set('confirmPassword', value)}
           error={message(errors.confirmPassword)}
+          leftIcon="lock"
           secureTextEntry
           autoCapitalize="none"
           autoComplete="new-password"

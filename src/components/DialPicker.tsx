@@ -7,8 +7,9 @@ import { useLocale } from '@/core/i18n/useLocale';
 import { DIAL_COUNTRIES } from '@/data/countries';
 import type { DialCountry } from '@/data/countries';
 import { useIsTablet } from '@/hooks/useIsTablet';
-import { makeStyles, useTheme } from '@/theme';
+import { iconSize, makeStyles, useTheme } from '@/theme';
 
+import { Flag } from './Flag';
 import { Icon } from './Icon';
 import { ThemedText } from './ThemedText';
 
@@ -38,7 +39,6 @@ const useStyles = makeStyles((theme) => ({
     borderRadius: theme.radius.md,
     paddingHorizontal: theme.spacing.md,
   },
-  flag: { fontSize: 18 },
   backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: theme.colors.overlay },
   dock: { flex: 1, justifyContent: 'flex-end' },
   dockTablet: { justifyContent: 'center', alignItems: 'center', padding: theme.spacing.xl },
@@ -112,7 +112,7 @@ export function DialPicker({ value, onChange }: DialPickerProps) {
         accessibilityLabel={t('auth.countryCode', { dial: selected?.dial ?? '' })}
         style={styles.trigger}
       >
-        <ThemedText style={styles.flag}>{selected?.flag}</ThemedText>
+        <Flag emoji={selected?.flag ?? ''} size={iconSize.lg} />
         <ThemedText weight="medium" color="textBody">
           {selected?.dial}
         </ThemedText>
@@ -159,7 +159,7 @@ export function DialPicker({ value, onChange }: DialPickerProps) {
                     accessibilityLabel={`${item.name} ${item.dial}`}
                     style={[styles.row, active && styles.rowActive]}
                   >
-                    <ThemedText style={styles.flag}>{item.flag}</ThemedText>
+                    <Flag emoji={item.flag} size={iconSize.lg} />
                     <ThemedText style={styles.rowName}>{item.name}</ThemedText>
                     <ThemedText weight="medium" color="textMuted">
                       {item.dial}

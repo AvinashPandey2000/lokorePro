@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import type { PressableProps, StyleProp, ViewStyle } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
@@ -6,11 +6,12 @@ import type { ColorRole } from '@/theme';
 
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
+import { PressableScale } from './PressableScale';
 import { ThemedText } from './ThemedText';
 
 // The one button (DESIGN_RULES §5): pill radius, 50pt default / 44pt compact,
 // spinner inside while loading (width does not jump), presses blocked while
-// busy, 0.85 pressed feedback.
+// busy, spring scale + 0.85 opacity pressed feedback.
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive';
 export type ButtonSize = 'default' | 'compact';
@@ -86,7 +87,8 @@ export function Button({
   const labelColor = variant === 'destructive' ? 'onBrand' : LABEL_COLOR[variant];
 
   return (
-    <Pressable
+    <PressableScale
+      scale="button"
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
@@ -107,15 +109,15 @@ export function Button({
           flattened and real on Android Fabric in the same commit that inserts
           the spinner, which crashes with "child already has a parent". */}
       <View collapsable={false} style={[styles.content, loading && styles.hidden]}>
-        {iconLeft ? <Icon name={iconLeft} size={18} color={labelColor} /> : null}
+        {iconLeft ? <Icon name={iconLeft} size={theme.iconSize.md} color={labelColor} /> : null}
         <ThemedText variant="bodyLg" weight="semibold" color={labelColor} numberOfLines={2} align="center" style={styles.label}>
           {title}
         </ThemedText>
-        {iconRight ? <Icon name={iconRight} size={18} color={labelColor} /> : null}
+        {iconRight ? <Icon name={iconRight} size={theme.iconSize.md} color={labelColor} /> : null}
       </View>
       {loading ? (
         <ActivityIndicator style={styles.spinner} color={theme.colors[labelColor]} size="small" />
       ) : null}
-    </Pressable>
+    </PressableScale>
   );
 }

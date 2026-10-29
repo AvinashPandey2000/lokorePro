@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 
-import { makeStyles } from '@/theme';
+import { makeStyles, useTheme } from '@/theme';
 
 import { ThemedText } from './ThemedText';
 
@@ -40,6 +42,7 @@ const useStyles = makeStyles((theme) => ({
   },
   divider: { borderLeftWidth: 1, borderLeftColor: theme.colors.border },
   active: { backgroundColor: theme.colors.primary },
+  indicator: { position: 'absolute', top: 0, bottom: 0, left: 0, backgroundColor: theme.colors.primary },
   count: {
     paddingHorizontal: theme.spacing.sm,
     borderRadius: theme.radius.pill,
@@ -48,9 +51,35 @@ const useStyles = makeStyles((theme) => ({
   countActive: { backgroundColor: theme.colors.onBrandSurfaceSelected },
 }));
 
-/** The segmented row under a header (Day / Week / List, …). */
+interface TabBox {
+  x: number;
+  width: number;
+}
+
+/**
+ * The segmented row under a header (Day / Week / List, …). Tabs have their
+ * own widths, so each is measured and the filled indicator springs to the
+ * selected one (instant under Reduce Motion).
+ */
 export function SubTabs<K extends string>({ tabs, value, onChange, style }: SubTabsProps<K>) {
   const styles = useStyles();
+  const theme = useTheme();
+  const reducedMotion = useReducedMotion();
+  const [boxes, setBoxes] = useState<Partial<Record<string, TabBox>>>({});
+  const box = boxes[value];
+  const left = useSharedValue(0);
+  const width = useSharedValue(0);
+
+  useEffect(() => {
+    if (!box) return;
+    const spring = theme.motion.spring.settle;
+    left.set(reducedMotion ? box.x : withSpring(box.x, spring));
+    width.set(reducedMotion ? box.width : withSpring(box.width, spring));
+  }, [box, reducedMotion, left, width, theme.motion.spring.settle]);
+
+  const indicatorStyle = useAnimatedStyle(() => ({ width: width.get(), transform: [{ translateX: left.get() }] }));
+  const measured = box !== undefined;
+
   return (
     <ScrollView
       horizontal
@@ -60,6 +89,7 @@ export function SubTabs<K extends string>({ tabs, value, onChange, style }: SubT
       accessibilityRole="tablist"
     >
       <View style={styles.group}>
+        {measured ? <Animated.View pointerEvents="none" style={[styles.indicator, indicatorStyle]} /> : null}
         {tabs.map((tab, index) => {
           const active = tab.key === value;
           return (
@@ -68,9 +98,13 @@ export function SubTabs<K extends string>({ tabs, value, onChange, style }: SubT
               onPress={() => onChange(tab.key)}
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
-              style={[styles.tab, index > 0 && styles.divider, active && styles.active]}
+              onLayout={(event) => {
+                const { x, width: w } = event.nativeEvent.layout;
+                setBoxes((current) => (current[tab.key]?.x === x && current[tab.key]?.width === w ? current : { ...current, [tab.key]: { x, width: w } }));
+              }}
+              style={[styles.tab, index > 0 && styles.divider, active && !measured && styles.active]}
             >
-              <ThemedText variant="label" color={active ? 'primaryText' : 'textBody'}>
+              <ThemedText variant="label" weight="semibold" color={active ? 'primaryText' : 'textBody'}>
                 {tab.label}
               </ThemedText>
               {tab.count !== undefined ? (

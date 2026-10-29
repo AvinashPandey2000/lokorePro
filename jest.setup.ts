@@ -58,7 +58,7 @@ jest.mock('expo-device', () => ({ isDevice: true }));
 
 jest.mock('expo-glass-effect', () => {
   const { View } = require('react-native');
-  return { GlassView: View, isLiquidGlassAvailable: () => false };
+  return { GlassView: View, isLiquidGlassAvailable: () => false, isGlassEffectAPIAvailable: () => false };
 });
 
 jest.mock('expo-blur', () => {

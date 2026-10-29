@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { makeStyles, useTheme } from '@/theme';
 
+import { AnimatedIcon } from './AnimatedIcon';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { ThemedText } from './ThemedText';
@@ -33,7 +34,7 @@ const useStyles = makeStyles((theme) => ({
   fieldWrap: { flex: 1, minWidth: 0, justifyContent: 'center' },
   input: {
     ...theme.typography.body,
-    fontSize: 15,
+    includeFontPadding: false,
     minHeight: theme.control.inputHeight,
     borderWidth: theme.control.borderWidth,
     borderRadius: theme.radius.md,
@@ -97,7 +98,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
         <View style={styles.fieldWrap}>
           {leftIcon ? (
             <View style={styles.leftIcon} pointerEvents="none">
-              <Icon name={leftIcon} size={20} color="textSubtle" />
+              <Icon name={leftIcon} size={20} color={focused ? 'primary' : 'textSubtle'} />
             </View>
           ) : null}
           <TextInput
@@ -137,7 +138,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
               accessibilityLabel={hidden ? t('auth.showPassword') : t('auth.hidePassword')}
               style={styles.toggle}
             >
-              <Icon name={hidden ? 'eye' : 'eyeOff'} size={20} color="textMuted" />
+              <AnimatedIcon animation="pop" trigger={hidden ? 1 : 2} name={hidden ? 'eye' : 'eyeOff'} size={20} color="textMuted" />
             </Pressable>
           ) : null}
         </View>
