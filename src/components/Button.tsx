@@ -13,7 +13,7 @@ import { ThemedText } from './ThemedText';
 // spinner inside while loading (width does not jump), presses blocked while
 // busy, spring scale + 0.85 opacity pressed feedback.
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive' | 'dangerSoft';
 export type ButtonSize = 'default' | 'compact';
 
 export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> {
@@ -48,9 +48,11 @@ const useStyles = makeStyles((theme) => ({
     borderColor: theme.colors.primary,
     ...theme.shadow.button,
   },
-  secondary: { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+  secondary: { backgroundColor: theme.colors.primarySoft, borderColor: theme.colors.primarySoft },
   ghost: { backgroundColor: 'transparent', borderColor: 'transparent' },
   destructive: { backgroundColor: theme.colors.danger, borderColor: theme.colors.danger },
+  // Secondary-weight destructive action (Cancel appointment) next to a soft CTA.
+  dangerSoft: { backgroundColor: theme.colors.dangerSurface, borderColor: theme.colors.dangerBorder },
   pressed: { opacity: theme.opacity.pressed },
   disabled: { opacity: theme.opacity.disabled },
   content: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, maxWidth: '100%' },
@@ -62,9 +64,10 @@ const useStyles = makeStyles((theme) => ({
 
 const LABEL_COLOR: Record<ButtonVariant, ColorRole> = {
   primary: 'primaryText',
-  secondary: 'primary',
+  secondary: 'primaryStrong',
   ghost: 'primary',
   destructive: 'primaryText',
+  dangerSoft: 'danger',
 };
 
 export function Button({

@@ -7,6 +7,7 @@ import { Banner } from '@/components/Banner';
 import { Button } from '@/components/Button';
 import { Checkbox } from '@/components/Checkbox';
 import { TextField } from '@/components/TextField';
+import { ThemedText } from '@/components/ThemedText';
 import { useLocale } from '@/core/i18n/useLocale';
 import { useAuthFlow } from '@/features/auth/authFlow';
 import { AuthFooterLink } from '@/features/auth/components/AuthFooterLink';
@@ -26,12 +27,13 @@ interface AccountForm {
 type AccountErrors = Partial<Record<keyof AccountForm, ValidationError | null>>;
 
 const useStyles = makeStyles((theme) => ({
+  // AuthScreen's heading has no eyebrow slot, so this step composes its own
+  // heading with the same spacing (title gap 8, 24 below).
+  heading: { marginBottom: theme.spacing.xl },
+  eyebrow: { letterSpacing: 1.2, marginBottom: 6 },
+  headingText: { gap: theme.spacing.sm },
   form: { gap: theme.spacing.lg },
-  terms: {
-    padding: theme.spacing.md,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.surfaceMuted,
-  },
+  action: { marginTop: theme.spacing.sm },
 }));
 
 /** Sign-up step 2 — account credentials. */
@@ -69,7 +71,18 @@ export default function SignUpAccountScreen() {
   };
 
   return (
-    <AuthScreen title={t('auth.joinAsProvider')} subtitle={t('auth.accountSubtitle')} onBack={() => router.back()} step={t('auth.step2of3')}>
+    <AuthScreen onBack={() => router.back()} step={t('auth.step2of3')}>
+      <View style={styles.heading}>
+        <ThemedText variant="caption" weight="bold" color="primary" style={styles.eyebrow}>
+          {t('auth.providerAccount')}
+        </ThemedText>
+        <View style={styles.headingText}>
+          <ThemedText variant="h1" accessibilityRole="header">
+            {t('auth.joinAsProvider')}
+          </ThemedText>
+          <ThemedText color="textMuted">{t('auth.accountSubtitle')}</ThemedText>
+        </View>
+      </View>
       <View style={styles.form}>
         <TextField
           label={t('auth.emailLabel')}
@@ -96,7 +109,7 @@ export default function SignUpAccountScreen() {
         />
         <TextField
           label={t('auth.password')}
-          placeholder="••••••••"
+          placeholder={t('auth.resetCreatePlaceholder')}
           value={form.password}
           onChangeText={(value) => set('password', value)}
           error={message(errors.password)}
@@ -108,11 +121,11 @@ export default function SignUpAccountScreen() {
         />
         <TextField
           label={t('auth.confirmPassword')}
-          placeholder="••••••••"
+          placeholder={t('auth.resetReenterPlaceholder')}
           value={form.confirmPassword}
           onChangeText={(value) => set('confirmPassword', value)}
           error={message(errors.confirmPassword)}
-          leftIcon="lock"
+          leftIcon="lockCheck"
           secureTextEntry
           autoCapitalize="none"
           autoComplete="new-password"
@@ -121,18 +134,16 @@ export default function SignUpAccountScreen() {
           onSubmitEditing={submit}
         />
         <Banner message={termsError ? t('auth.acceptTermsError') : null} />
-        <View style={styles.terms}>
-          <Checkbox
-            checked={acceptTerms}
-            error={termsError}
-            onChange={(value) => {
-              setAcceptTerms(value);
-              setTermsError(false);
-            }}
-            label={t('auth.acceptTermsLabel')}
-          />
-        </View>
-        <Button title={t('auth.continueCta')} iconRight="arrowRight" onPress={submit} />
+        <Checkbox
+          checked={acceptTerms}
+          error={termsError}
+          onChange={(value) => {
+            setAcceptTerms(value);
+            setTermsError(false);
+          }}
+          label={t('auth.acceptTermsLabel')}
+        />
+        <Button title={t('auth.continueCta')} iconRight="arrowRight" onPress={submit} style={styles.action} />
       </View>
       <AuthFooterLink prompt={t('auth.haveAccount')} label={t('auth.signInLink')} onPress={() => router.dismissTo('/login')} />
     </AuthScreen>

@@ -2,10 +2,9 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
-import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
 import type { IconName } from '@/components/Icon';
-import { InfoRow } from '@/components/InfoRow';
+import { Icon } from '@/components/Icon';
 import { MetaText } from '@/components/MetaText';
 import { Sheet } from '@/components/Sheet';
 import { ThemedText } from '@/components/ThemedText';
@@ -24,6 +23,17 @@ const useStyles = makeStyles((theme) => ({
   headText: { flex: 1, minWidth: 0, gap: theme.spacing.xs },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
   grow: { flexGrow: 1, flexBasis: '46%', minWidth: 0 },
+  fact: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+    paddingVertical: 10,
+    minHeight: theme.control.iconButton,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.borderSubtle,
+  },
+  factLabel: { width: 70 },
+  factValue: { flex: 1, minWidth: 0, textAlign: 'right' },
 }));
 
 export interface AppointmentSheetProps {
@@ -72,12 +82,20 @@ export function AppointmentSheet({ appointment, onClose }: AppointmentSheetProps
         <Avatar name={appointment.name} initials={appointment.ini} size={avatarSize.lg} />
         <View style={styles.headText}>
           <ThemedText variant="title">{appointment.name}</ThemedText>
-          <MetaText icon="clock">{`${appointment.time} · ${pick(type.label)}`}</MetaText>
+          <MetaText icon="clock" variant="label" color="textBody" iconColor="textSubtle">{`${appointment.time} · ${pick(type.label)}`}</MetaText>
         </View>
       </View>
       <View>
-        {fields.map((field, index) => (
-          <InfoRow key={field.label} icon={field.icon} label={field.label} value={field.value} last={index === fields.length - 1} />
+        {fields.map((field) => (
+          <View key={field.label} accessible accessibilityLabel={`${field.label}: ${field.value}`} style={styles.fact}>
+            <Icon name={field.icon} size={20} color="primary" />
+            <ThemedText variant="label" weight="regular" color="textMuted" style={styles.factLabel}>
+              {field.label}
+            </ThemedText>
+            <ThemedText weight="medium" style={styles.factValue}>
+              {field.value}
+            </ThemedText>
+          </View>
         ))}
       </View>
       <View style={styles.actions}>
@@ -151,7 +169,7 @@ export function AppointmentSheet({ appointment, onClose }: AppointmentSheetProps
       {isActionable(appointment.st) ? (
         <Button
           title={t('mobile.cancel')}
-          variant="destructive"
+          variant="dangerSoft"
           disabled={busy}
           onPress={() =>
             updateStatus.mutate(
@@ -161,7 +179,6 @@ export function AppointmentSheet({ appointment, onClose }: AppointmentSheetProps
           }
         />
       ) : null}
-      {appointment.st === 'done' ? <Badge label={pick(status.label)} tone={status.tone} icon={status.icon} /> : null}
     </Sheet>
   );
 }

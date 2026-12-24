@@ -2,6 +2,7 @@ import { Drawer } from 'expo-router/drawer';
 import { useWindowDimensions } from 'react-native';
 
 import { DrawerContent } from '@/features/provider/components/DrawerContent';
+import { useScreenPrivacy } from '@/features/session/useScreenPrivacy';
 import { useTheme } from '@/theme';
 
 /** Widest the drawer gets; on phones it is 86% of the screen. */
@@ -9,6 +10,7 @@ const DRAWER_MAX_WIDTH = 320;
 const DRAWER_WIDTH_RATIO = 0.86;
 
 export default function AppLayout() {
+  useScreenPrivacy();
   const theme = useTheme();
   const { width } = useWindowDimensions();
   return (

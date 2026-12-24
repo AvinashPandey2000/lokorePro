@@ -8,7 +8,7 @@ import { env } from '@/core/config/env';
 // picks it up inherits the session. An idle timeout is the standard mitigation.
 //
 // Measured across backgrounding too: the OS suspends JS timers in the
-// background, so the wall-clock time is recorded on background and compared on
+// background, so the last interaction time is retained and compared on
 // foreground. `EXPO_PUBLIC_IDLE_LOGOUT_MINUTES=0` disables it.
 
 export interface UseIdleLogoutOptions {
@@ -20,9 +20,9 @@ export interface UseIdleLogoutOptions {
 
 const MINUTE_MS = 60_000;
 
-/** True when the app spent at least the idle window in the background. */
-export const hasIdleWindowElapsed = (backgroundedAt: number | null, now: number, timeoutMs: number): boolean =>
-  backgroundedAt !== null && timeoutMs > 0 && now - backgroundedAt >= timeoutMs;
+/** True when the full idle window elapsed since the last interaction. */
+export const hasIdleWindowElapsed = (lastActivityAt: number | null, now: number, timeoutMs: number): boolean =>
+  lastActivityAt !== null && timeoutMs > 0 && now - lastActivityAt >= timeoutMs;
 
 export const useIdleLogout = ({
   onTimeout,
@@ -33,7 +33,7 @@ export const useIdleLogout = ({
   const isActive = enabled && timeoutMs > 0;
 
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const backgroundedAtRef = useRef<number | null>(null);
+  const lastActivityRef = useRef<number | null>(null);
   // A ref, so a new callback identity from the parent does not restart the
   // timer on every render — which would make the timeout unreachable.
   const onTimeoutRef = useRef(onTimeout);
@@ -51,6 +51,7 @@ export const useIdleLogout = ({
   const registerActivity = useCallback(() => {
     if (!isActive) return;
     clear();
+    lastActivityRef.current = Date.now();
     timerRef.current = setTimeout(() => onTimeoutRef.current(), timeoutMs);
   }, [clear, isActive, timeoutMs]);
 
@@ -62,21 +63,19 @@ export const useIdleLogout = ({
     registerActivity();
 
     const subscription = AppState.addEventListener('change', (next: AppStateStatus) => {
-      if (next === 'active') {
-        const since = backgroundedAtRef.current;
-        backgroundedAtRef.current = null;
-        if (hasIdleWindowElapsed(since, Date.now(), timeoutMs)) {
-          clear();
-          onTimeoutRef.current();
-          return;
-        }
-        registerActivity();
+      clear();
+      if (next !== 'active') return;
+      const since = lastActivityRef.current;
+      if (since === null) return;
+      const now = Date.now();
+      if (hasIdleWindowElapsed(since, now, timeoutMs)) {
+        lastActivityRef.current = null;
+        onTimeoutRef.current();
         return;
       }
-      if (backgroundedAtRef.current === null) {
-        backgroundedAtRef.current = Date.now();
-      }
-      clear();
+      // Resuming the app is not user activity. Keep the original deadline.
+      const remaining = timeoutMs - Math.max(0, now - since);
+      timerRef.current = setTimeout(() => onTimeoutRef.current(), remaining);
     });
 
     return () => {

@@ -41,6 +41,7 @@ export function NotificationsBridge() {
   useEffect(() => {
     const open = (response: Notifications.NotificationResponse | null) => {
       if (!response) return;
+      Notifications.clearLastNotificationResponse();
       const id = response.notification.request.identifier;
       // A cold-start response is also delivered to the listener; handle it once.
       if (handledResponseId.current === id) return;

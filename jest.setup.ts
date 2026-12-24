@@ -1,14 +1,13 @@
 // Mock registry for every native module the app touches. Kept in one file so
 // mocking stays greppable; add new native dependencies here.
 import 'react-native-gesture-handler/jestSetup';
+import mockAsyncStorage from '@react-native-async-storage/async-storage/jest/async-storage-mock';
 
 // Tests never read the developer's .env: fixed, fake endpoints only.
 process.env.EXPO_PUBLIC_API_BASE_URL = 'https://api.test.local';
 process.env.EXPO_PUBLIC_IMAGE_BASE_URL = 'https://cdn.test.local';
 process.env.EXPO_PUBLIC_AUTH_MODE = 'mock';
 process.env.EXPO_PUBLIC_IDLE_LOGOUT_MINUTES = '15';
-
-import mockAsyncStorage from '@react-native-async-storage/async-storage/jest/async-storage-mock';
 
 jest.mock('@react-native-async-storage/async-storage', () => mockAsyncStorage);
 
@@ -22,6 +21,12 @@ jest.mock('react-native-reanimated', () => ({
 }));
 
 jest.mock('react-native-keyboard-controller', () => require('react-native-keyboard-controller/jest'));
+
+jest.mock('expo-screen-capture', () => ({
+  usePreventScreenCapture: jest.fn(),
+  enableAppSwitcherProtectionAsync: jest.fn(async () => undefined),
+  disableAppSwitcherProtectionAsync: jest.fn(async () => undefined),
+}));
 
 jest.mock('expo-secure-store', () => {
   const store = new Map<string, string>();
@@ -48,6 +53,7 @@ jest.mock('expo-notifications', () => ({
   getPermissionsAsync: jest.fn(async () => ({ status: 'undetermined', canAskAgain: true })),
   requestPermissionsAsync: jest.fn(async () => ({ status: 'granted', canAskAgain: true })),
   getDevicePushTokenAsync: jest.fn(async () => ({ type: 'android', data: 'device-token' })),
+  clearLastNotificationResponse: jest.fn(),
   getLastNotificationResponse: jest.fn(() => null),
   addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
 }));

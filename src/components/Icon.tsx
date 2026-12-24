@@ -82,6 +82,19 @@ const GLYPHS = {
   insurance: ['shield-plus-outline', 'shield-plus'],
   doctor: ['doctor', 'doctor'],
   history: ['history', 'history'],
+  radioOn: ['radiobox-marked', 'radiobox-marked'],
+  lockCheck: ['lock-check-outline', 'lock-check'],
+  medicalBag: ['medical-bag', 'medical-bag'],
+  checkDecagram: ['check-decagram', 'check-decagram'],
+  checkAll: ['check-all', 'check-all'],
+  closeCircle: ['close-circle-outline', 'close-circle'],
+  seat: ['seat-outline', 'seat'],
+  chartLine: ['chart-line', 'chart-line'],
+  clockCheck: ['clock-check-outline', 'clock-check'],
+  coffee: ['coffee-outline', 'coffee'],
+  cancel: ['cancel', 'cancel'],
+  shieldOutline: ['shield-outline', 'shield'],
+  shieldAccount: ['shield-account-outline', 'shield-account'],
 } as const satisfies Record<string, readonly [GlyphName, GlyphName]>;
 
 export type IconName = keyof typeof GLYPHS;

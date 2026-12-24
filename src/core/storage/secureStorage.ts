@@ -13,7 +13,7 @@ import { logger } from '../logging/logger';
 // The "this install has been seen" marker lives in AsyncStorage, which IS
 // cleared on uninstall — that asymmetry is what makes detection work.
 //
-//  1. The check is single-flighted: the request interceptor and session restore
+//  1. Operations are serialized: the request interceptor and session restore
 //     race at startup and would otherwise both run the reset.
 //  2. The marker is written only AFTER the reset, so a failed reset is retried
 //     on the next launch instead of being marked as handled.
@@ -22,81 +22,64 @@ const API_TOKEN_KEY = 'auth.apiToken';
 const INSTALL_MARKER_KEY = 'auth.installMarker';
 
 let cachedToken: string | null | undefined;
-let freshInstallCheck: Promise<boolean> | null = null;
+let pending: Promise<void> = Promise.resolve();
 
-const isFreshInstall = (): Promise<boolean> => {
-  if (!freshInstallCheck) {
-    freshInstallCheck = (async () => {
-      try {
-        return (await AsyncStorage.getItem(INSTALL_MARKER_KEY)) === null;
-      } catch {
-        // If we cannot tell, assume not fresh: wrongly clearing a live session
-        // signs a legitimate user out on every launch.
-        return false;
-      }
-    })();
-  }
-  return freshInstallCheck;
-};
+// Reads, writes and logout must finish in order even when a native call fails.
+function serialized<T>(operation: () => Promise<T>): Promise<T> {
+  const result = pending.then(operation);
+  pending = result.then(() => undefined, () => undefined);
+  return result;
+}
 
 const markInstalled = async (): Promise<void> => {
-  try {
-    await AsyncStorage.setItem(INSTALL_MARKER_KEY, 'installed');
-    freshInstallCheck = Promise.resolve(false);
-  } catch (error) {
-    logger.warn('Failed to record the install marker', error);
-  }
+  await AsyncStorage.setItem(INSTALL_MARKER_KEY, 'installed');
 };
 
-const resetIfFreshInstall = async (): Promise<void> => {
-  if (!(await isFreshInstall())) {
-    return;
-  }
-  try {
-    await SecureStore.deleteItemAsync(API_TOKEN_KEY);
-  } catch (error) {
-    logger.warn('Failed to clear a previous install token', error);
-    return;
-  }
-  await markInstalled();
-};
-
-export const getStoredApiToken = async (): Promise<string | null> => {
-  if (cachedToken !== undefined) {
-    return cachedToken;
-  }
-  // Must run before the read, or a reinstall would return the previous owner's token.
-  await resetIfFreshInstall();
-  try {
-    cachedToken = await SecureStore.getItemAsync(API_TOKEN_KEY);
-  } catch (error) {
-    logger.warn('Failed to read the session token', error);
-    cachedToken = null;
-  }
-  return cachedToken;
-};
-
-export const setStoredApiToken = async (token: string): Promise<void> => {
-  cachedToken = token;
-  await SecureStore.setItemAsync(API_TOKEN_KEY, token, {
-    keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
+export const getStoredApiToken = (): Promise<string | null> =>
+  serialized(async () => {
+    if (cachedToken !== undefined) return cachedToken;
+    try {
+      if ((await AsyncStorage.getItem(INSTALL_MARKER_KEY)) !== 'installed') {
+        await SecureStore.deleteItemAsync(API_TOKEN_KEY);
+        await markInstalled();
+        cachedToken = null;
+      } else {
+        cachedToken = await SecureStore.getItemAsync(API_TOKEN_KEY);
+      }
+      return cachedToken;
+    } catch {
+      // Never fall through to a previous installation's Keychain entry.
+      logger.warn('Could not verify the stored session');
+      return null;
+    }
   });
-  // Record the install here too: a user who signs in before any read would
-  // otherwise still look "fresh" and lose the token on the next read.
-  await markInstalled();
-};
 
-export const clearStoredApiToken = async (): Promise<void> => {
-  cachedToken = null;
-  try {
-    await SecureStore.deleteItemAsync(API_TOKEN_KEY);
-  } catch (error) {
-    logger.warn('Failed to clear the session token', error);
-  }
-};
+export const setStoredApiToken = (token: string): Promise<void> =>
+  serialized(async () => {
+    await SecureStore.setItemAsync(API_TOKEN_KEY, token, {
+      keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
+    });
+    await markInstalled();
+    cachedToken = token;
+  });
+
+export const clearStoredApiToken = (): Promise<void> =>
+  serialized(async () => {
+    cachedToken = null;
+    try {
+      await SecureStore.deleteItemAsync(API_TOKEN_KEY);
+    } catch {
+      // Invalidate the non-secret marker so a cold start retries deletion.
+      try {
+        await AsyncStorage.removeItem(INSTALL_MARKER_KEY);
+      } catch {
+        logger.error('Could not invalidate the local session');
+      }
+      logger.warn('Failed to clear the session token');
+    }
+  });
 
 /** Test hook: forgets the in-memory state so each test starts cold. */
 export const resetSecureStorageCache = (): void => {
   cachedToken = undefined;
-  freshInstallCheck = null;
 };

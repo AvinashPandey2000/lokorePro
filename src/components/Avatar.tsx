@@ -34,7 +34,7 @@ export const initialsOf = (name = ''): string =>
 const TONES: Record<AvatarTone, { bg: ColorRole; fg: ColorRole }> = {
   brand: { bg: 'primary', fg: 'primaryText' },
   accent: { bg: 'warningSurface', fg: 'warning' },
-  muted: { bg: 'surfaceMuted', fg: 'textBody' },
+  muted: { bg: 'surfaceMuted', fg: 'primaryStrong' },
 };
 
 /**

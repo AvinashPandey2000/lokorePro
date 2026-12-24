@@ -371,7 +371,7 @@
         "resetReenterPlaceholder": "Re-enter your password",
         "resetCta": "Reset Password",
         "successCongrats": "Congratulations",
-        "successResetBody": "Your password reset successfully ",
+        "successResetBody": "Your password reset successfully. Sign in with your new password.",
         "successSignInNow": "Sign In Now ",
         "step1of3": "STEP 1 OF 3",
         "step2of3": "STEP 2 OF 3",
@@ -414,11 +414,14 @@
         "signupSubtitleProvider": "Set up your professional account to manage your practice on Loktore.",
         "detectNote": "You are entering the Loktoré professional portal.",
         "detectSpecialty": "Specialty",
-        "otpResent": "A new code has been sent"
+        "otpResent": "A new code has been sent",
+        "otpResendIn": "You can resend the code in {{time}}",
+        "passwordStrength": "Password strength"
     },
     "appointments": {
         "count_one": "{{count}} appointment",
         "count_other": "{{count}} appointments",
+        "fieldInsurance": "Insurance",
         "fieldAct": "Act",
         "fieldPractitioner": "Practitioner",
         "fieldPrice": "Price",
@@ -477,26 +480,32 @@
         "noVitals": "No clinical snapshot recorded yet.",
         "resolved": "Resolved",
         "visitCount_one": "{{count}} visit",
-        "visitCount_other": "{{count}} visits"
+        "visitCount_other": "{{count}} visits",
+        "lastVisit": "Last visit"
     },
     "prescriptions": {
         "count_one": "{{count}} prescription",
         "count_other": "{{count}} prescriptions"
     },
     "profile": {
+        "complete": "{{pct}}% complete",
         "visibilityHint": "When on, patients can find and book you in search."
     },
     "provider": {
         "available": "Available for booking",
         "availableHint": "Shown in patient search",
-        "unavailable": "Not available"
+        "unavailable": "Not available",
+        "unavailableHint": "Hidden from patient search"
     },
     "schedule": {
         "apptCount_one": "{{count}} appt",
         "apptCount_other": "{{count}} appts",
         "delegationNote": "You own this schedule. Center staff can only edit it where you've granted delegation.",
         "noSlots": "No slots",
-        "today": "Today"
+        "today": "Today",
+        "kindAvail": "Availability",
+        "kindBreak": "Break",
+        "kindBlock": "Block"
     },
     "settings": {
         "delegationHint": "Choose which centers' staff may manage your schedule and appointments. You stay the owner and can revoke anytime.",

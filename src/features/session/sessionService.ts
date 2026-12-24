@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import { configureApiSession } from '@/core/api/session';
+import { clearToasts } from '@/core/feedback/toast';
 import { setCrashReportingUser } from '@/core/logging/crashReporting';
 import { logger } from '@/core/logging/logger';
 import { sessionRestored, signedIn, signedOut } from '@/core/store/sessionSlice';
@@ -53,6 +54,7 @@ export const signOut = async ({ dispatch, queryClient }: SessionDeps, reason: Si
   await clearStoredApiToken();
   // User-specific server data must not survive into the next account.
   queryClient.clear();
+  clearToasts();
   setCrashReportingUser(null);
   dispatch(signedOut(reason));
 };

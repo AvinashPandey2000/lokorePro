@@ -5,6 +5,7 @@ import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { FluidGrid } from '@/components/FluidGrid';
+import { Icon } from '@/components/Icon';
 import { IconTile } from '@/components/IconTile';
 import { MetaText } from '@/components/MetaText';
 import { QueryState } from '@/components/QueryState';
@@ -16,12 +17,20 @@ import { useCenters } from '@/features/centers/hooks';
 import { makeStyles } from '@/theme';
 
 const useStyles = makeStyles((theme) => ({
-  card: { gap: theme.spacing.sm },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm },
-  meta: { flexDirection: 'row', gap: theme.spacing.lg, marginTop: theme.spacing.xs },
-  metaCol: { flex: 1, gap: 2 },
-  since: { flex: 1 },
-  foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm, marginTop: theme.spacing.sm },
+  card: { gap: theme.spacing.md },
+  head: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.md },
+  headText: { flex: 1, minWidth: 0, gap: 3 },
+  meta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing.lg, rowGap: theme.spacing.xs },
+  foot: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: theme.spacing.sm,
+    paddingTop: theme.spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.borderSubtle,
+  },
+  visibility: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
 }));
 
 export default function CentersScreen() {
@@ -35,52 +44,54 @@ export default function CentersScreen() {
       subtitle={centers.data ? t('centers.count', { count: centers.data.length }) : undefined}
       onBack={() => router.back()}
     >
-      <ThemedText color="textMuted">{t('centers.intro')}</ThemedText>
+      <ThemedText variant="label" weight="regular" color="textMuted">
+        {t('centers.intro')}
+      </ThemedText>
       <QueryState query={centers}>
         {(data) => (
           <FluidGrid phoneCols={1} tabletCols={2}>
-            {data.map((center, index) => (
-              <Card key={center.id} elevated reveal={index} style={styles.card}>
-                <View style={styles.head}>
-                  <IconTile icon="medicalHome" size={40} />
-                  <Badge
-                    label={center.status === 'active' ? t('centers.active') : t('centers.pending')}
-                    tone={center.status === 'active' ? 'success' : 'warning'}
-                    icon={center.status === 'active' ? 'checkCircle' : 'clock'}
-                  />
-                </View>
-                <ThemedText variant="title">{center.name}</ThemedText>
-                <MetaText icon="mapPin">{pick(center.location)}</MetaText>
-                <View style={styles.meta}>
-                  <View style={styles.metaCol}>
-                    <ThemedText variant="caption" color="textMuted">
-                      {t('centers.sites')}
-                    </ThemedText>
-                    <ThemedText weight="semibold">{pick(center.sites)}</ThemedText>
+            {data.map((center, index) => {
+              const visibility = center.visible ? t('centers.visible') : t('centers.hidden');
+              return (
+                <Card key={center.id} elevated reveal={index} style={styles.card}>
+                  <View style={styles.head}>
+                    <IconTile icon="medicalHome" size={44} />
+                    <View style={styles.headText}>
+                      <ThemedText variant="title">{center.name}</ThemedText>
+                      <MetaText icon="mapPin">{pick(center.location)}</MetaText>
+                    </View>
+                    <Badge
+                      label={center.status === 'active' ? t('centers.active') : t('centers.pending')}
+                      tone={center.status === 'active' ? 'success' : 'warning'}
+                      icon={center.status === 'active' ? 'checkCircle' : 'clock'}
+                    />
                   </View>
-                  <View style={styles.metaCol}>
-                    <ThemedText variant="caption" color="textMuted">
-                      {t('centers.visibility')}
+                  <View style={styles.meta}>
+                    <ThemedText variant="label" weight="regular" color="textBody">
+                      {pick(center.sites)}
                     </ThemedText>
-                    <MetaText icon={center.visible ? 'eye' : 'eyeOff'} variant="body" color="text" iconColor="textMuted">
-                      {center.visible ? t('centers.visible') : t('centers.hidden')}
-                    </MetaText>
+                    <ThemedText variant="label" weight="regular" color="textBody">
+                      {t('centers.since', { date: pick(center.since) })}
+                    </ThemedText>
                   </View>
-                </View>
-                <View style={styles.foot}>
-                  <MetaText icon="calendar" style={styles.since}>
-                    {t('centers.since', { date: pick(center.since) })}
-                  </MetaText>
-                  <Button
-                    title={t('mobile.manage')}
-                    variant="secondary"
-                    size="compact"
-                    fullWidth={false}
-                    onPress={() => showToast({ tone: 'info', title: t('centers.opening', { name: center.name }) })}
-                  />
-                </View>
-              </Card>
-            ))}
+                  <View style={styles.foot}>
+                    <View style={styles.visibility} accessible accessibilityLabel={`${t('centers.visibility')}: ${visibility}`}>
+                      <Icon name={center.visible ? 'eye' : 'eyeOff'} size={18} color="textBody" />
+                      <ThemedText variant="label" color="textBody">
+                        {visibility}
+                      </ThemedText>
+                    </View>
+                    <Button
+                      title={t('mobile.manage')}
+                      variant="secondary"
+                      size="compact"
+                      fullWidth={false}
+                      onPress={() => showToast({ tone: 'info', title: t('centers.opening', { name: center.name }) })}
+                    />
+                  </View>
+                </Card>
+              );
+            })}
           </FluidGrid>
         )}
       </QueryState>

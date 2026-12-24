@@ -11,7 +11,7 @@ export const createTestQueryClient = () =>
   new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: Infinity, staleTime: 0 },
-      mutations: { retry: false },
+      mutations: { retry: false, gcTime: Infinity },
     },
   });
 

@@ -64,3 +64,13 @@ export interface ProviderAccount {
   email?: string;
   phone?: string;
 }
+
+export const PASSWORD_STRENGTH_STEPS = 4;
+
+/**
+ * 0–4 hint shown under a new password: one point each for length ≥ 8, a digit,
+ * a letter and a symbol. Guidance only — `validatePassword` decides validity.
+ */
+export const passwordStrength = (password: string): number =>
+  [password.length >= 8, /\d/.test(password), /[A-Za-z]/.test(password), /[^A-Za-z0-9]/.test(password)].filter(Boolean)
+    .length;

@@ -1,3 +1,4 @@
+import { AppState } from 'react-native';
 import { act, renderHook } from '@testing-library/react-native';
 
 import { hasIdleWindowElapsed, useIdleLogout } from '../useIdleLogout';
@@ -44,6 +45,24 @@ describe('useIdleLogout', () => {
     });
     expect(onTimeout).toHaveBeenCalledTimes(1);
     await hook.unmount();
+  });
+
+  it('counts inactivity before and during backgrounding against the same deadline', async () => {
+    const onTimeout = jest.fn();
+    const spy = jest.spyOn(AppState, 'addEventListener');
+    const hook = await renderHook(() => useIdleLogout({ onTimeout, timeoutMinutes: 1 }));
+    const change = spy.mock.calls.find(([event]) => event === 'change')?.[1];
+    if (!change) throw new Error('Missing lifecycle listener');
+    await act(async () => {
+      jest.advanceTimersByTime(40_000);
+      change('background');
+      jest.advanceTimersByTime(15_000);
+      change('active');
+      jest.advanceTimersByTime(5_000);
+    });
+    expect(onTimeout).toHaveBeenCalledTimes(1);
+    await hook.unmount();
+    spy.mockRestore();
   });
 
   it('does nothing while disabled or set to 0 minutes', async () => {

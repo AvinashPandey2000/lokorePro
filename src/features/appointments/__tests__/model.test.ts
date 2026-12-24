@@ -1,6 +1,8 @@
 import { APPTS } from '@/data/mock/loktore';
 
 import {
+  APPOINTMENT_FILTERS,
+  appointmentDayTime,
   appointmentsOnDay,
   countForFilter,
   filterAppointments,
@@ -19,9 +21,17 @@ describe('appointment model', () => {
     expect(filterAppointments(APPTS, { filter: 'cancelled', query: 'nobody', reasonOf: english })).toEqual([]);
   });
 
-  it('counts per filter', () => {
+  it('counts per filter, including completed visits', () => {
+    expect(APPOINTMENT_FILTERS).toEqual(['all', 'pending', 'confirmed', 'done', 'cancelled']);
     expect(countForFilter(APPTS, 'all')).toBe(APPTS.length);
     expect(countForFilter(APPTS, 'confirmed')).toBe(5);
+    expect(countForFilter(APPTS, 'done')).toBe(0);
+  });
+
+  it('prefixes the weekday on times outside today', () => {
+    const shortDay = (day: number) => ['Mon', 'Tue', 'Wed'][day] ?? '';
+    expect(appointmentDayTime({ day: 0, time: '08:30' }, shortDay)).toBe('08:30');
+    expect(appointmentDayTime({ day: 1, time: '11:15' }, shortDay)).toBe('Tue 11:15');
   });
 
   it('finds the next actionable appointment of the day and at a site', () => {

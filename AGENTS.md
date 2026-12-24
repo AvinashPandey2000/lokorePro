@@ -61,3 +61,12 @@ Docs: https://docs.expo.dev/eas/index.md
 - `ios/` and `android/` are committed to this repo. Still configure native behavior through `app.json` and config plugins first; `npx expo prebuild --clean` regenerates these folders and wipes manual edits. Edit native files by hand only when no config option or plugin can do it, and state that clearly in the task summary.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Shared Loktore engineering practices
+
+- Read [the engineering handbook](docs/engineering-handbook.md) for shared modules, quality checks and review scope. Follow the stricter doctor app rules where the sibling apps differ.
+- For CMS content, remote sections or Instamart-style layouts, read [the mobile CMS guide](docs/mobile-cms-ui.md) and DESIGN_RULES.md. Use the doctor theme and preserve clinical meaning.
+- For notification work read [the push guide](docs/notifications/setup.md). For data ownership see [ADR 0001](docs/adr/0001-react-query-scope.md).
+- Keep render pure, hook dependencies complete and catch blocks meaningful. Use typed props, narrow unknown input and prefer @/ imports for shared modules. Update directly affected children and callers together.
+- Run `npm run check` for lint, strict TypeScript, inline style limits, release markers, tests and per-file coverage. Run `npm run bundle:ci` for dependency, startup or bundle changes. Review baseline changes explicitly.
+- For a requested staged audit use [review-pass](.claude/skills/review-pass/SKILL.md) and [the findings tracker](REVIEW_STATUS.md). Never transfer patient app findings, scores or production credentials.

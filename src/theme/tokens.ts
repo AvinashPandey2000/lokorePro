@@ -106,12 +106,13 @@ export const opacity = {
 
 const makeShadows = (colors: ColorPalette, dark: boolean) =>
   ({
+    // Soft, tight lift (design: 0 4px 14px -8px navy @ 14%).
     card: {
       shadowColor: colors.shadow,
-      shadowOffset: { width: 0, height: 12 },
-      shadowOpacity: dark ? 0.35 : 0.08,
-      shadowRadius: 24,
-      elevation: 6,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: dark ? 0.3 : 0.07,
+      shadowRadius: 10,
+      elevation: 2,
     },
     button: {
       shadowColor: colors.primary,

@@ -8,11 +8,22 @@ import type { Appointment } from '../appointments/model';
 export type ScheduleBlock = SchedBlock;
 export type ScheduleSite = SchedSite;
 
+export type { BlockKind };
+
 export const BLOCK_TONE: Record<BlockKind, BadgeTone> = {
-  avail: 'success',
-  break: 'warning',
-  blocked: 'neutral',
+  avail: 'info',
+  break: 'neutral',
+  blocked: 'warning',
 };
+
+export const BLOCK_ICON: Record<BlockKind, IconName> = {
+  avail: 'clockCheck',
+  break: 'coffee',
+  blocked: 'cancel',
+};
+
+/** Order of the kind toggle in the availability sheet. */
+export const BLOCK_KINDS: readonly BlockKind[] = ['avail', 'break', 'blocked'];
 
 export const DAYS_OF_WEEK: { key: string; label: LocalePair; short: LocalePair }[] = [
   { key: 'mon', label: ['Lundi', 'Monday'], short: ['Lun', 'Mon'] },
@@ -24,11 +35,15 @@ export const DAYS_OF_WEEK: { key: string; label: LocalePair; short: LocalePair }
   { key: 'sun', label: ['Dimanche', 'Sunday'], short: ['Dim', 'Sun'] },
 ];
 
-export const QUICK_ACTIONS: { key: 'avail' | 'break' | 'block'; label: LocalePair; icon: IconName }[] = [
+export const QUICK_ACTIONS: { key: BlockKind; label: LocalePair; icon: IconName }[] = [
   { key: 'avail', label: ['Ajouter une disponibilité', 'Add availability'], icon: 'plus' },
   { key: 'break', label: ['Planifier une pause', 'Schedule a break'], icon: 'clock' },
-  { key: 'block', label: ['Bloquer du temps', 'Block time off'], icon: 'shield' },
+  { key: 'blocked', label: ['Bloquer du temps', 'Block time off'], icon: 'shieldOutline' },
 ];
+
+/** The availability sheet's title for each kind ("Add availability", "Schedule a break", "Block time off"). */
+export const titleForKind = (kind: BlockKind): LocalePair =>
+  QUICK_ACTIONS.find((action) => action.key === kind)?.label ?? ['Ajouter une disponibilité', 'Add availability'];
 
 /** Site key → the short site name appointments carry. */
 export const siteNameForKey = (key: string): string => (key === 'marcory' ? 'Marcory' : 'Cocody');
@@ -79,3 +94,24 @@ export const weekdayIndex = (date: Date): number => (date.getDay() + 6) % 7;
 
 export const shiftWeeks = (date: Date, weeks: number): Date =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate() + weeks * 7);
+
+/** Monday of the week containing `date` (local time, midnight). */
+export const startOfWeek = (date: Date): Date =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate() - weekdayIndex(date));
+
+/** The seven dates (Mon → Sun) of the week containing `date`. */
+export const weekDates = (date: Date): Date[] => {
+  const monday = startOfWeek(date);
+  return Array.from({ length: 7 }, (_, index) => new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + index));
+};
+
+export const isSameWeek = (a: Date, b: Date): boolean => startOfWeek(a).getTime() === startOfWeek(b).getTime();
+
+/** "3 Aug – 9 Aug 2026" in the given locale. */
+export const formatWeekRange = (date: Date, locale: string): string => {
+  const days = weekDates(date);
+  const first = days[0] ?? date;
+  const last = days[6] ?? date;
+  const short = (d: Date) => d.toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+  return `${short(first)} – ${short(last)} ${last.getFullYear()}`;
+};

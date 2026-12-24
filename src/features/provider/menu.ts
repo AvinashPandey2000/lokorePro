@@ -27,7 +27,7 @@ export const DRAWER_MENU: MenuGroup[] = [
     items: [
       { icon: 'calendar', label: ['Rendez-vous', 'Appointments'], target: 'Appointments', badge: '3' },
       { icon: 'clock', label: ['Mon agenda', 'My Schedule'], target: 'Schedule' },
-      { icon: 'users', label: ['Mes patients', 'My Patients'], target: 'Patients' },
+      { icon: 'patientGroup', label: ['Mes patients', 'My Patients'], target: 'Patients' },
       { icon: 'clipboard', label: ['Ordonnances', 'Prescriptions'], target: 'Prescriptions' },
     ],
   },
@@ -49,10 +49,20 @@ export const DRAWER_MENU: MenuGroup[] = [
   },
 ];
 
+/**
+ * The count bubble shown next to a menu item. A live count for the item's
+ * target wins over the static fallback; a live zero hides the bubble.
+ */
+export const menuBadge = (item: MenuItem, liveCounts: Partial<Record<string, number>>): string | undefined => {
+  const live = liveCounts[item.target];
+  if (live === undefined) return item.badge;
+  return live > 0 ? String(live) : undefined;
+};
+
 export const MORE_ROWS: MenuItem[] = [
   { icon: 'clipboard', label: ['Ordonnances', 'Prescriptions'], sub: ['Rédiger, signer, publier', 'Write, sign, publish'], target: 'Prescriptions' },
   { icon: 'building', label: ['Mes centres', 'My centers'], sub: ['Centres et sites associés', 'Associated centers & sites'], target: 'Centers' },
-  { icon: 'users', label: ['Invitations', 'Invitations'], sub: ['Demandes des centres', 'Center requests'], badge: '2', target: 'Invitations' },
+  { icon: 'patientGroup', label: ['Invitations', 'Invitations'], sub: ['Demandes des centres', 'Center requests'], badge: '2', target: 'Invitations' },
   { icon: 'user', label: ['Mon profil professionnel', 'My professional profile'], sub: ['Diplômes, bio, visibilité', 'Degrees, bio, visibility'], target: 'Profile' },
   { icon: 'wallet', label: ['Revenus', 'Earnings'], sub: ['Virements et actes', 'Payouts and acts'], target: 'Earnings' },
   { icon: 'bell', label: ['Notifications', 'Notifications'], sub: ['Alertes et rappels', 'Alerts and reminders'], target: 'Notifications' },

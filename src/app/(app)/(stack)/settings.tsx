@@ -1,13 +1,12 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Switch } from 'react-native';
+import { Linking, Switch, View } from 'react-native';
 
-import { Banner } from '@/components/Banner';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { Icon } from '@/components/Icon';
 import { ListRow } from '@/components/ListRow';
 import { QueryState } from '@/components/QueryState';
-import { SectionHeader } from '@/components/SectionHeader';
 import { AppShellScreen } from '@/components/shell/AppShellScreen';
 import { ThemedText } from '@/components/ThemedText';
 import { useLocale } from '@/core/i18n/useLocale';
@@ -16,7 +15,21 @@ import type { PermissionState } from '@/core/notifications/notifications';
 import { useSettings, useUpdateSetting } from '@/features/settings/hooks';
 import type { SettingKind } from '@/features/settings/api/settingsService';
 import { getAppVersion, getBuildNumber } from '@/utils/appVersion';
-import { useTheme } from '@/theme';
+import { makeStyles, useTheme } from '@/theme';
+
+const useStyles = makeStyles((theme) => ({
+  push: { gap: 10 },
+  pushOn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pushOnText: { flex: 1 },
+  group: { paddingVertical: theme.spacing.xs, paddingHorizontal: theme.spacing.lg },
+  groupHead: {
+    gap: 2,
+    paddingTop: theme.spacing.md,
+    paddingBottom: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.borderSubtle,
+  },
+}));
 
 /**
  * Push permission, explained before the system prompt (DESIGN_RULES §9): the
@@ -24,6 +37,7 @@ import { useTheme } from '@/theme';
  * can change it, so we offer that instead of re-prompting.
  */
 function PushPermissionCard() {
+  const styles = useStyles();
   const { t } = useLocale();
   const [permission, setPermission] = useState<PermissionState | null>(null);
   const [requesting, setRequesting] = useState(false);
@@ -38,19 +52,31 @@ function PushPermissionCard() {
     };
   }, []);
 
-  if (!permission || permission.status === 'granted') {
-    return permission ? <Banner tone="success" message={t('notifications.enabled')} /> : null;
-  }
+  if (!permission) return null;
 
+  const granted = permission.status === 'granted';
   const blocked = permission.status === 'denied' && !permission.canAskAgain;
   return (
-    <Card elevated>
-      <SectionHeader title={t('notifications.permissionTitle')} subtitle={blocked ? t('notifications.permissionBlocked') : t('notifications.permissionWhy')} />
-      {blocked ? (
-        <Button title={t('notifications.openSettings')} variant="secondary" onPress={() => void Linking.openSettings()} />
+    <Card style={styles.push}>
+      <ThemedText variant="title" accessibilityRole="header">
+        {t('notifications.permissionTitle')}
+      </ThemedText>
+      <ThemedText variant="label" weight="regular" color="textMuted">
+        {blocked ? t('notifications.permissionBlocked') : t('notifications.permissionWhy')}
+      </ThemedText>
+      {granted ? (
+        <View style={styles.pushOn} accessibilityLiveRegion="polite">
+          <Icon name="checkCircle" size={18} color="primaryStrong" />
+          <ThemedText variant="label" weight="semibold" color="primaryStrong" style={styles.pushOnText}>
+            {t('notifications.enabled')}
+          </ThemedText>
+        </View>
+      ) : blocked ? (
+        <Button title={t('notifications.openSettings')} variant="secondary" size="compact" onPress={() => void Linking.openSettings()} />
       ) : (
         <Button
           title={t('notifications.enable')}
+          size="compact"
           loading={requesting}
           onPress={async () => {
             setRequesting(true);
@@ -65,6 +91,7 @@ function PushPermissionCard() {
 
 export default function SettingsScreen() {
   const theme = useTheme();
+  const styles = useStyles();
   const { t, pick } = useLocale();
   const settings = useSettings();
   const update = useUpdateSetting();
@@ -84,8 +111,12 @@ export default function SettingsScreen() {
       <QueryState query={settings}>
         {(data) => (
           <>
-            <Card elevated>
-              <SectionHeader title={t('mobile.settingsPrefs')} />
+            <Card padded={false} style={styles.group}>
+              <View style={styles.groupHead}>
+                <ThemedText variant="title" accessibilityRole="header">
+                  {t('mobile.settingsPrefs')}
+                </ThemedText>
+              </View>
               {data.prefs.map((pref, index) => (
                 <ListRow
                   key={pref.key}
@@ -96,8 +127,15 @@ export default function SettingsScreen() {
                 />
               ))}
             </Card>
-            <Card elevated>
-              <SectionHeader title={t('mobile.settingsDelegation')} subtitle={t('settings.delegationHint')} />
+            <Card padded={false} reveal={1} style={styles.group}>
+              <View style={styles.groupHead}>
+                <ThemedText variant="title" accessibilityRole="header">
+                  {t('mobile.settingsDelegation')}
+                </ThemedText>
+                <ThemedText variant="caption" color="textMuted">
+                  {t('settings.delegationHint')}
+                </ThemedText>
+              </View>
               {data.delegations.map((row, index) => (
                 <ListRow
                   key={row.key}

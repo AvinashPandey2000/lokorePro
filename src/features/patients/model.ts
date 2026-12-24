@@ -9,9 +9,14 @@ export interface PatientClinical {
   vitals: PatientVital[];
 }
 
-export const filterPatients = (patients: readonly Patient[], query: string): Patient[] => {
+/** Matches the name, and the visit reason when `reasonOf` is given (localised by the caller). */
+export const filterPatients = (patients: readonly Patient[], query: string, reasonOf?: (patient: Patient) => string): Patient[] => {
   const q = query.trim().toLowerCase();
-  return q ? patients.filter((patient) => patient.name.toLowerCase().includes(q)) : [...patients];
+  return q
+    ? patients.filter(
+        (patient) => patient.name.toLowerCase().includes(q) || (reasonOf ? reasonOf(patient).toLowerCase().includes(q) : false),
+      )
+    : [...patients];
 };
 
 /** The mock data links appointments to patients by name; the API will send an id. */

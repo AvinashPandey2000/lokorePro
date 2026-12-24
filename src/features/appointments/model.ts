@@ -14,20 +14,20 @@ export type AppointmentType = ApptType;
 // each status also carries its own icon.
 export const APPOINTMENT_STATUS: Record<AppointmentStatus, { label: LocalePair; tone: BadgeTone; icon: IconName }> = {
   pending: { label: ['À confirmer', 'Pending'], tone: 'warning', icon: 'clock' },
-  confirmed: { label: ['Confirmé', 'Confirmed'], tone: 'success', icon: 'calendarCheck' },
-  done: { label: ['Réalisé', 'Completed'], tone: 'info', icon: 'checkCircle' },
-  cancelled: { label: ['Annulé', 'Cancelled'], tone: 'danger', icon: 'close' },
+  confirmed: { label: ['Confirmé', 'Confirmed'], tone: 'success', icon: 'checkCircle' },
+  done: { label: ['Réalisé', 'Completed'], tone: 'neutral', icon: 'checkAll' },
+  cancelled: { label: ['Annulé', 'Cancelled'], tone: 'danger', icon: 'closeCircle' },
 };
 
 export const APPOINTMENT_TYPE: Record<AppointmentType, { label: LocalePair; tone: BadgeTone; icon: IconName }> = {
-  inperson: { label: ['En présentiel', 'In-person'], tone: 'info', icon: 'building' },
+  inperson: { label: ['En présentiel', 'In-person'], tone: 'info', icon: 'mapPin' },
   tele: { label: ['Vidéo', 'Video'], tone: 'brand', icon: 'video' },
-  home: { label: ['À domicile', 'Home'], tone: 'warning', icon: 'mapPin' },
+  home: { label: ['À domicile', 'Home'], tone: 'warning', icon: 'home' },
 };
 
-export type AppointmentFilter = 'all' | Extract<AppointmentStatus, 'confirmed' | 'pending' | 'cancelled'>;
+export type AppointmentFilter = 'all' | AppointmentStatus;
 
-export const APPOINTMENT_FILTERS: readonly AppointmentFilter[] = ['all', 'confirmed', 'pending', 'cancelled'];
+export const APPOINTMENT_FILTERS: readonly AppointmentFilter[] = ['all', 'pending', 'confirmed', 'done', 'cancelled'];
 
 /** Day index used by the week views: 0 = Monday … 6 = Sunday. */
 export const TODAY_INDEX = 0;
@@ -61,3 +61,26 @@ export const nextAppointmentAtSite = (appointments: readonly Appointment[], site
   appointments
     .filter((appt) => appt.site === site && appt.st !== 'cancelled')
     .sort((a, b) => a.day - b.day || a.time.localeCompare(b.time))[0];
+
+// The mock week runs Monday 3 – Sunday 9 August 2026 (see DAY_DATE).
+const WEEK_FIRST_DATE = 3;
+const WEEKDAY_SHORT: readonly LocalePair[] = [
+  ['Lun', 'Mon'],
+  ['Mar', 'Tue'],
+  ['Mer', 'Wed'],
+  ['Jeu', 'Thu'],
+  ['Ven', 'Fri'],
+  ['Sam', 'Sat'],
+  ['Dim', 'Sun'],
+];
+
+/** "Mon 3 Aug" / "Lun 3 août" for a week-view day index (0 = Monday). */
+export const appointmentDayLabel = (day: number): LocalePair => {
+  const [fr, en] = WEEKDAY_SHORT[day] ?? WEEKDAY_SHORT[0] ?? ['', ''];
+  const date = WEEK_FIRST_DATE + day;
+  return [`${fr} ${date} août`, `${en} ${date} Aug`];
+};
+
+/** Time as listed: bare for today, prefixed with the short weekday otherwise ("Tue 11:15"). */
+export const appointmentDayTime = (appt: Pick<Appointment, 'day' | 'time'>, shortDay: (day: number) => string): string =>
+  appt.day === TODAY_INDEX ? appt.time : `${shortDay(appt.day)} ${appt.time}`;

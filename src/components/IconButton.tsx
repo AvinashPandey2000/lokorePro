@@ -9,6 +9,7 @@ import type { IconAnimation } from './AnimatedIcon';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { PressableScale } from './PressableScale';
+import { ThemedText } from './ThemedText';
 
 export interface IconButtonProps {
   icon: IconName;
@@ -19,6 +20,10 @@ export interface IconButtonProps {
   color?: ColorRole;
   /** Shows a small dot (unread notifications). */
   dot?: boolean;
+  /** Count bubble on the top-right corner (unread notifications). Hidden at 0. */
+  badge?: number;
+  /** Glyph size; defaults to `iconSize.md`. */
+  glyphSize?: number;
   variant?: 'outlined' | 'plain';
   disabled?: boolean;
   /** Micro-interaction played on the glyph when `animationTrigger` turns truthy. */
@@ -49,6 +54,21 @@ const useStyles = makeStyles((theme) => ({
     borderWidth: 1.5,
     borderColor: theme.colors.card,
   },
+  badge: {
+    position: 'absolute',
+    top: 4,
+    right: 3,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 5,
+    borderRadius: 9,
+    borderWidth: 2,
+    borderColor: theme.colors.card,
+    backgroundColor: theme.colors.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { fontSize: 11, lineHeight: 13 },
 }));
 
 /** A 44×44 icon-only button (DESIGN_RULES §5). */
@@ -59,6 +79,8 @@ export function IconButton({
   onPress,
   color = 'primary',
   dot = false,
+  badge = 0,
+  glyphSize = iconSize.md,
   variant = 'outlined',
   disabled = false,
   animation,
@@ -84,11 +106,18 @@ export function IconButton({
       ]}
     >
       {animation ? (
-        <AnimatedIcon name={icon} size={iconSize.md} color={color} animation={animation} trigger={animationTrigger} />
+        <AnimatedIcon name={icon} size={glyphSize} color={color} animation={animation} trigger={animationTrigger} />
       ) : (
-        <Icon name={icon} size={iconSize.md} color={color} />
+        <Icon name={icon} size={glyphSize} color={color} />
       )}
       {dot ? <View style={styles.dot} /> : null}
+      {badge > 0 ? (
+        <View style={styles.badge} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          <ThemedText variant="tab" weight="bold" color="onBrand" style={styles.badgeText} maxFontSizeMultiplier={1}>
+            {badge > 99 ? '99+' : badge}
+          </ThemedText>
+        </View>
+      ) : null}
     </PressableScale>
   );
 }

@@ -1,0 +1,7 @@
+android/
+ios/
+.expo/
+coverage/
+dist/
+package-lock.json
+scripts/*-baseline.json

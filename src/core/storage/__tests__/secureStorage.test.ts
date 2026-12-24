@@ -46,4 +46,38 @@ describe('secureStorage', () => {
     expect(a).toBeNull();
     expect(b).toBeNull();
   });
+
+  it('refuses to restore if an earlier installation cannot be erased', async () => {
+    await SecureStore.setItemAsync('auth.apiToken', 'old-session');
+    jest.mocked(SecureStore.deleteItemAsync).mockRejectedValueOnce(new Error());
+    expect(await getStoredApiToken()).toBeNull();
+    expect(await AsyncStorage.getItem('auth.installMarker')).toBeNull();
+    expect(await getStoredApiToken()).toBeNull();
+    expect(await SecureStore.getItemAsync('auth.apiToken')).toBeNull();
+  });
+
+  it('does not restore an unverified installation or cache a failed token write', async () => {
+    await setStoredApiToken('original');
+    resetSecureStorageCache();
+    jest.mocked(AsyncStorage.getItem).mockRejectedValueOnce(new Error());
+    expect(await getStoredApiToken()).toBeNull();
+    expect(await getStoredApiToken()).toBe('original');
+    jest.mocked(SecureStore.setItemAsync).mockRejectedValueOnce(new Error());
+    await expect(setStoredApiToken('new')).rejects.toThrow();
+    expect(await getStoredApiToken()).toBe('original');
+  });
+
+  it('retries deletion on cold start after a native sign-out failure', async () => {
+    await setStoredApiToken('old-session');
+    jest.mocked(SecureStore.deleteItemAsync).mockRejectedValueOnce(new Error());
+    await clearStoredApiToken();
+    resetSecureStorageCache();
+    expect(await getStoredApiToken()).toBeNull();
+  });
+
+  it('orders a fresh install reset before a concurrent sign-in', async () => {
+    await Promise.all([getStoredApiToken(), setStoredApiToken('new-session')]);
+    resetSecureStorageCache();
+    expect(await getStoredApiToken()).toBe('new-session');
+  });
 });

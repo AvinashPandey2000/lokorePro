@@ -21,12 +21,13 @@ import {
   APPOINTMENT_FILTERS,
   APPOINTMENT_STATUS,
   APPOINTMENT_TYPE,
+  appointmentDayTime,
   appointmentsOnDay,
   countForFilter,
   filterAppointments,
 } from '@/features/appointments/model';
 import type { Appointment, AppointmentFilter } from '@/features/appointments/model';
-import { DAYS_OF_WEEK } from '@/features/schedule/model';
+import { DAYS_OF_WEEK, weekDates } from '@/features/schedule/model';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { avatarSize, makeStyles } from '@/theme';
 
@@ -36,7 +37,7 @@ type ViewKey = 'list' | 'week';
 const ROW_LAYOUT = LinearTransition.springify().damping(20).reduceMotion(ReduceMotion.System);
 
 const useStyles = makeStyles((theme) => ({
-  chrome: { paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.md, gap: theme.spacing.xs },
+  chrome: { paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.md, gap: theme.spacing.sm },
   filterScroll: { flexGrow: 0 },
   filters: { gap: theme.spacing.sm, paddingVertical: theme.spacing.xs },
   row: { paddingVertical: theme.spacing.md, gap: theme.spacing.sm },
@@ -67,12 +68,13 @@ function AppointmentRow({ appointment, last, onPress }: { appointment: Appointme
   const styles = useStyles();
   const { pick } = useLocale();
   const status = APPOINTMENT_STATUS[appointment.st];
+  const when = appointmentDayTime(appointment, (day) => pick(DAYS_OF_WEEK[day]?.short ?? ['', '']));
   return (
     <PressableScale
       scale="card"
       layout={ROW_LAYOUT}
       accessibilityRole="button"
-      accessibilityLabel={`${appointment.name}, ${appointment.time}, ${pick(appointment.act)}, ${pick(status.label)}`}
+      accessibilityLabel={`${appointment.name}, ${when}, ${pick(appointment.act)}, ${pick(status.label)}`}
       onPress={onPress}
       style={({ pressed }) => [styles.row, !last && styles.divider, pressed && styles.pressed]}
     >
@@ -84,7 +86,7 @@ function AppointmentRow({ appointment, last, onPress }: { appointment: Appointme
               {appointment.name}
             </ThemedText>
             <MetaText icon="clock" variant="label" color="primary" style={styles.time}>
-              {appointment.time}
+              {when}
             </MetaText>
           </View>
           <ThemedText variant="caption" color="textMuted">
@@ -93,7 +95,7 @@ function AppointmentRow({ appointment, last, onPress }: { appointment: Appointme
         </View>
       </View>
       <View style={styles.rowFoot}>
-        <MetaText icon={APPOINTMENT_TYPE[appointment.type].icon} iconColor="primary" color="textBody" numberOfLines={1} style={styles.site}>
+        <MetaText icon={APPOINTMENT_TYPE[appointment.type].icon} variant="body" iconColor="primary" color="textBody" numberOfLines={1} style={styles.site}>
           {appointment.site}
         </MetaText>
         <Badge label={pick(status.label)} tone={status.tone} icon={status.icon} />
@@ -143,6 +145,7 @@ export default function AppointmentsScreen() {
   const [sheetAppointment, setSheetAppointment] = useState<Appointment | null>(null);
 
   const all = appointments.data ?? [];
+  const week = weekDates(new Date());
   const rows = filterAppointments(all, { filter, query: debouncedQuery, reasonOf: (appt) => pick(appt.act) });
 
   return (
@@ -204,7 +207,7 @@ export default function AppointmentsScreen() {
           ) : (
             <ScrollView testID="appointments-week-scroll" horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={styles.weekScroll}>
               {DAYS_OF_WEEK.map((day, index) => (
-                <WeekColumn key={day.key} label={pick(day.short)} appointments={appointmentsOnDay(data, index)} onOpen={setSheetAppointment} />
+                <WeekColumn key={day.key} label={`${pick(day.short)} ${week[index]?.getDate() ?? ''}`} appointments={appointmentsOnDay(data, index)} onOpen={setSheetAppointment} />
               ))}
             </ScrollView>
           )

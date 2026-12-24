@@ -37,3 +37,8 @@ yarn-error.*
 
 # local env
 .env
+
+# Local reports and environment variants
+coverage/
+.env.*
+!.env.example

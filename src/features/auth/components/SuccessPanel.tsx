@@ -6,9 +6,15 @@ import { IconTile } from '@/components/IconTile';
 import { ThemedText } from '@/components/ThemedText';
 import { makeStyles } from '@/theme';
 
+const TILE = 96;
+
 const useStyles = makeStyles((theme) => ({
-  content: { alignItems: 'center', gap: theme.spacing.md, paddingVertical: theme.spacing.xl },
-  action: { alignSelf: 'stretch', marginTop: theme.spacing.md },
+  // Fills the full-height phone card: message centred, action in the thumb zone.
+  root: { flexGrow: 1 },
+  content: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: theme.spacing.md, paddingVertical: theme.spacing.xl },
+  tile: { borderRadius: theme.radius.xl },
+  title: { marginTop: theme.spacing.md },
+  body: { maxWidth: 290 },
 }));
 
 export interface SuccessPanelProps {
@@ -23,20 +29,20 @@ export interface SuccessPanelProps {
 export function SuccessPanel({ title, body, action, onAction, loading = false }: SuccessPanelProps) {
   const styles = useStyles();
   return (
-    <View style={styles.content}>
-      {/* The confirmation lands with a spring: the moment of success, not decoration. */}
-      <Animated.View entering={ZoomIn.springify().damping(12).reduceMotion(ReduceMotion.System)}>
-        <IconTile icon="checkCircle" size={88} round />
-      </Animated.View>
-      <ThemedText variant="h1" align="center">
-        {title}
-      </ThemedText>
-      <ThemedText color="textMuted" align="center">
-        {body}
-      </ThemedText>
-      <View style={styles.action}>
-        <Button title={action} onPress={onAction} loading={loading} />
+    <View style={styles.root}>
+      <View style={styles.content}>
+        {/* The confirmation lands with a spring: the moment of success, not decoration. */}
+        <Animated.View entering={ZoomIn.springify().damping(12).reduceMotion(ReduceMotion.System)}>
+          <IconTile icon="checkDecagram" size={TILE} style={styles.tile} />
+        </Animated.View>
+        <ThemedText variant="h1" align="center" style={styles.title}>
+          {title}
+        </ThemedText>
+        <ThemedText color="textMuted" align="center" style={styles.body}>
+          {body}
+        </ThemedText>
       </View>
+      <Button title={action} onPress={onAction} loading={loading} />
     </View>
   );
 }

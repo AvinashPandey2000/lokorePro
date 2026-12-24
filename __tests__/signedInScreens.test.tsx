@@ -51,14 +51,21 @@ describe('signed-in app', () => {
     expect(screen.getByLabelText(/^Price: /)).toBeOnTheScreen();
   });
 
-  it.each([
-    ['/appointments', 'appointments-week-scroll'],
-    ['/schedule', 'schedule-week-scroll'],
-  ])('keeps the seven-day view scrollable on %s', async (path, testID) => {
-    const app = await renderApp(path);
-    await waitFor(() => expect(app.getPathname()).toBe(path));
+  it('keeps the seven-day appointment view scrollable', async () => {
+    const app = await renderApp('/appointments');
+    await waitFor(() => expect(app.getPathname()).toBe('/appointments'));
     fireEvent.press(await screen.findByRole('tab', { name: 'Week' }));
-    expect((await screen.findByTestId(testID)).props.horizontal).toBe(true);
+    expect((await screen.findByTestId('appointments-week-scroll')).props.horizontal).toBe(true);
+  });
+
+  it('lists the whole week, Monday to Sunday, on the schedule', async () => {
+    const app = await renderApp('/schedule');
+    await waitFor(() => expect(app.getPathname()).toBe('/schedule'));
+    expect(await screen.findByTestId('schedule-day-list')).toBeOnTheScreen();
+    for (const day of ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']) {
+      expect(screen.getByTestId(`schedule-day-${day}`)).toBeOnTheScreen();
+    }
+    expect(screen.getAllByText('No slots').length).toBeGreaterThan(0);
   });
 
   it('keeps a signed-in user out of the sign-in screen', async () => {

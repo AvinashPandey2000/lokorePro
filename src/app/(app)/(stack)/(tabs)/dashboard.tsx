@@ -40,8 +40,14 @@ const useStyles = makeStyles((theme) => ({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
   action: { flexGrow: 1, flexBasis: '46%', minWidth: 0 },
   count: { width: 36, height: 36, borderRadius: theme.radius.md, alignItems: 'center', justifyContent: 'center' },
-  hint: { marginTop: theme.spacing.sm },
-  cardCta: { marginTop: theme.spacing.md },
+  nextCard: { gap: theme.spacing.md },
+  nextRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
+  nextText: { flex: 1, minWidth: 0, gap: 2 },
+  when: { alignItems: 'flex-end', gap: theme.spacing.xs },
+  strength: { gap: 10 },
+  strengthHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm },
+  strengthTitle: { flex: 1, minWidth: 0 },
+  bars: { marginTop: theme.spacing.sm },
 }));
 
 export default function DashboardScreen() {
@@ -71,7 +77,7 @@ export default function DashboardScreen() {
       overlay={
         <>
           <AppointmentSheet appointment={sheetAppointment} onClose={() => setSheetAppointment(null)} />
-          <AvailabilitySheet visible={availabilityOpen} onClose={() => setAvailabilityOpen(false)} />
+          <AvailabilitySheet visible={availabilityOpen} initialKind="blocked" onClose={() => setAvailabilityOpen(false)} />
         </>
       }
     >
@@ -127,15 +133,22 @@ export default function DashboardScreen() {
         )}
       </QueryState>
       {next ? (
-        <Card elevated reveal={5}>
-          <SectionHeader title={t('mobile.schedNextAppt')} />
-          <ListRow
-            title={next.name}
-            subtitle={`${pick(next.act)} · ${next.time} · ${next.site}`}
-            last
-            leading={<Avatar name={next.name} initials={next.ini} />}
-            trailing={<Badge label={t('mobile.inWaiting')} tone="info" />}
-          />
+        <Card elevated reveal={5} style={styles.nextCard}>
+          <ThemedText variant="title" accessibilityRole="header">
+            {t('mobile.schedNextAppt')}
+          </ThemedText>
+          <View style={styles.nextRow} accessible accessibilityLabel={`${next.name}, ${pick(next.act)} · ${next.time} · ${next.site}, ${t('mobile.inWaiting')}`}>
+            <Avatar name={next.name} initials={next.ini} tone="muted" />
+            <View style={styles.nextText}>
+              <ThemedText weight="semibold" numberOfLines={2}>
+                {next.name}
+              </ThemedText>
+              <ThemedText variant="caption" color="textMuted" numberOfLines={2}>
+                {`${pick(next.act)} · ${next.time} · ${next.site}`}
+              </ThemedText>
+            </View>
+            <Badge label={t('mobile.inWaiting')} tone="info" icon="seat" />
+          </View>
           <View style={styles.actions}>
             <View style={styles.action}>
               <Button
@@ -170,10 +183,20 @@ export default function DashboardScreen() {
                 key={appt.id}
                 title={appt.name}
                 subtitle={`${pick(appt.act)} · ${appt.site}`}
-                meta={appt.time}
                 last={index === today.length - 1}
                 leading={<Avatar name={appt.name} initials={appt.ini} tone="muted" />}
-                trailing={<Badge label={pick(APPOINTMENT_TYPE[appt.type].label)} tone={APPOINTMENT_TYPE[appt.type].tone} />}
+                trailing={
+                  <View style={styles.when}>
+                    <ThemedText variant="label" weight="semibold" color="primary">
+                      {appt.time}
+                    </ThemedText>
+                    <Badge
+                      label={pick(APPOINTMENT_TYPE[appt.type].label)}
+                      tone={APPOINTMENT_TYPE[appt.type].tone}
+                      icon={APPOINTMENT_TYPE[appt.type].icon}
+                    />
+                  </View>
+                }
                 onPress={() => setSheetAppointment(appt)}
               />
             ))
@@ -184,15 +207,24 @@ export default function DashboardScreen() {
         <>
           <Card elevated reveal={6}>
             <SectionHeader title={t('mobile.dashWeekGlance')} />
-            <MiniBars data={summary.data.weekBars.map((bar) => ({ label: pick(bar.label), value: bar.value }))} />
+            <MiniBars
+              data={summary.data.weekBars.map((bar) => ({ label: pick(bar.label), value: bar.value }))}
+              highlightIndex={TODAY_INDEX}
+              style={styles.bars}
+            />
           </Card>
-          <Card elevated reveal={6}>
-            <SectionHeader title={t('mobile.dashProfileStrength')} actionLabel={`${summary.data.profileStrength}%`} onActionPress={() => router.push('/profile')} />
+          <Card elevated reveal={6} style={styles.strength}>
+            <View style={styles.strengthHead}>
+              <ThemedText variant="title" accessibilityRole="header" style={styles.strengthTitle}>
+                {t('mobile.dashProfileStrength')}
+              </ThemedText>
+              <ThemedText weight="bold" color="primary">{`${summary.data.profileStrength}%`}</ThemedText>
+            </View>
             <ProgressBar pct={summary.data.profileStrength} accessibilityLabel={t('mobile.dashProfileStrength')} />
-            <ThemedText variant="caption" color="textMuted" style={styles.hint}>
+            <ThemedText variant="caption" color="textMuted">
               {t('mobile.dashProfileHint')}
             </ThemedText>
-            <Button title={t('mobile.dashCompleteProfile')} variant="secondary" onPress={() => router.push('/profile')} style={styles.cardCta} />
+            <Button title={t('mobile.dashCompleteProfile')} variant="secondary" size="compact" onPress={() => router.push('/profile')} />
           </Card>
         </>
       ) : null}

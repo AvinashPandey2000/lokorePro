@@ -23,8 +23,8 @@ export const TAB_ICONS: Record<string, IconName> = {
   dashboard: 'home',
   appointments: 'calendar',
   schedule: 'clock',
-  patients: 'users',
-  more: 'moreGrid',
+  patients: 'patientGroup',
+  more: 'grid',
 };
 
 /** Vertical space tab screens reserve so their last row clears the pill. */

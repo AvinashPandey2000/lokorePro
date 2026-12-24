@@ -31,7 +31,7 @@ export const hrefForTarget = (target: unknown): Href | null => {
     return null;
   }
   if (id === undefined) {
-    return STATIC_TARGETS[name] ?? null;
+    return Object.hasOwn(STATIC_TARGETS, name) ? STATIC_TARGETS[name] ?? null : null;
   }
   if (!ID_PATTERN.test(id)) {
     return null;

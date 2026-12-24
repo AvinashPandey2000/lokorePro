@@ -6,15 +6,20 @@ import { AuthScreen } from '@/components/AuthScreen';
 import { Banner } from '@/components/Banner';
 import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
+import { ThemedText } from '@/components/ThemedText';
 import { errorMessage } from '@/core/api/errorMessage';
 import { useLocale } from '@/core/i18n/useLocale';
+import { PasswordStrength } from '@/features/auth/components/PasswordStrength';
 import { useResetPassword } from '@/features/auth/hooks';
-import { validateConfirmPassword, validatePassword } from '@/utils/validators';
+import { PASSWORD_MIN_LENGTH, validateConfirmPassword, validatePassword } from '@/utils/validators';
 import type { ValidationError } from '@/utils/validators';
 import { makeStyles } from '@/theme';
 
 const useStyles = makeStyles((theme) => ({
-  form: { gap: theme.spacing.lg },
+  // Grows on the full-height phone card so the CTA sits in the thumb zone.
+  form: { flexGrow: 1, gap: theme.spacing.lg },
+  passwordField: { gap: theme.spacing.sm },
+  action: { marginTop: 'auto', paddingTop: theme.spacing.sm },
 }));
 
 export default function ResetPasswordScreen() {
@@ -39,21 +44,28 @@ export default function ResetPasswordScreen() {
   return (
     <AuthScreen title={t('auth.resetHeading')} subtitle={t('auth.resetSubtitle')} onBack={() => router.back()}>
       <View style={styles.form}>
-        <TextField
-          label={t('auth.resetSetPassword')}
-          placeholder={t('auth.resetCreatePlaceholder')}
-          value={password}
-          onChangeText={(value) => {
-            setPassword(value);
-            setErrors((current) => ({ ...current, password: null }));
-          }}
-          error={message(errors.password)}
-          leftIcon="lock"
-          secureTextEntry
-          autoCapitalize="none"
-          autoComplete="new-password"
-          textContentType="newPassword"
-        />
+        <View style={styles.passwordField}>
+          <TextField
+            label={t('auth.resetSetPassword')}
+            placeholder={t('auth.resetCreatePlaceholder')}
+            value={password}
+            onChangeText={(value) => {
+              setPassword(value);
+              setErrors((current) => ({ ...current, password: null }));
+            }}
+            error={message(errors.password)}
+            secureTextEntry
+            autoCapitalize="none"
+            autoComplete="new-password"
+            textContentType="newPassword"
+          />
+          <PasswordStrength password={password} />
+          {errors.password ? null : (
+            <ThemedText variant="caption" color="textMuted">
+              {t('validation.passwordWeak', { min: PASSWORD_MIN_LENGTH })}
+            </ThemedText>
+          )}
+        </View>
         <TextField
           label={t('auth.resetConfirmPassword')}
           placeholder={t('auth.resetReenterPlaceholder')}
@@ -63,7 +75,6 @@ export default function ResetPasswordScreen() {
             setErrors((current) => ({ ...current, confirm: null }));
           }}
           error={message(errors.confirm)}
-          leftIcon="lock"
           secureTextEntry
           autoCapitalize="none"
           autoComplete="new-password"
@@ -72,7 +83,9 @@ export default function ResetPasswordScreen() {
           onSubmitEditing={submit}
         />
         <Banner message={reset.isError ? errorMessage(reset.error, t) : null} />
-        <Button title={t('auth.resetCta')} onPress={submit} loading={reset.isPending} />
+        <View style={styles.action}>
+          <Button title={t('auth.resetCta')} onPress={submit} loading={reset.isPending} />
+        </View>
       </View>
     </AuthScreen>
   );

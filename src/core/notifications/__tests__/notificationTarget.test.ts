@@ -11,6 +11,8 @@ describe('hrefForTarget', () => {
   it('rejects untrusted or malformed targets', () => {
     expect(hrefForTarget(undefined)).toBeNull();
     expect(hrefForTarget(42)).toBeNull();
+    expect(hrefForTarget('constructor')).toBeNull();
+    expect(hrefForTarget('__proto__')).toBeNull();
     expect(hrefForTarget('Unknown')).toBeNull();
     expect(hrefForTarget('AppointmentDetail:../../etc')).toBeNull();
     expect(hrefForTarget('AppointmentDetail:a3:extra')).toBeNull();

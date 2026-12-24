@@ -25,8 +25,8 @@ export const initCrashReporting = (): void => {
     Sentry.init({
       dsn: env.sentryDsn,
       environment: env.appEnv,
-      // Sampled: performance traces on a metered connection cost the user.
-      tracesSampleRate: env.appEnv === 'production' ? 0.2 : 1.0,
+      // Transaction spans can include clinical routes and opaque record IDs.
+      tracesSampleRate: 0,
       sendDefaultPii: false,
       // Console breadcrumbs would re-introduce exactly the unscrubbed strings
       // the logger exists to keep out.
@@ -41,8 +41,8 @@ export const initCrashReporting = (): void => {
         crumb.category === 'xhr' || crumb.category === 'fetch' ? null : crumb,
     });
     initialised = true;
-  } catch (error) {
-    console.warn('Sentry init failed; crash reporting is disabled.', error);
+  } catch {
+    // Stay disabled. Logging through this wrapper here could recurse.
   }
 };
 

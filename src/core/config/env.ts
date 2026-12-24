@@ -14,6 +14,9 @@ export type AppEnvironment = 'production' | 'staging' | 'development';
 export type AuthMode = 'mock' | 'live';
 
 const required = (name: string, value: string | undefined): string => {
+  if (value && !/^https:\/\/[^\s/?#@\\]+(?:[/?#]|$)/i.test(value)) {
+    throw new Error('[env] Expected an HTTPS endpoint for ' + name);
+  }
   if (value) {
     return value;
   }

@@ -13,6 +13,11 @@ describe('env', () => {
     process.env = { ...original };
   });
 
+  it('rejects insecure service origins before requests start', () => {
+    process.env.EXPO_PUBLIC_IMAGE_BASE_URL = 'http://images.example.org';
+    expect(loadEnv).toThrow('HTTPS');
+  });
+
   it('trims trailing slashes from the base URLs', () => {
     process.env.EXPO_PUBLIC_API_BASE_URL = 'https://api.example.com///';
     expect(loadEnv().apiBaseUrl).toBe('https://api.example.com');

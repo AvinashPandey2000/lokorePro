@@ -7,8 +7,7 @@ import { WebView } from 'react-native-webview';
 import { AppHeader } from '@/components/AppHeader';
 import { EmptyState } from '@/components/EmptyState';
 import { useLocale } from '@/core/i18n/useLocale';
-import { SAFE_WEBVIEW_PROPS } from '@/utils/webViewSafety';
-import { validateUrl } from '@/utils/validators';
+import { allowLegalNavigation, isLegalPage, SAFE_WEBVIEW_PROPS } from '@/utils/webViewSafety';
 import { makeStyles, useTheme } from '@/theme';
 
 const useStyles = makeStyles((theme) => ({
@@ -17,19 +16,19 @@ const useStyles = makeStyles((theme) => ({
   loader: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
 }));
 
-/** In-app browser for terms/privacy pages. The URL param is untrusted: http(s) only. */
+/** In-app browser for terms/privacy pages. The URL param is untrusted: Loktore HTTPS only. */
 export default function WebViewScreen() {
   const theme = useTheme();
   const styles = useStyles();
   const { t } = useLocale();
   const { url, title } = useLocalSearchParams<{ url?: string; title?: string }>();
   const [loading, setLoading] = useState(true);
-  const safeUrl = url && !validateUrl(url) ? url : null;
+  const safeUrl = isLegalPage(url) ? url : null;
 
   return (
     <SafeAreaView style={styles.root}>
       <AppHeader
-        title={title ?? ''}
+        title={typeof title === 'string' ? title : ''}
         onBack={() => router.back()}
         backLabel={t('common.back')}
         menuLabel={t('mobile.openMenu')}
@@ -40,8 +39,10 @@ export default function WebViewScreen() {
           <>
             <WebView
               {...SAFE_WEBVIEW_PROPS}
-              originWhitelist={[...SAFE_WEBVIEW_PROPS.originWhitelist]}
-              onShouldStartLoadWithRequest={(request) => /^(https?:|about:blank)/i.test(request.url)}
+              // react-native-webview hands unmatched schemes to Linking automatically.
+              // Route every scheme through the strict callback so none escape the app.
+              originWhitelist={['*']}
+              onShouldStartLoadWithRequest={allowLegalNavigation}
               source={{ uri: safeUrl }}
               onLoadEnd={() => setLoading(false)}
             />

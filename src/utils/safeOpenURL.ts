@@ -12,7 +12,7 @@ import { getHost, getScheme, isHostInList } from './url';
 // This helper allow-lists schemes, optionally pins hosts, probes first, and
 // shows a toast instead of rejecting.
 
-const ALLOWED_SCHEMES = ['https:', 'http:', 'tel:', 'mailto:', 'sms:'] as const;
+const ALLOWED_SCHEMES = ['https:', 'tel:', 'mailto:', 'sms:'] as const;
 
 export interface SafeOpenOptions {
   /** When set, http(s) URLs must match one of these hosts (or a subdomain). */
@@ -50,7 +50,7 @@ export const safeOpenURL = async (
     return fail(silentOnFailure, 'errors.linkBlockedTitle');
   }
   const scheme = getScheme(url);
-  const isWeb = scheme === 'http:' || scheme === 'https:';
+  const isWeb = scheme === 'https:';
   if (isWeb && allowedHosts?.length && !isHostAllowed(url, allowedHosts)) {
     return fail(silentOnFailure, 'errors.linkBlockedTitle');
   }

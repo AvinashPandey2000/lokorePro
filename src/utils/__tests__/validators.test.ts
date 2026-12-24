@@ -55,10 +55,14 @@ describe('validators', () => {
   it('only allows http(s) URLs', () => {
     expect(validateUrl('https://loktore.com/terms')).toBeNull();
     expect(validateUrl('javascript:alert(1)')).not.toBeNull();
+    expect(validateUrl('http://loktore.com')).not.toBeNull();
     expect(validateUrl('file:///etc/passwd')).not.toBeNull();
   });
 
   it('validates files, lengths, digits and OTP codes', () => {
+    for (const size of [-1, 0, NaN, Infinity, 1.25]) {
+      expect(validateFileSize({ size })).not.toBeNull();
+    }
     expect(validateFileSize({ size: 6 * 1024 * 1024 }, 5)).toEqual({ key: 'validation.fileTooLarge', params: { max: 5 } });
     expect(validateFileSize(null)).toEqual({ key: 'validation.fileRequired' });
     expect(validateFileType({ type: 'image/png' }, ['image/png'])).toBeNull();

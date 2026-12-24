@@ -101,6 +101,7 @@ const config: ExpoConfig = {
       'expo-build-properties',
       {
         android: { usesCleartextTraffic: false },
+        ios: { enableSceneSupport: true },
       },
     ],
     ...sentryPlugin,

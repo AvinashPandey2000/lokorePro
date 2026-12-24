@@ -110,14 +110,14 @@ export const validateGender = (gender: string): ValidationError | null =>
 export const validateUrl = (url: string): ValidationError | null => {
   const match = /^([a-zA-Z][a-zA-Z0-9+.-]*):\/\/[^\s/?#]+/.exec(url.trim());
   const scheme = match?.[1]?.toLowerCase();
-  return scheme === 'http' || scheme === 'https' ? null : invalid('validation.urlInvalid');
+  return scheme === 'https' ? null : invalid('validation.urlInvalid');
 };
 
 export const validateFileSize = (
   file: ValidatableFile | null | undefined,
   maxMb = 5,
 ): ValidationError | null => {
-  if (!file || !file.size) return invalid('validation.fileRequired');
+  if (!file?.size || !Number.isSafeInteger(file.size) || file.size < 0) return invalid('validation.fileRequired');
   if (file.size / (1024 * 1024) > maxMb) return invalid('validation.fileTooLarge', { max: maxMb });
   return null;
 };

@@ -19,6 +19,8 @@
 const SENSITIVE_KEY_PATTERN =
   /(name|email|phone|mobile|dob|birth|address|gender|patient|nationalid|ssn|insurance|policy|diagnos|prescription|medic|allerg|password|passcode|token|otp|authorization|secret|mrn|record|account|latitude|longitude)/i;
 
+export const isSensitiveKey = (key: string): boolean => SENSITIVE_KEY_PATTERN.test(key);
+
 const REDACTED = '[redacted]';
 const MAX_DEPTH = 6;
 
@@ -37,7 +39,7 @@ export const redactString = (input: string): string => {
     return input;
   }
 
-  let out = input;
+  let out = input.replace(/https?:\/\/[^\s"']+/gi, '[url]');
 
   // 0. Bearer tokens FIRST. The key/value pass below stops its value capture
   //    at whitespace, so on `Authorization: Bearer eyJ…` it would redact the
@@ -125,12 +127,9 @@ type ScrubbableEvent = {
 /**
  * Sentry `beforeSend` / `beforeSendTransaction` hook.
  *
- * Returning the event (rather than `null`) keeps crash reporting useful; every
- * field that could carry patient data is emptied on the way through. Never
- * throws — an exception here would suppress the crash report entirely, which is
- * exactly when you most need it.
+ * Discard the entire payload if a field cannot be scrubbed.
  */
-export const scrubSentryEvent = <T extends ScrubbableEvent>(event: T): T => {
+export const scrubSentryEvent = <T extends ScrubbableEvent>(event: T): T | null => {
   try {
     if (event.message) {
       event.message = redactString(event.message);
@@ -144,11 +143,7 @@ export const scrubSentryEvent = <T extends ScrubbableEvent>(event: T): T => {
     // Request bodies and headers are dropped wholesale: an auth header or a
     // patient payload has no diagnostic value worth the exposure.
     if (event.request) {
-      event.request = {
-        url: event.request.url
-          ? redactString(event.request.url)
-          : undefined,
-      };
+      event.request = {};
     }
 
     if (event.extra) {
@@ -182,9 +177,7 @@ export const scrubSentryEvent = <T extends ScrubbableEvent>(event: T): T => {
       }));
     }
   } catch {
-    // A scrubber that throws would drop the crash report. Better to send a
-    // partially-scrubbed event than to lose the crash entirely — every
-    // field above is independently guarded, so failures are localised.
+    return null;
   }
 
   return event;

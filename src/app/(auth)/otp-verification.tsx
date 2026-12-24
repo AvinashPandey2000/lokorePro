@@ -14,14 +14,17 @@ import { useLocale } from '@/core/i18n/useLocale';
 import { useAuthFlow } from '@/features/auth/authFlow';
 import { useVerifyOtp } from '@/features/auth/hooks';
 import { isOtpIntent } from '@/features/auth/model';
+import { formatCountdown, useResendCountdown } from '@/features/auth/useResendCountdown';
 import { validateOtp } from '@/utils/validators';
 import { makeStyles } from '@/theme';
 
 const OTP_LENGTH = 6;
 
 const useStyles = makeStyles((theme) => ({
-  form: { gap: theme.spacing.md },
-  resend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.spacing.xs },
+  // Grows on the full-height phone card so the CTA sits in the thumb zone.
+  form: { flexGrow: 1, gap: theme.spacing.md },
+  resend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, minHeight: theme.control.iconButton },
+  action: { marginTop: 'auto', paddingTop: theme.spacing.md },
 }));
 
 export default function OtpVerificationScreen() {
@@ -34,6 +37,12 @@ export default function OtpVerificationScreen() {
   const verify = useVerifyOtp();
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
+  const countdown = useResendCountdown();
+
+  const resend = () => {
+    countdown.restart();
+    showToast({ tone: 'info', title: t('auth.otpResent') });
+  };
 
   const submit = () => {
     if (verify.isPending) return;
@@ -84,9 +93,20 @@ export default function OtpVerificationScreen() {
         <Banner message={verify.isError ? errorMessage(verify.error, t) : null} />
         <View style={styles.resend}>
           <ThemedText color="textMuted">{t('auth.otpNotReceived')}</ThemedText>
-          <TextLink label={t('auth.otpResend')} onPress={() => showToast({ tone: 'info', title: t('auth.otpResent') })} />
+          {countdown.canResend ? (
+            <TextLink label={t('auth.otpResend')} onPress={resend} />
+          ) : (
+            <ThemedText
+              weight="semibold"
+              accessibilityLabel={t('auth.otpResendIn', { time: formatCountdown(countdown.remaining) })}
+            >
+              {formatCountdown(countdown.remaining)}
+            </ThemedText>
+          )}
         </View>
-        <Button title={t('auth.otpVerifyContinue')} onPress={submit} loading={verify.isPending} />
+        <View style={styles.action}>
+          <Button title={t('auth.otpVerifyContinue')} onPress={submit} loading={verify.isPending} />
+        </View>
       </View>
     </AuthScreen>
   );

@@ -17,7 +17,7 @@ import { iconSize, makeStyles } from '@/theme';
 const LANGUAGE_OPTIONS: readonly SupportedLanguage[] = ['fr', 'en'];
 
 const useStyles = makeStyles((theme) => ({
-  options: { gap: theme.spacing.md, marginVertical: theme.spacing.lg },
+  options: { gap: theme.spacing.md, marginBottom: theme.spacing.xl },
   option: {
     minHeight: theme.control.inputHeight + theme.spacing.sm,
     flexDirection: 'row',
@@ -58,7 +58,7 @@ export default function ChooseLanguageScreen() {
               style={[styles.option, selected && styles.selected]}
             >
               <Flag emoji={meta.flag} size={iconSize.xl} />
-              <ThemedText variant="bodyLg" weight={selected ? 'semibold' : 'medium'} style={styles.optionLabel}>
+              <ThemedText variant="bodyLg" weight="semibold" style={styles.optionLabel}>
                 {meta.nativeName}
               </ThemedText>
               <AnimatedIcon

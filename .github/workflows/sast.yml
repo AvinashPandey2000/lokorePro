@@ -1,0 +1,32 @@
+name: Static analysis
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+permissions:
+  contents: read
+jobs:
+  semgrep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: >-
+          docker run --rm -v "$GITHUB_WORKSPACE:/src:ro" semgrep/semgrep
+          semgrep scan --metrics=off --error --config p/typescript --config p/react
+          --config p/owasp-top-ten src scripts app.config.ts
+  codeql:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+      - uses: github/codeql-action/analyze@v4

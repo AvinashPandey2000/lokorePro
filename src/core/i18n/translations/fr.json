@@ -371,7 +371,7 @@
         "resetReenterPlaceholder": "Saisissez à nouveau votre mot de passe",
         "resetCta": "Réinitialiser le mot de passe",
         "successCongrats": "Félicitations",
-        "successResetBody": "Votre mot de passe a été réinitialisé avec succès ",
+        "successResetBody": "Votre mot de passe a été réinitialisé avec succès. Connectez-vous avec votre nouveau mot de passe.",
         "successSignInNow": "Se connecter ",
         "step1of3": "ÉTAPE 1 SUR 3",
         "step2of3": "ÉTAPE 2 SUR 3",
@@ -414,11 +414,14 @@
         "signupSubtitleProvider": "Créez votre compte professionnel pour gérer votre activité sur Loktoré.",
         "detectNote": "Vous accédez au portail professionnel Loktoré.",
         "detectSpecialty": "Spécialité",
-        "otpResent": "Un nouveau code a été envoyé"
+        "otpResent": "Un nouveau code a été envoyé",
+        "otpResendIn": "Vous pourrez renvoyer le code dans {{time}}",
+        "passwordStrength": "Robustesse du mot de passe"
     },
     "appointments": {
         "count_one": "{{count}} rendez-vous",
         "count_other": "{{count}} rendez-vous",
+        "fieldInsurance": "Assurance",
         "fieldAct": "Acte",
         "fieldPractitioner": "Praticien",
         "fieldPrice": "Tarif",
@@ -477,26 +480,32 @@
         "noVitals": "Aucune donnée clinique enregistrée.",
         "resolved": "Résolu",
         "visitCount_one": "{{count}} visite",
-        "visitCount_other": "{{count}} visites"
+        "visitCount_other": "{{count}} visites",
+        "lastVisit": "Dernière visite"
     },
     "prescriptions": {
         "count_one": "{{count}} ordonnance",
         "count_other": "{{count}} ordonnances"
     },
     "profile": {
+        "complete": "Complet à {{pct}} %",
         "visibilityHint": "Activé, les patients peuvent vous trouver et réserver dans la recherche."
     },
     "provider": {
         "available": "Disponible à la réservation",
         "availableHint": "Visible dans la recherche patient",
-        "unavailable": "Non disponible"
+        "unavailable": "Non disponible",
+        "unavailableHint": "Masqué dans la recherche patient"
     },
     "schedule": {
         "apptCount_one": "{{count}} RDV",
         "apptCount_other": "{{count}} RDV",
         "delegationNote": "Vous êtes propriétaire de cet agenda. Le personnel du centre ne peut le modifier que là où vous avez accordé une délégation.",
         "noSlots": "Aucun créneau",
-        "today": "Aujourd'hui"
+        "today": "Aujourd'hui",
+        "kindAvail": "Disponibilité",
+        "kindBreak": "Pause",
+        "kindBlock": "Blocage"
     },
     "settings": {
         "delegationHint": "Choisissez quels centres peuvent gérer votre agenda et vos rendez-vous. Vous restez propriétaire et pouvez révoquer à tout moment.",

@@ -8,7 +8,7 @@ import { useAvailability } from '../hooks';
 
 const useStyles = makeStyles((theme) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
-  text: { flex: 1, minWidth: 0 },
+  text: { flex: 1, minWidth: 0, gap: 2 },
 }));
 
 /** "Available for booking" switch — the same control in the drawer, More and Profile. */
@@ -21,10 +21,10 @@ export function AvailabilityToggle({ showHint = true }: { showHint?: boolean }) 
   return (
     <View style={styles.row}>
       <View style={styles.text}>
-        <ThemedText variant="label">{label}</ThemedText>
+        <ThemedText weight="semibold">{label}</ThemedText>
         {showHint ? (
           <ThemedText variant="caption" color="textMuted">
-            {t('provider.availableHint')}
+            {available ? t('provider.availableHint') : t('provider.unavailableHint')}
           </ThemedText>
         ) : null}
       </View>

@@ -38,12 +38,13 @@ export const createQueryClient = () =>
         // Navigating back and forth should be free on a metered connection;
         // five minutes is short enough that stale data is not a clinical risk.
         staleTime: 5 * MINUTE,
-        gcTime: 30 * MINUTE,
+        gcTime: process.env.NODE_ENV === 'test' ? Infinity : 30 * MINUTE,
         retry: shouldRetryQuery,
         retryDelay,
         refetchOnReconnect: true,
       },
       mutations: {
+        gcTime: process.env.NODE_ENV === 'test' ? Infinity : 5 * MINUTE,
         // A mutation is a side effect: an automatic retry risks double-booking
         // an appointment. Retries must be an explicit decision at the call site.
         retry: false,
@@ -76,8 +77,12 @@ export const wireQueryLifecycle = (): (() => void) => {
   );
   const subscription = AppState.addEventListener('change', onAppStateChange);
 
+  let disposed = false;
   return () => {
+    if (disposed) return;
+    disposed = true;
     subscription.remove();
+    onlineManager.setEventListener(() => undefined);
     lifecycleWired = false;
   };
 };

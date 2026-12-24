@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 
+import { showToast, subscribeToToasts } from '@/core/feedback/toast';
+import { availabilityChanged } from '@/core/store/availabilitySlice';
 import { notifyUnauthorized } from '@/core/api/session';
 import { getStoredApiToken, resetSecureStorageCache } from '@/core/storage/secureStorage';
 import { createTestContext } from '@/test-utils/providers';
@@ -42,7 +44,14 @@ describe('session service', () => {
     const context = createTestContext();
     await signIn(deps(context), { token: 'tok', userId: 'u1' });
     context.queryClient.setQueryData(['patients', 'list'], [{ id: 'p1' }]);
+    context.store.dispatch(availabilityChanged(false));
+    showToast({ title: 'Saved', tone: 'success' });
+    const listener = jest.fn();
+    const unsubscribe = subscribeToToasts(listener);
     await signOut(deps(context), 'user');
+    unsubscribe();
+    expect(listener).toHaveBeenLastCalledWith([]);
+    expect(context.store.getState().availability.available).toBe(true);
     expect(context.store.getState().session).toMatchObject({ status: 'signedOut', userId: null, lastSignOutReason: 'user' });
     expect(context.queryClient.getQueryData(['patients', 'list'])).toBeUndefined();
     expect(await getStoredApiToken()).toBeNull();

@@ -160,14 +160,14 @@ export default function LoginScreen() {
         <Checkbox checked={remember} onChange={setRemember} label={t('auth.keepSignedIn')} />
         <Button title={t('auth.signIn')} onPress={submit} loading={login.isPending} />
         <View style={styles.secure}>
-          <Icon name="shield" size={16} color="primary" />
+          <Icon name="shield" size={18} color="primary" />
           <ThemedText variant="caption" color="textMuted">
             {t('auth.twoFactorNote')}
           </ThemedText>
         </View>
         <View style={styles.divider}>
           <View style={styles.line} />
-          <ThemedText variant="caption" color="textMuted">
+          <ThemedText variant="label" weight="regular" color="textSubtle">
             {t('auth.or')}
           </ThemedText>
           <View style={styles.line} />

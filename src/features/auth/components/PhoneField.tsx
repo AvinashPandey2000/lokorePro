@@ -34,6 +34,7 @@ export function PhoneField({ dial, onDialChange, value, onChangeText, error, onS
         value={value}
         onChangeText={(next) => onChangeText(formatPhoneInput(next, dial))}
         error={error}
+        leftIcon="phone"
         keyboardType="phone-pad"
         autoComplete="tel"
         textContentType="telephoneNumber"

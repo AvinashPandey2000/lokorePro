@@ -1,10 +1,12 @@
 import { mockRequest } from '@/core/api/mockTransport';
 import { mockBackend } from '@/data/mock/backend';
 
-import type { ScheduleBlock, ScheduleSite } from '../model';
+import type { BlockKind, ScheduleBlock, ScheduleSite } from '../model';
 
 export interface AvailabilityInput {
   siteKey: string;
+  /** Opening hours, a break, or time blocked off. Defaults to availability. */
+  kind?: BlockKind;
   /** Weekly slot on a weekday (0 = Monday) or a one-off calendar date. */
   when: { kind: 'weekly'; day: number } | { kind: 'date'; date: string };
   start: string;

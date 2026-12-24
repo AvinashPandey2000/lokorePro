@@ -4,10 +4,10 @@ import { View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { Badge } from '@/components/Badge';
-import { Banner } from '@/components/Banner';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
+import { Icon } from '@/components/Icon';
 import { withScreenErrorBoundary } from '@/components/ErrorBoundary';
 import { FluidGrid } from '@/components/FluidGrid';
 import { IconTile } from '@/components/IconTile';
@@ -16,8 +16,8 @@ import { MetaText } from '@/components/MetaText';
 import { QueryState } from '@/components/QueryState';
 import { SectionHeader } from '@/components/SectionHeader';
 import { AppShellScreen } from '@/components/shell/AppShellScreen';
-import { SubTabs } from '@/components/SubTabs';
 import { ThemedText } from '@/components/ThemedText';
+import { UnderlineTabs } from '@/components/UnderlineTabs';
 import { showToast } from '@/core/feedback/toast';
 import { useLocale } from '@/core/i18n/useLocale';
 import { useAppointments, useStartConsultation } from '@/features/appointments/hooks';
@@ -36,7 +36,19 @@ const useStyles = makeStyles((theme) => ({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
   grow: { flexGrow: 1, flexBasis: '46%', minWidth: 0 },
-  chrome: { paddingHorizontal: theme.spacing.lg },
+  chrome: { paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.md },
+  allergy: {
+    flexDirection: 'row',
+    gap: 10,
+    paddingVertical: theme.spacing.md,
+    paddingHorizontal: 14,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.dangerBorder,
+    backgroundColor: theme.colors.dangerSurface,
+  },
+  allergyText: { flex: 1, gap: 2 },
+  listCard: { paddingVertical: 0 },
   vital: { padding: theme.spacing.md, borderRadius: theme.radius.md, backgroundColor: theme.colors.surfaceMuted, gap: 2 },
 }));
 
@@ -80,7 +92,7 @@ function PatientDetailScreen() {
       onBack={() => router.back()}
       chrome={
         <View style={styles.chrome}>
-          <SubTabs
+          <UnderlineTabs
             tabs={[
               { key: 'summary', label: t('mobile.pdSynth') },
               { key: 'visits', label: t('mobile.pdCons'), count: visits.length },
@@ -101,8 +113,12 @@ function PatientDetailScreen() {
                 <Avatar name={data.name} initials={data.ini} size={avatarSize.lg} />
                 <View style={styles.headText}>
                   <ThemedText variant="title">{data.name}</ThemedText>
-                  <MetaText icon="phone">{data.phone}</MetaText>
-                  <MetaText icon="idCard">{t('patients.fileRef', { ref: data.id.toUpperCase() })}</MetaText>
+                  <MetaText icon="phone" variant="label" color="textBody" iconColor="textSubtle">
+                    {data.phone}
+                  </MetaText>
+                  <MetaText icon="idCard" variant="label" color="textBody" iconColor="textSubtle">
+                    {t('patients.fileRef', { ref: data.id.toUpperCase() })}
+                  </MetaText>
                 </View>
               </View>
               <View style={styles.chips}>
@@ -110,7 +126,19 @@ function PatientDetailScreen() {
                 <Badge label={t('patients.visitCount', { count: Number(data.visits) })} tone="neutral" />
               </View>
             </Card>
-            <Banner tone="danger" title={t('mobile.pdAllergy')} message={data.allergy ? pick(data.allergy) : null} />
+            {data.allergy ? (
+              <View accessibilityRole="alert" style={styles.allergy}>
+                <Icon name="alertCircle" size={20} color="danger" />
+                <View style={styles.allergyText}>
+                  <ThemedText weight="semibold" color="danger">
+                    {t('mobile.pdAllergy')}
+                  </ThemedText>
+                  <ThemedText variant="label" weight="regular" color="danger">
+                    {pick(data.allergy)}
+                  </ThemedText>
+                </View>
+              </View>
+            ) : null}
             <View style={styles.actions}>
               <View style={styles.grow}>
                 <Button
@@ -131,7 +159,7 @@ function PatientDetailScreen() {
             <Button title={t('mobile.planAppt')} variant="secondary" onPress={() => showToast({ tone: 'info', title: t('mobile.planApptToast') })} />
             {tab === 'summary' ? (
               <>
-                <Card elevated reveal={1}>
+                <Card reveal={1}>
                   <SectionHeader title={t('mobile.pdVitals')} />
                   {clinical.data && clinical.data.vitals.length > 0 ? (
                     <FluidGrid>
@@ -148,7 +176,7 @@ function PatientDetailScreen() {
                     <ThemedText color="textMuted">{t('patients.noVitals')}</ThemedText>
                   )}
                 </Card>
-                <Card elevated reveal={2}>
+                <Card reveal={2}>
                   <SectionHeader title={t('mobile.pdProblems')} />
                   {clinical.data && clinical.data.problems.length > 0 ? (
                     clinical.data.problems.map((problem, index, list) => (
@@ -168,10 +196,10 @@ function PatientDetailScreen() {
                 <MetaText icon="info">{t('mobile.pdDiagNotice')}</MetaText>
               </>
             ) : null}
-            {tab === 'visits' ? <Card elevated>{visitRows(openAppointment, false)}</Card> : null}
-            {tab === 'appointments' ? <Card elevated>{visitRows(openAppointment, true)}</Card> : null}
+            {tab === 'visits' ? <Card style={styles.listCard}>{visitRows(openAppointment, false)}</Card> : null}
+            {tab === 'appointments' ? <Card style={styles.listCard}>{visitRows(openAppointment, true)}</Card> : null}
             {tab === 'rx' ? (
-              <Card elevated>
+              <Card style={styles.listCard}>
                 {rxs.length === 0 ? (
                   <EmptyState icon="clipboard" title={t('mobile.emptyRx')} />
                 ) : (
@@ -181,8 +209,7 @@ function PatientDetailScreen() {
                       title={pick(rx.summary)}
                       subtitle={`${rx.date} · ${rx.site}`}
                       last={index === rxs.length - 1}
-                      leading={<IconTile icon="clipboard" />}
-                      trailing={<Badge label={pick(PRESCRIPTION_STATUS[rx.status].label)} tone={PRESCRIPTION_STATUS[rx.status].tone} />}
+                      trailing={<Badge label={pick(PRESCRIPTION_STATUS[rx.status].label)} tone={PRESCRIPTION_STATUS[rx.status].tone} icon="fileText" />}
                       showChevron
                       onPress={() => router.push({ pathname: '/prescriptions', params: { patientId: data.id } })}
                     />

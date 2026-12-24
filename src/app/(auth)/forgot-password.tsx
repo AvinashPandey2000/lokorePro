@@ -19,7 +19,14 @@ type Channel = 'email' | 'mobile';
 
 const useStyles = makeStyles((theme) => ({
   form: { gap: theme.spacing.lg },
-  hint: { padding: theme.spacing.md, borderRadius: theme.radius.md, backgroundColor: theme.colors.infoSurface },
+  hint: {
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.md,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.infoBorder,
+    backgroundColor: theme.colors.infoSurface,
+  },
 }));
 
 export default function ForgotPasswordScreen() {

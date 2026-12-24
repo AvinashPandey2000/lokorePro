@@ -10,7 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
-import { IconButton } from '@/components/IconButton';
+import { PressableScale } from '@/components/PressableScale';
 import { ThemedText } from '@/components/ThemedText';
 import { TABLET_CONTENT_MAX } from '@/constants/layout';
 import { useLocale } from '@/core/i18n/useLocale';
@@ -31,7 +31,8 @@ const SLIDES: { id: SlideId; image: number }[] = [
 ];
 const BULLETS = ['b1', 'b2', 'b3'] as const;
 const LOGO = require('@assets/images/loctoreLogo2.png');
-const GRADIENT_LOCATIONS = [0, 0.58, 1] as const;
+// Vertical navy → bright blue panel, as in the design (stops at 0 / 38 / 72 / 100%).
+const GRADIENT_LOCATIONS = [0, 0.38, 0.72, 1] as const;
 
 const useStyles = makeStyles((theme) => ({
   fill: { flex: 1 },
@@ -40,21 +41,22 @@ const useStyles = makeStyles((theme) => ({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: theme.spacing.xl,
-    paddingTop: theme.spacing.sm,
+    paddingTop: theme.spacing.lg,
   },
-  logo: { width: 96, height: 28 },
+  logo: { width: 95, height: 30 },
   skip: { minHeight: theme.control.iconButton, justifyContent: 'center', paddingHorizontal: theme.spacing.sm },
-  slide: { padding: theme.spacing.xl, gap: theme.spacing.md, flexGrow: 1, justifyContent: 'center' },
+  slide: { paddingHorizontal: theme.spacing.xl, paddingBottom: theme.spacing.lg, gap: theme.spacing.md, flexGrow: 1 },
   badge: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.spacing.xs,
+    gap: 6,
     paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.xs,
+    paddingVertical: 6,
     borderRadius: theme.radius.pill,
     backgroundColor: theme.colors.onBrandSurface,
   },
+  title: { marginTop: theme.spacing.xs },
   bullets: { gap: theme.spacing.md, marginTop: theme.spacing.sm },
   bullet: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
   bulletTile: {
@@ -66,16 +68,27 @@ const useStyles = makeStyles((theme) => ({
     backgroundColor: theme.colors.onBrandSurface,
   },
   bulletText: { flex: 1 },
-  footer: { paddingHorizontal: theme.spacing.xl, paddingBottom: theme.spacing.md, gap: theme.spacing.md },
+  footer: { paddingHorizontal: theme.spacing.xl, paddingTop: theme.spacing.lg, paddingBottom: theme.spacing.lg, gap: theme.spacing.lg },
   progress: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   dots: { flexDirection: 'row', alignItems: 'center' },
-  dotTarget: { width: theme.control.iconButton, height: theme.control.iconButton, alignItems: 'center', justifyContent: 'center' },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.onBrandSurfaceSelected },
-  dotActive: { width: 22, backgroundColor: theme.colors.onBrand },
+  // 12pt visual gap between dots (design); hitSlop lifts each target to 44 wide.
+  dotTarget: { height: theme.control.iconButton, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.onBrand, opacity: 0.4 },
+  dotActive: { width: 24, opacity: 1 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
   next: { flex: 1 },
-  backButton: { backgroundColor: theme.colors.onBrandSurface, borderColor: theme.colors.onBrandSurfaceSelected },
-  note: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: theme.spacing.xs },
+  backButton: {
+    width: theme.control.buttonHeight,
+    height: theme.control.buttonHeight,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.colors.onBrandSurface,
+    borderColor: theme.colors.onBrandSurfaceSelected,
+  },
+  pressed: { opacity: theme.opacity.pressed },
+  note: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
 }));
 
 export default function OnboardingScreen() {
@@ -120,10 +133,10 @@ export default function OnboardingScreen() {
 
   return (
     <LinearGradient
-      colors={[theme.colors.brandDeep, theme.colors.primary, theme.colors.brandBright]}
+      colors={theme.colors.brandGradient}
       locations={GRADIENT_LOCATIONS}
-      start={{ x: 0.15, y: 0 }}
-      end={{ x: 0.85, y: 1 }}
+      start={{ x: 0.5, y: 0 }}
+      end={{ x: 0.5, y: 1 }}
       style={styles.fill}
     >
       <StatusBar style="light" />
@@ -160,12 +173,12 @@ export default function OnboardingScreen() {
               <ScrollView style={{ width: pageWidth }} contentContainerStyle={styles.slide}>
                 <SlideIllustration source={item.image} page={slideIndex} progress={progress} height={illustrationHeight} reducedMotion={reducedMotion} />
                 <View style={styles.badge}>
-                  <Icon name="shield" size={14} color="onBrand" />
-                  <ThemedText variant="caption" weight="semibold" color="onBrand">
+                  <Icon name="shield" size={theme.iconSize.sm} color="onBrand" />
+                  <ThemedText variant="label" weight="semibold" color="onBrand">
                     {t(`${base}.badge`)}
                   </ThemedText>
                 </View>
-                <ThemedText variant="h1" color="onBrand">
+                <ThemedText variant="h1" color="onBrand" style={styles.title}>
                   {t(`${base}.title`)}
                 </ThemedText>
                 <ThemedText variant="bodyLg" color="onBrandMuted">
@@ -200,6 +213,7 @@ export default function OnboardingScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`${t('intro.goToScreen')} ${i + 1}`}
                   accessibilityState={{ selected: i === index }}
+                  hitSlop={{ left: 12, right: 12 }}
                   style={styles.dotTarget}
                 >
                   <View style={[styles.dot, i === index && styles.dotActive]} />
@@ -209,13 +223,14 @@ export default function OnboardingScreen() {
           </View>
           <View style={styles.actions}>
             {index > 0 ? (
-              <IconButton
-                icon="chevronLeft"
-                color="onBrand"
+              <PressableScale
+                accessibilityRole="button"
                 accessibilityLabel={t('intro.previousScreen')}
                 onPress={() => goTo(index - 1)}
-                style={styles.backButton}
-              />
+                style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+              >
+                <Icon name="chevronLeft" size={theme.iconSize.lg} color="onBrand" />
+              </PressableScale>
             ) : null}
             <View style={styles.next}>
               <Button

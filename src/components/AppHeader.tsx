@@ -26,12 +26,15 @@ const useStyles = makeStyles((theme) => ({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.spacing.md,
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.sm,
-    paddingBottom: theme.spacing.md,
+    gap: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.sm,
+    paddingTop: theme.spacing.xs,
+    paddingBottom: theme.spacing.sm,
   },
-  titleWrap: { flex: 1, minWidth: 0, gap: 2 },
+  titleWrap: { flex: 1, minWidth: 0, gap: 1 },
+  // Single-title screens (no slot on the left) keep the content inset.
+  titleInset: { paddingLeft: theme.spacing.sm },
+  iconButton: { borderRadius: theme.radius.pill },
 }));
 
 /** The app shell's top bar. */
@@ -52,11 +55,27 @@ export function AppHeader({
   return (
     <View style={[styles.bar, style]}>
       {onBack ? (
-        <IconButton icon="chevronLeft" accessibilityLabel={backLabel} onPress={onBack} />
+        <IconButton
+          icon="chevronLeft"
+          variant="plain"
+          color="text"
+          glyphSize={28}
+          style={styles.iconButton}
+          accessibilityLabel={backLabel}
+          onPress={onBack}
+        />
       ) : onMenu ? (
-        <IconButton icon="menu" accessibilityLabel={menuLabel} onPress={onMenu} />
+        <IconButton
+          icon="menu"
+          variant="plain"
+          color="text"
+          glyphSize={26}
+          style={styles.iconButton}
+          accessibilityLabel={menuLabel}
+          onPress={onMenu}
+        />
       ) : null}
-      <View style={styles.titleWrap}>
+      <View style={[styles.titleWrap, !onBack && !onMenu && styles.titleInset]}>
         <ThemedText variant="h2" accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.4}>
           {title}
         </ThemedText>
@@ -69,9 +88,13 @@ export function AppHeader({
       {onBell ? (
         <IconButton
           icon="bell"
+          variant="plain"
+          color="text"
+          glyphSize={24}
+          style={styles.iconButton}
           accessibilityLabel={unread > 0 ? `${bellLabel} (${unread})` : bellLabel}
           onPress={onBell}
-          dot={unread > 0}
+          badge={unread}
           animation="ring"
           animationTrigger={newNotifications}
         />

@@ -35,15 +35,14 @@ const useStyles = makeStyles((theme) => ({
   },
   trackSm: {
     flexDirection: 'row',
-    backgroundColor: theme.colors.background,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surfaceMuted,
     borderRadius: theme.radius.md,
     padding: theme.spacing.xs,
   },
   item: {
     flex: 1,
-    minHeight: theme.control.iconButton,
+    // 40 + the track's 4pt padding; hitSlop brings the touch target to 44.
+    minHeight: 40,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -100,13 +99,14 @@ export function Segmented<K extends string>({
       {measured ? <Animated.View pointerEvents="none" style={[styles.thumb, thumbStyle]} /> : null}
       {options.map((option) => {
         const active = option.key === value;
-        const color = active ? 'primary' : 'textMuted';
+        const color = active ? 'primary' : 'textBody';
         return (
           <Pressable
             key={option.key}
             onPress={() => onChange(option.key)}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
+            hitSlop={2}
             style={[styles.item, active && !measured && styles.active]}
           >
             {lg && option.icon ? <Icon name={option.icon} size={18} color={color} /> : null}

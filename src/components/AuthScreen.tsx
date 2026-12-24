@@ -28,7 +28,8 @@ const useStyles = makeStyles((theme) => ({
     width: '100%',
     backgroundColor: theme.colors.card,
     paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.xl,
+    paddingTop: 20,
+    paddingBottom: theme.spacing.xxl,
   },
   cardTablet: {
     flexGrow: 0,
@@ -49,23 +50,26 @@ const useStyles = makeStyles((theme) => ({
     gap: theme.spacing.sm,
     marginBottom: theme.spacing.xl,
   },
-  logo: { width: 82, height: 24 },
+  brandRowWithNav: { marginBottom: theme.spacing.lg },
+  logo: { width: 95, height: 30 },
   securePill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.spacing.xs,
-    backgroundColor: theme.colors.successSurface,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.xs,
+    gap: 6,
+    backgroundColor: theme.colors.primarySoft,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: 7,
     borderRadius: theme.radius.pill,
     flexShrink: 1,
   },
+  securePillText: { letterSpacing: 0.48 },
+  stepText: { letterSpacing: 0.52 },
   navRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: theme.spacing.sm,
-    marginBottom: theme.spacing.sm,
+    marginBottom: theme.spacing.xl,
   },
   back: {
     flexDirection: 'row',
@@ -91,11 +95,11 @@ export function AuthScreen({ children, title, subtitle, headingFooter, onBack, s
       contentContainerStyle={isTablet ? styles.tabletCenter : undefined}
     >
       <View style={[styles.card, isTablet && styles.cardTablet]}>
-        <View style={styles.brandRow}>
+        <View style={[styles.brandRow, (onBack || step) && styles.brandRowWithNav]}>
           <Image source={LOGO} style={styles.logo} contentFit="contain" tintColor={theme.colors.primary} accessibilityLabel="Loktoré" />
           <View style={styles.securePill}>
-            <Icon name="lock" size={12} color="primary" />
-            <ThemedText variant="caption" color="primaryStrong" numberOfLines={1}>
+            <Icon name="lock" size={15} color="primaryStrong" />
+            <ThemedText variant="caption" weight="medium" color="primaryStrong" numberOfLines={1} style={styles.securePillText}>
               {t('auth.secureAccess')}
             </ThemedText>
           </View>
@@ -104,8 +108,8 @@ export function AuthScreen({ children, title, subtitle, headingFooter, onBack, s
           <View style={styles.navRow}>
             {onBack ? (
               <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={t('common.back')} style={styles.back}>
-                <Icon name="chevronLeft" size={18} color="primary" />
-                <ThemedText variant="label" color="primary">
+                <Icon name="chevronLeft" size={theme.iconSize.lg} color="primary" />
+                <ThemedText variant="bodyLg" color="primary">
                   {t('auth.back')}
                 </ThemedText>
               </Pressable>
@@ -113,7 +117,7 @@ export function AuthScreen({ children, title, subtitle, headingFooter, onBack, s
               <View />
             )}
             {step ? (
-              <ThemedText variant="caption" color="textMuted">
+              <ThemedText variant="label" color="textMuted" style={styles.stepText}>
                 {step}
               </ThemedText>
             ) : null}

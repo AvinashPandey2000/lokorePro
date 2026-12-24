@@ -3,15 +3,14 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
-import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
 import { MetaText } from '@/components/MetaText';
 import { QueryState } from '@/components/QueryState';
 import { AppShellScreen } from '@/components/shell/AppShellScreen';
-import { SubTabs } from '@/components/SubTabs';
 import { ThemedText } from '@/components/ThemedText';
+import { UnderlineTabs } from '@/components/UnderlineTabs';
 import { showToast } from '@/core/feedback/toast';
 import { useLocale } from '@/core/i18n/useLocale';
 import { useInvitations, useRespondToInvitation } from '@/features/invitations/hooks';
@@ -19,7 +18,7 @@ import type { InvitationResponse, InvitationState } from '@/features/invitations
 import { avatarSize, makeStyles } from '@/theme';
 
 const useStyles = makeStyles((theme) => ({
-  chrome: { paddingHorizontal: theme.spacing.lg },
+  chrome: { paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.md },
   card: { gap: theme.spacing.md },
   head: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
   headText: { flex: 1, minWidth: 0, gap: 2 },
@@ -51,7 +50,7 @@ export default function InvitationsScreen() {
       onBack={() => router.back()}
       chrome={
         <View style={styles.chrome}>
-          <SubTabs
+          <UnderlineTabs
             tabs={[
               { key: 'incoming', label: t('mobile.inviteIncoming'), count: buckets?.incoming.length },
               { key: 'accepted', label: t('mobile.inviteAccepted'), count: buckets?.accepted.length },
@@ -66,42 +65,34 @@ export default function InvitationsScreen() {
       <QueryState query={invitations}>
         {(data) =>
           data[tab].length === 0 ? (
-            <Card elevated>
-              <EmptyState icon="mail" title={t('mobile.emptyInvites')} />
-            </Card>
+            <EmptyState icon="mail" title={t('mobile.emptyInvites')} />
           ) : (
             data[tab].map((invite, index) => {
               const pending = respond.isPending && respond.variables?.id === invite.id;
               return (
                 <Card key={invite.id} elevated reveal={index} style={styles.card}>
                   <View style={styles.head}>
-                    <Avatar initials={invite.ini} size={avatarSize.lg} />
+                    <Avatar initials={invite.ini} size={avatarSize.md} tone="muted" />
                     <View style={styles.headText}>
-                      <ThemedText variant="title">{invite.center}</ThemedText>
-                      <ThemedText variant="caption" color="textMuted">
+                      <ThemedText weight="semibold">{invite.center}</ThemedText>
+                      <ThemedText variant="label" weight="regular" color="textBody">
                         {t('invitations.invitesYouAs', { role: pick(invite.role), site: pick(invite.site) })}
                       </ThemedText>
                     </View>
                   </View>
-                  <MetaText icon="clock" color="textBody">
+                  <MetaText icon="clock">
                     {pick(invite.meta)}
                   </MetaText>
                   {invite.state === 'incoming' ? (
                     <View style={styles.actions}>
                       <View style={styles.grow}>
-                        <Button title={t('mobile.accept')} disabled={pending} onPress={() => answer(invite.id, 'accepted')} />
+                        <Button title={t('mobile.accept')} size="compact" disabled={pending} onPress={() => answer(invite.id, 'accepted')} />
                       </View>
                       <View style={styles.grow}>
-                        <Button title={t('mobile.decline')} variant="secondary" disabled={pending} onPress={() => answer(invite.id, 'declined')} />
+                        <Button title={t('mobile.decline')} variant="secondary" size="compact" disabled={pending} onPress={() => answer(invite.id, 'declined')} />
                       </View>
                     </View>
-                  ) : (
-                    <Badge
-                      label={invite.state === 'accepted' ? t('invitations.accepted') : t('invitations.declined')}
-                      tone={invite.state === 'accepted' ? 'success' : 'danger'}
-                      icon={invite.state === 'accepted' ? 'checkCircle' : 'close'}
-                    />
-                  )}
+                  ) : null}
                 </Card>
               );
             })

@@ -1,10 +1,10 @@
-import { redact } from '../logger';
+import { logger, redact } from '../logger';
 import { redactDeep, redactString, scrubSentryEvent } from '../sentryScrub';
 
 describe('logger.redact', () => {
   it('masks credentials at any depth without dropping siblings', () => {
     expect(redact({ email: 'a@b.c', password: 'x', nested: { otp: '123456', ok: 1 } })).toEqual({
-      email: 'a@b.c',
+      email: '***',
       password: '***',
       nested: { otp: '***', ok: 1 },
     });
@@ -12,6 +12,22 @@ describe('logger.redact', () => {
 
   it('normalises key spelling (access_token, Api-Token)', () => {
     expect(redact({ access_token: 'x', 'Api-Token': 'y' })).toEqual({ access_token: '***', 'Api-Token': '***' });
+  });
+
+  it('drops clinical fields, request URLs and native error payloads', () => {
+    const error = Object.assign(new Error('https://api.example.org/records/abc'), {
+      response: { data: 'private' }, config: { headers: { Authorization: 'secret' } },
+    });
+    expect(redact(error)).toEqual({ name: 'Error', message: '[url]' });
+    expect(redact({ patientId: 'abc', diagnosis: 'private' })).toEqual({ patientId: '***', diagnosis: '***' });
+  });
+
+  it('redacts contact details inside arrays and accepts empty values', () => {
+    expect(redact([null, undefined, 'person@example.org'])).toEqual([null, undefined, '[redacted]']);
+    const spy = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    logger.warn('test warning');
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
   });
 
   it('survives cycles, dates and errors', () => {
@@ -46,10 +62,10 @@ describe('sentry scrubbing', () => {
       user: { id: 'u-1' },
       request: { url: 'https://api.loktore.com/patients/12345', data: { diagnosis: 'x' }, headers: { Authorization: 'Bearer abc' } },
     });
-    expect(event.user).toEqual({ id: 'u-1' });
-    expect(event.request?.data).toBeUndefined();
-    expect(event.request?.headers).toBeUndefined();
-    expect(event.request?.url).not.toContain('12345');
+    expect(event?.user).toEqual({ id: 'u-1' });
+    expect(event?.request?.data).toBeUndefined();
+    expect(event?.request?.headers).toBeUndefined();
+    expect(event?.request).toEqual({});
   });
 
   it('scrubs breadcrumbs and exception values, and never throws', () => {
@@ -57,14 +73,14 @@ describe('sentry scrubbing', () => {
       breadcrumbs: [{ message: 'sent to amina@example.com', data: { patientId: 'p-1', screen: 'Home' } }],
       exception: { values: [{ value: 'Invalid dob for amina@x.com' }] },
     });
-    expect(event.breadcrumbs?.[0]?.message).not.toContain('amina@example.com');
-    expect(event.breadcrumbs?.[0]?.data).toEqual({ patientId: '[redacted]', screen: 'Home' });
-    expect(event.exception?.values?.[0]?.value).not.toContain('amina@x.com');
+    expect(event?.breadcrumbs?.[0]?.message).not.toContain('amina@example.com');
+    expect(event?.breadcrumbs?.[0]?.data).toEqual({ patientId: '[redacted]', screen: 'Home' });
+    expect(event?.exception?.values?.[0]?.value).not.toContain('amina@x.com');
     const hostile = {
       get message(): string {
         throw new Error('boom');
       },
     };
-    expect(() => scrubSentryEvent(hostile)).not.toThrow();
+    expect(scrubSentryEvent(hostile)).toBeNull();
   });
 });

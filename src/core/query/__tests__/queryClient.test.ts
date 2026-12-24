@@ -1,5 +1,6 @@
+import NetInfo from '@react-native-community/netinfo';
 import { AppError } from '../../api/appError';
-import { retryDelay, shouldRetryQuery } from '../queryClient';
+import { wireQueryLifecycle, retryDelay, shouldRetryQuery } from '../queryClient';
 
 const error = (kind: AppError['kind'], retryAfterMs?: number) => new AppError({ kind, message: '', retryAfterMs });
 
@@ -23,4 +24,19 @@ describe('query retry policy', () => {
     expect(retryDelay(10, error('server'))).toBe(10_000);
     expect(retryDelay(0, error('rateLimited', 3000))).toBe(3000);
   });
+});
+
+it('releases the network listener and supports remounting', () => {
+  const unsubscribe = jest.fn();
+  jest.mocked(NetInfo.addEventListener).mockReturnValueOnce(unsubscribe);
+  const cleanup = wireQueryLifecycle();
+  wireQueryLifecycle()();
+  expect(unsubscribe).not.toHaveBeenCalled();
+  cleanup();
+  jest.mocked(NetInfo.addEventListener).mockReturnValueOnce(unsubscribe);
+  const disposeNext = wireQueryLifecycle();
+  cleanup();
+  expect(unsubscribe).toHaveBeenCalledTimes(1);
+  disposeNext();
+  expect(unsubscribe).toHaveBeenCalledTimes(2);
 });
