@@ -1,6 +1,8 @@
 import { View } from 'react-native';
 import Animated, { ReduceMotion, ZoomIn } from 'react-native-reanimated';
 
+import { useAuthStyles } from '../useAuthStyles';
+
 import { Button } from '@/components/Button';
 import { IconTile } from '@/components/IconTile';
 import { ThemedText } from '@/components/ThemedText';
@@ -23,11 +25,13 @@ export interface SuccessPanelProps {
   action: string;
   onAction: () => void;
   loading?: boolean;
+  registration?: boolean;
 }
 
 /** Centred success confirmation with one action. */
-export function SuccessPanel({ title, body, action, onAction, loading = false }: SuccessPanelProps) {
+export function SuccessPanel({ title, body, action, onAction, registration = false, loading = false }: SuccessPanelProps) {
   const styles = useStyles();
+  const auth = useAuthStyles();
   return (
     <View style={styles.root}>
       <View style={styles.content}>
@@ -42,7 +46,7 @@ export function SuccessPanel({ title, body, action, onAction, loading = false }:
           {body}
         </ThemedText>
       </View>
-      <Button title={action} onPress={onAction} loading={loading} />
+      <Button style={registration ? auth.submit : undefined} iconRight={registration ? 'arrowRight' : undefined} title={action} onPress={onAction} loading={loading} />
     </View>
   );
 }

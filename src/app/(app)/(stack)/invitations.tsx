@@ -11,6 +11,8 @@ import { QueryState } from '@/components/QueryState';
 import { AppShellScreen } from '@/components/shell/AppShellScreen';
 import { ThemedText } from '@/components/ThemedText';
 import { UnderlineTabs } from '@/components/UnderlineTabs';
+import { env } from '@/core/config/env';
+import { Management } from '@/features/invitations/components/Management';
 import { showToast } from '@/core/feedback/toast';
 import { useLocale } from '@/core/i18n/useLocale';
 import { useInvitations, useRespondToInvitation } from '@/features/invitations/hooks';
@@ -21,12 +23,16 @@ const useStyles = makeStyles((theme) => ({
   chrome: { paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.md },
   card: { gap: theme.spacing.md },
   head: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
-  headText: { flex: 1, minWidth: 0, gap: 2 },
+  headText: { flex: 1, minWidth: 0, gap: theme.spacing.xs },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
   grow: { flexGrow: 1, flexBasis: '46%', minWidth: 0 },
 }));
 
 export default function InvitationsScreen() {
+  return env.authMode === 'live' ? <Management /> : <MockInvitationsScreen />;
+}
+
+function MockInvitationsScreen() {
   const styles = useStyles();
   const { t, pick } = useLocale();
   const invitations = useInvitations();

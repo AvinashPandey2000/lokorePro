@@ -27,7 +27,7 @@ const useStyles = makeStyles((theme) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.md,
-    paddingVertical: 10,
+    paddingVertical: theme.spacing.md,
     minHeight: theme.control.iconButton,
     borderTopWidth: 1,
     borderTopColor: theme.colors.borderSubtle,

@@ -63,27 +63,6 @@ export interface MockAppt {
   price: string;
 }
 
-/** status → label pair + green-system badge tone. */
-export const APPT_STATUS: Record<
-  ApptStatus,
-  { label: LocalePair; tone: 'warning' | 'success' | 'info' | 'error' }
-> = {
-  pending: { label: ['À confirmer', 'Pending'], tone: 'warning' },
-  confirmed: { label: ['Confirmé', 'Confirmed'], tone: 'success' },
-  done: { label: ['Réalisé', 'Completed'], tone: 'info' },
-  cancelled: { label: ['Annulé', 'Cancelled'], tone: 'error' },
-};
-
-/** appointment type → label pair + badge tone. */
-export const APPT_TYPE: Record<
-  ApptType,
-  { label: LocalePair; tone: 'info' | 'brand' | 'warning' }
-> = {
-  inperson: { label: ['En présentiel', 'In-person'], tone: 'info' },
-  tele: { label: ['Vidéo', 'Video'], tone: 'brand' },
-  home: { label: ['À domicile', 'Home'], tone: 'warning' },
-};
-
 export const APPTS: readonly [MockAppt, ...MockAppt[]] = [
   { id: 'a1', day: 0, time: '08:30', dur: '30 min', name: 'Yasmine Alami', ini: 'YA', act: ['Suivi hypertension', 'Hypertension follow-up'], pro: 'Dr. Khalil', site: 'Cocody', type: 'inperson', st: 'confirmed', ins: ['CNAM · tiers payant', 'CNAM · direct billing'], price: '25 000 F' },
   { id: 'a2', day: 0, time: '09:15', dur: '30 min', name: 'Marc Dubois', ini: 'MD', act: ['Lecture ECG', 'ECG review'], pro: 'Dr. Khalil', site: 'Cocody', type: 'tele', st: 'confirmed', ins: ['Sans assurance', 'No insurance'], price: '40 000 F' },
@@ -164,12 +143,6 @@ export const PATIENTS: MockPatient[] = [
   { id: 'p6', ini: 'HM', name: 'Hugo Martin', meta: 'M · 44', lastVisit: ['Il y a 2 semaines', '2 weeks ago'], reason: ['Téléconsultation', 'Teleconsult'], visits: '2', phone: '+225 07 12 34 06', site: 'Cocody', ins: ['Sans assurance', 'No insurance'] },
 ];
 
-export const patientByName = (name: string): MockPatient | undefined =>
-  PATIENTS.find(p => p.name === name);
-
-export const patientById = (id: string): MockPatient | undefined =>
-  PATIENTS.find(p => p.id === id);
-
 export interface MockPatientProblem {
   label: LocalePair;
   since: LocalePair;
@@ -249,15 +222,6 @@ export interface MockPrescription {
   status: RxStatus;
 }
 
-export const RX_STATUS: Record<
-  RxStatus,
-  { label: LocalePair; tone: 'success' | 'warning' | 'neutral' }
-> = {
-  published: { label: ['Publiée au patient', 'Published to patient'], tone: 'success' },
-  signed: { label: ['Signée', 'Signed'], tone: 'warning' },
-  draft: { label: ['Brouillon', 'Draft'], tone: 'neutral' },
-};
-
 export const PRESCRIPTIONS: MockPrescription[] = [
   { id: 'rx1', patientId: 'p1', patient: 'Yasmine Alami', ini: 'YA', date: '03/08/2026', summary: ['3 médicaments · 1 biologie', '3 medicines · 1 lab'], site: 'Cocody', status: 'published' },
   { id: 'rx2', patientId: 'p5', patient: 'Nadia Cherif', ini: 'NC', date: '03/08/2026', summary: ['2 médicaments', '2 medicines'], site: 'Cocody', status: 'published' },
@@ -283,9 +247,6 @@ export const SCHED_SITES: SchedSite[] = [
   { key: 'cocody', label: 'Atlas — Cocody' },
   { key: 'marcory', label: 'Atlas — Marcory' },
 ];
-
-/** provider site names used by the appointment views. */
-export const SITES: string[] = ['Cocody', 'Marcory'];
 
 export type BlockKind = 'avail' | 'break' | 'blocked';
 
@@ -315,17 +276,6 @@ export const SCHEDULE_BLOCKS: Record<string, SchedBlock[][]> = {
     [],
   ],
 };
-
-/** Quick-action rows on the Schedule screen. */
-export const SCHED_QUICK_ACTIONS: {
-  key: 'avail' | 'break' | 'block';
-  label: LocalePair;
-  icon: 'plus' | 'clock' | 'shield';
-}[] = [
-  { key: 'avail', label: ['Ajouter une disponibilité', 'Add availability'], icon: 'plus' },
-  { key: 'break', label: ['Planifier une pause', 'Schedule a break'], icon: 'clock' },
-  { key: 'block', label: ['Bloquer du temps', 'Block time off'], icon: 'shield' },
-];
 
 // CENTERS
 
@@ -459,98 +409,19 @@ export const DELEGATION_ROWS: {
 
 export interface MockNotif {
   id: string;
-  icon: 'calendar' | 'shield' | 'wallet' | 'activity' | 'check';
+  icon: 'calendar' | 'shield' | 'wallet' | 'activity' | 'check' | 'bell';
   title: LocalePair;
   desc: LocalePair;
-  at: string;
+  at: number;
   target: string;
 }
 
 export const NOTIFS: MockNotif[] = [
-  { id: 'n1', icon: 'calendar', title: ['Nouveau rendez-vous en ligne', 'New online appointment'], desc: ['Fatou Diallo · 10:30 · Cocody', 'Fatou Diallo · 10:30 · Cocody'], at: 'il y a 4 min', target: 'AppointmentDetail:a3' },
-  { id: 'n2', icon: 'activity', title: ['Invitation — Polyclinique du Parc', 'Invitation — Polyclinique du Parc'], desc: ['Vous êtes invité comme cardiologue', 'You are invited as a cardiologist'], at: 'il y a 22 min', target: 'Invitations' },
-  { id: 'n3', icon: 'wallet', title: ['Relevé de juin disponible', 'June statement available'], desc: ['Revenus 1 240 000 F', 'Income 1,240,000 F'], at: '08:15', target: 'Earnings' },
-  { id: 'n4', icon: 'shield', title: ['Profil à compléter', 'Profile to complete'], desc: ['Ajoutez une photo pour mieux ressortir', 'Add a photo to rank higher'], at: 'Hier', target: 'Profile' },
-  { id: 'n5', icon: 'check', title: ['MFA activée sur ce téléphone', 'MFA enabled on this phone'], desc: ['iPhone · Abidjan', 'iPhone · Abidjan'], at: 'Lun', target: 'Settings' },
-];
-
-// DRAWER / MORE MENU
-
-export interface MockMenuGroup {
-  group: LocalePair;
-  items: {
-    icon:
-      | 'home'
-      | 'calendar'
-      | 'clock'
-      | 'users'
-      | 'building'
-      | 'list'
-      | 'wallet'
-      | 'activity'
-      | 'shield'
-      | 'bell'
-      | 'gear'
-      | 'check'
-      | 'clipboard'
-      | 'sun';
-    label: LocalePair;
-    target: string;
-    badge?: string;
-  }[];
-}
-
-export const DRAWER_MENU: MockMenuGroup[] = [
-  {
-    group: ['Tableau de bord', 'Dashboard'],
-    items: [
-      { icon: 'sun', label: ["Aujourd'hui", 'Today'], target: 'Dashboard' },
-    ],
-  },
-  {
-    group: ['Cabinet', 'Practice'],
-    items: [
-      { icon: 'sun', label: ["Aujourd'hui", 'Today'], target: 'Dashboard' },
-      { icon: 'calendar', label: ['Rendez-vous', 'Appointments'], target: 'Appointments', badge: '3' },
-      { icon: 'clock', label: ['Mon agenda', 'My Schedule'], target: 'Schedule' },
-      { icon: 'users', label: ['Mes patients', 'My Patients'], target: 'Patients' },
-      { icon: 'clipboard', label: ['Ordonnances', 'Prescriptions'], target: 'Prescriptions' },
-    ],
-  },
-  {
-    group: ['Réseau', 'Network'],
-    items: [
-      { icon: 'building', label: ['Mes centres', 'My Centers'], target: 'Centers' },
-      { icon: 'activity', label: ['Invitations', 'Invitations'], target: 'Invitations', badge: '2' },
-    ],
-  },
-  {
-    group: ['Compte', 'Account'],
-    items: [
-      { icon: 'list', label: ['Mon profil', 'My Profile'], target: 'Profile' },
-      { icon: 'wallet', label: ['Revenus', 'Earnings'], target: 'Earnings' },
-      { icon: 'bell', label: ['Notifications', 'Notifications'], target: 'Notifications' },
-      { icon: 'gear', label: ['Paramètres', 'Settings'], target: 'Settings' },
-    ],
-  },
-];
-
-export interface MockMoreRow {
-  icon: 'bell' | 'wallet' | 'list' | 'calendar' | 'users' | 'building' | 'gear' | 'clipboard';
-  label: LocalePair;
-  sub: LocalePair;
-  badge?: string;
-  target: string;
-}
-
-export const MORE_ROWS: MockMoreRow[] = [
-  { icon: 'clipboard', label: ['Ordonnances', 'Prescriptions'], sub: ['Rédiger, signer, publier', 'Write, sign, publish'], target: 'Prescriptions' },
-  { icon: 'building', label: ['Mes centres', 'My centers'], sub: ['Centres et sites associés', 'Associated centers & sites'], target: 'Centers' },
-  { icon: 'users', label: ['Invitations', 'Invitations'], sub: ['Demandes des centres', 'Center requests'], badge: '2', target: 'Invitations' },
-  { icon: 'list', label: ['Mon profil professionnel', 'My professional profile'], sub: ['Diplômes, bio, visibilité', 'Degrees, bio, visibility'], target: 'Profile' },
-  { icon: 'wallet', label: ['Revenus', 'Earnings'], sub: ['Virements et actes', 'Payouts and acts'], target: 'Earnings' },
-  { icon: 'bell', label: ['Notifications', 'Notifications'], sub: ['Alertes et rappels', 'Alerts and reminders'], target: 'Notifications' },
-  { icon: 'gear', label: ['Paramètres', 'Settings'], sub: ['Préférences et délégation', 'Preferences and delegation'], target: 'Settings' },
+  { id: 'n1', icon: 'calendar', title: ['Nouveau rendez-vous en ligne', 'New online appointment'], desc: ['Ouvrez votre agenda', 'Review your schedule'], at: Date.now() - 4 * 60_000, target: 'AppointmentDetail:a3' },
+  { id: 'n2', icon: 'activity', title: ['Invitation — Polyclinique du Parc', 'Invitation — Polyclinique du Parc'], desc: ['Vous êtes invité comme cardiologue', 'You are invited as a cardiologist'], at: Date.now() - 22 * 60_000, target: 'Invitations' },
+  { id: 'n3', icon: 'wallet', title: ['Relevé de juin disponible', 'June statement available'], desc: ['Voir le relevé', 'View statement'], at: Date.now() - 120 * 60_000, target: 'Earnings' },
+  { id: 'n4', icon: 'shield', title: ['Profil à compléter', 'Profile to complete'], desc: ['Ajoutez une photo pour mieux ressortir', 'Add a photo to rank higher'], at: Date.now() - 1440 * 60_000, target: 'Profile' },
+  { id: 'n5', icon: 'check', title: ['MFA activée sur ce téléphone', 'MFA enabled on this phone'], desc: ['iPhone · Abidjan', 'iPhone · Abidjan'], at: Date.now() - 4320 * 60_000, target: 'Settings' },
 ];
 
 export const DAY_DATE: LocalePair = ['Lundi 3 août 2026', 'Monday, 3 August 2026'];

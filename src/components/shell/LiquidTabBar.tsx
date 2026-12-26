@@ -1,10 +1,11 @@
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TAB_BAR_PILL_HEIGHT, TAB_BAR_WRAP_PAD, TABLET_CONTENT_MAX } from '@/constants/layout';
+import { TAB_MOTION } from '@/constants/tabMotion';
 import { useIsTablet } from '@/hooks/useIsTablet';
 import { useLiquidTab } from '@/hooks/useLiquidTab';
 import { makeStyles } from '@/theme';
@@ -14,10 +15,7 @@ import { GlassSurface } from '../GlassSurface';
 import type { IconName } from '../Icon';
 import { ThemedText } from '../ThemedText';
 
-// Floating pill tab bar; content scrolls behind it. The surface is GlassSurface
-// (native Liquid Glass on iOS 26+, blur on older iOS, tonal on Android). The
-// active "bubble" follows the finger (see useLiquidTab) and the newly focused
-// icon pops as it fills.
+// Custom Android and web tabs. UIKit renders the iOS bar in the tabs layout.
 
 export const TAB_ICONS: Record<string, IconName> = {
   dashboard: 'home',
@@ -34,30 +32,30 @@ export const useTabBarClearance = (): number => {
 };
 
 const useStyles = makeStyles((theme) => ({
-  band: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  wrap: { paddingHorizontal: theme.spacing.md, paddingTop: TAB_BAR_WRAP_PAD, paddingBottom: theme.spacing.xs },
+  band: { backgroundColor: 'transparent', position: 'absolute', left: 0, right: 0, bottom: 0 },
+  wrap: { paddingHorizontal: theme.spacing.md, paddingTop: TAB_BAR_WRAP_PAD },
   // The glass clips to the pill, so the shadow lives on this wrapper.
-  pillShadow: { borderRadius: theme.radius.pill, ...theme.shadow.floating },
+  pillShadow: { backgroundColor: theme.colors.glassFill, borderRadius: theme.radius.pill, ...theme.shadow.floating },
   pillTablet: { width: '100%', maxWidth: TABLET_CONTENT_MAX, alignSelf: 'center' },
   pill: {
     borderRadius: theme.radius.pill,
     minHeight: TAB_BAR_PILL_HEIGHT,
     paddingVertical: theme.spacing.xs,
     paddingHorizontal: theme.spacing.md,
+    justifyContent: 'center',
     overflow: 'hidden',
   },
-  row: { flex: 1, flexDirection: 'row', alignItems: 'center' },
+  row: { flexDirection: 'row' },
+  iconChip: { height: TAB_MOTION.chipHeight, justifyContent: 'center', alignItems: 'center' },
   bubble: {
     position: 'absolute',
     left: 0,
     top: 0,
-    bottom: 0,
+    height: TAB_MOTION.chipHeight,
     borderRadius: theme.radius.pill,
     backgroundColor: theme.colors.glassActive,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: theme.colors.glassBorder,
   },
-  item: { flex: 1, minWidth: 0, minHeight: theme.control.iconButton, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  item: { flex: 1, minWidth: 0, minHeight: theme.control.iconButton, alignItems: 'center', justifyContent: 'center' },
 }));
 
 export function LiquidTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
@@ -77,10 +75,10 @@ export function LiquidTabBar({ state, descriptors, navigation }: BottomTabBarPro
   const liquid = useLiquidTab({ selectedIndex: state.index, count: state.routes.length, onSelect });
 
   return (
-    <View pointerEvents="box-none" style={[styles.band, { paddingBottom: insets.bottom }]}>
+    <View testID="tab-overlay" pointerEvents="box-none" style={[styles.band, { paddingBottom: insets.bottom }]}>
       <View pointerEvents="box-none" style={styles.wrap}>
         <View style={[styles.pillShadow, isTablet && styles.pillTablet]}>
-          <GlassSurface interactive style={styles.pill}>
+          <GlassSurface style={styles.pill}>
             <GestureDetector gesture={liquid.pan}>
               <View collapsable={false} style={styles.row} onLayout={liquid.onLayout} accessibilityRole="tablist">
                 {liquid.ready ? <Animated.View pointerEvents="none" style={[styles.bubble, liquid.bubbleStyle]} /> : null}
@@ -89,7 +87,7 @@ export function LiquidTabBar({ state, descriptors, navigation }: BottomTabBarPro
                   const label = typeof options?.tabBarLabel === 'string' ? options.tabBarLabel : options?.title ?? route.name;
                   const focused = state.index === index;
                   const icon = TAB_ICONS[route.name] ?? 'grid';
-                  const color = focused ? 'primary' : 'textMuted';
+                  const color = focused ? 'tabSelected' : 'tabIdle';
                   return (
                     <Pressable
                       key={route.key}
@@ -102,9 +100,12 @@ export function LiquidTabBar({ state, descriptors, navigation }: BottomTabBarPro
                       testID={`tab-${route.name}`}
                       style={styles.item}
                     >
-                      <AnimatedIcon animation="pop" trigger={focused} name={icon} filled={focused} size={24} color={color} />
+                      <View style={styles.iconChip}>
+                        <AnimatedIcon animation="pop" trigger={focused} name={icon} filled={focused} size={24} color={color} />
+                      </View>
                       <ThemedText
                         variant="tab"
+                        weight="semibold"
                         color={color}
                         numberOfLines={1}
                         adjustsFontSizeToFit

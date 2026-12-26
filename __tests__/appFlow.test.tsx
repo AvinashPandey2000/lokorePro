@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
@@ -9,6 +10,10 @@ import { renderApp } from '@/test-utils/renderApp';
 // src/app because every file there becomes a route.
 
 jest.setTimeout(30_000);
+
+// Exercise the Android pressable tab bar through the complete route flow.
+beforeEach(() => { jest.replaceProperty(Platform, 'OS', 'android'); });
+afterEach(() => jest.restoreAllMocks());
 
 describe('app flow', () => {
   beforeAll(async () => {
@@ -22,8 +27,19 @@ describe('app flow', () => {
 
     // Signed out, intro not seen: the guard anchor sends us to the intro.
     await waitFor(() => expect(pathname()).toBe('/welcome'));
-    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Get started' }));
     await waitFor(() => expect(pathname()).toBe('/choose-language'));
+    expect(screen.getByRole('radio', { name: 'English' })).toBeChecked();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Français' }));
+    expect(await screen.findByRole('header', { name: 'Choisissez votre langue' })).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Français' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'English' })).not.toBeChecked();
+    await fireEvent.press(screen.getByRole('button', { name: 'Retour' }));
+    await waitFor(() => expect(pathname()).toBe('/welcome'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Commencer' }));
+    await waitFor(() => expect(pathname()).toBe('/choose-language'));
+    expect(screen.getByRole('radio', { name: 'Français' })).toBeChecked();
+    await fireEvent.press(screen.getByRole('radio', { name: 'English' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(pathname()).toBe('/onboarding'));
     await fireEvent.press(screen.getByRole('button', { name: 'Skip the introduction' }));

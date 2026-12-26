@@ -20,7 +20,8 @@ describe('menuBadge', () => {
 });
 
 describe('DRAWER_MENU', () => {
-  it('keeps the four design groups in order', () => {
-    expect(DRAWER_MENU.map((group) => group.group[1])).toEqual(['Dashboard', 'Practice', 'Network', 'Account']);
+  it('places Today first under Practice', () => {
+    expect(DRAWER_MENU.map((group) => group.group[1])).toEqual(['Practice', 'Network', 'Account']);
+    expect(DRAWER_MENU[0]?.items[0]?.target).toBe('Dashboard');
   });
 });

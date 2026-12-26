@@ -6,7 +6,7 @@ import { useScreenPrivacy } from '@/features/session/useScreenPrivacy';
 import { useTheme } from '@/theme';
 
 /** Widest the drawer gets; on phones it is 86% of the screen. */
-const DRAWER_MAX_WIDTH = 320;
+const DRAWER_MAX_WIDTH = 360;
 const DRAWER_WIDTH_RATIO = 0.86;
 
 export default function AppLayout() {
@@ -23,7 +23,7 @@ export default function AppLayout() {
         // week views and carousels are never hijacked.
         swipeEnabled: false,
         overlayColor: theme.colors.overlay,
-        drawerStyle: { width: Math.min(DRAWER_MAX_WIDTH, width * DRAWER_WIDTH_RATIO), backgroundColor: theme.colors.card },
+        drawerStyle: { width: Math.min(DRAWER_MAX_WIDTH, width * DRAWER_WIDTH_RATIO), backgroundColor: theme.colors.card, borderTopRightRadius: theme.radius.xl, borderBottomRightRadius: theme.radius.xl, overflow: 'hidden' },
       }}
     >
       <Drawer.Screen name="(stack)" />

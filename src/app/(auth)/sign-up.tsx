@@ -1,58 +1,71 @@
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
-import { AuthScreen } from '@/components/AuthScreen';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { ThemedText } from '@/components/ThemedText';
+import { env } from '@/core/config/env';
 import { useLocale } from '@/core/i18n/useLocale';
 import { AuthFooterLink } from '@/features/auth/components/AuthFooterLink';
-import { makeStyles } from '@/theme';
+import { RegistrationScreen } from '@/features/auth/components/RegistrationScreen';
+import { useAuthStyles } from '@/features/auth/useAuthStyles';
+import { makeStyles, useTheme } from '@/theme';
 
-const useStyles = makeStyles((theme) => ({
-  choice: {
+const REGISTRATION = require('@assets/images/intro/registration.png');
+
+const useStyles = makeStyles(theme => ({
+  content: { flexGrow: 1, justifyContent: 'center', gap: theme.spacing.xl, paddingBottom: theme.spacing.xxl },
+  artwork: { height: 208, alignItems: 'center' },
+  compact: { height: 128 },
+  image: { width: '100%', height: '100%' },
+  fade: { position: 'absolute', bottom: -theme.spacing.xs, width: '100%', height: '16%' },
+  copy: { gap: theme.spacing.sm },
+  info: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.spacing.lg,
+    gap: theme.spacing.md,
     padding: theme.spacing.lg,
     borderRadius: theme.radius.lg,
-    borderWidth: theme.control.borderWidth,
-    borderColor: theme.colors.primary,
     backgroundColor: theme.colors.primarySoft,
-    marginBottom: theme.spacing.xl,
   },
-  tile: {
-    width: theme.control.iconButton,
-    height: theme.control.iconButton,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  body: { flex: 1, gap: 2 },
+  details: { flex: 1, gap: theme.spacing.xs },
 }));
 
-/** Sign-up step 1. The app is provider-only, so this leads straight into the account form. */
 export default function SignUpScreen() {
   const styles = useStyles();
+  const auth = useAuthStyles();
+  const { colors, iconSize } = useTheme();
+  const { height, fontScale } = useWindowDimensions();
   const { t } = useLocale();
+  const live = env.authMode === 'live';
+
   return (
-    <AuthScreen title={t('auth.signupTitle')} subtitle={t('auth.signupSubtitleProvider')} onBack={() => router.back()} step={t('auth.step1of3')}>
-      {/* The app is provider-only: the single account type is shown pre-selected. */}
-      <View style={styles.choice} accessible accessibilityRole="radio" accessibilityState={{ checked: true }}>
-        <View style={styles.tile}>
-          <Icon name="stethoscope" size={26} color="primary" />
+    <RegistrationScreen step={1}>
+      <View style={styles.content}>
+        {height >= 680 && fontScale < 1.5 ? (
+          <View style={[styles.artwork, (height < 800 || fontScale > 1.15) && styles.compact]}>
+            <Image source={REGISTRATION} style={styles.image} contentFit="contain" accessible={false} />
+            <LinearGradient colors={[`${colors.card}00`, colors.card]} locations={[0, 0.85]} style={styles.fade} />
+          </View>
+        ) : null}
+        <View style={styles.copy}>
+          <ThemedText variant="h1" align="center">{t('auth.signupTitle')}</ThemedText>
+          <ThemedText color="textMuted" align="center">{t('auth.signupSubtitleProvider')}</ThemedText>
         </View>
-        <View style={styles.body}>
-          <ThemedText variant="title">{t('auth.roleJoinProvider')}</ThemedText>
-          <ThemedText variant="label" weight="regular" color="textMuted">
-            {t('auth.roleJoinProviderDesc')}
-          </ThemedText>
+        <View style={styles.info}>
+          <Icon name={live ? 'shieldAccount' : 'idCard'} size={iconSize.xl} color="primaryStrong" />
+          <View style={styles.details}>
+            <ThemedText weight="semibold">{t(live ? 'auth.approvalTitle' : 'auth.registrationTitle')}</ThemedText>
+            <ThemedText variant="label" weight="regular" color="textBody">
+              {t(live ? 'auth.approvalBody' : 'auth.registrationBody')}
+            </ThemedText>
+          </View>
         </View>
-        <Icon name="radioOn" size={22} color="primary" />
       </View>
-      <Button title={t('auth.continueCta')} onPress={() => router.push('/sign-up-account')} />
+      <Button title={t('auth.continueCta')} iconRight="arrowRight" style={auth.submit} onPress={() => router.push('/sign-up-complete-profile')} />
       <AuthFooterLink prompt={t('auth.haveAccount')} label={t('auth.signInLink')} onPress={() => router.dismissTo('/login')} />
-    </AuthScreen>
+    </RegistrationScreen>
   );
 }

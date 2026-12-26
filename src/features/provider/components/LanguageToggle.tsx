@@ -1,16 +1,17 @@
 import { View } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, withSpring } from 'react-native-reanimated';
 
+import { GlassSurface } from '@/components/GlassSurface';
 import { PressableScale } from '@/components/PressableScale';
 import { ThemedText } from '@/components/ThemedText';
 import { SUPPORTED_LANGUAGES } from '@/core/i18n';
 import { LANGUAGE_META } from '@/core/i18n/languages';
 import { useLocale } from '@/core/i18n/useLocale';
-import { makeStyles } from '@/theme';
+import { makeStyles, motion, useTheme } from '@/theme';
 
-/** Each pill is 48pt wide at least, like the design's FR / EN pills. */
-const PILL_MIN_WIDTH = 48;
+const PILL_WIDTH = 48;
 
-const useStyles = makeStyles((theme) => ({
+const useStyles = makeStyles(theme => ({
   segment: {
     flexDirection: 'row',
     alignSelf: 'flex-start',
@@ -18,27 +19,48 @@ const useStyles = makeStyles((theme) => ({
     borderRadius: theme.radius.pill,
     padding: theme.spacing.xs,
   },
-  // 36pt pill + 4pt track inset on each side keeps the whole control at 44pt.
+  outlined: {
+    backgroundColor: theme.colors.card,
+    borderColor: theme.colors.border,
+    borderWidth: 1,
+  },
   button: {
-    minWidth: PILL_MIN_WIDTH,
+    width: PILL_WIDTH,
     minHeight: theme.control.iconButton - theme.spacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: theme.spacing.sm,
-    borderRadius: theme.radius.pill,
   },
-  active: { backgroundColor: theme.colors.card, ...theme.shadow.raised },
+  thumb: {
+    position: 'absolute',
+    top: theme.spacing.xs,
+    bottom: theme.spacing.xs,
+    left: theme.spacing.xs,
+    width: PILL_WIDTH,
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.glassFill,
+    ...theme.shadow.raised,
+  },
+  glass: { flex: 1, borderRadius: theme.radius.pill, overflow: 'hidden' },
 }));
 
-/** FR / EN pill switch used by the drawer footer and the More tab, named in full for screen readers. */
-export function LanguageToggle() {
+/** The glass moves behind fixed radio buttons so switching never moves a touch target. */
+export function LanguageToggle({ outlined = false }: { outlined?: boolean }) {
+  const { colors } = useTheme();
   const styles = useStyles();
   const { t, lang, setLang } = useLocale();
+  const reducedMotion = useReducedMotion();
+  const offset = SUPPORTED_LANGUAGES.indexOf(lang) * PILL_WIDTH;
+  const position = useAnimatedStyle(() => ({
+    transform: [{ translateX: reducedMotion ? offset : withSpring(offset, motion.spring.settle) }],
+  }));
+
   return (
-    <View style={styles.segment} accessibilityRole="radiogroup" accessibilityLabel={t('mobile.language')}>
-      {SUPPORTED_LANGUAGES.map((code) => {
+    <View style={[styles.segment, outlined && styles.outlined]} accessibilityRole="radiogroup" accessibilityLabel={t('mobile.language')}>
+      <Animated.View pointerEvents="none" style={[styles.thumb, position]} testID="language-thumb">
+        <GlassSurface testID="language-glass" style={styles.glass} tintColor={outlined ? colors.glassActive : undefined} />
+      </Animated.View>
+      {SUPPORTED_LANGUAGES.map(code => {
         const active = lang === code;
-        const meta = LANGUAGE_META[code];
         return (
           <PressableScale
             key={code}
@@ -46,11 +68,11 @@ export function LanguageToggle() {
             onPress={() => setLang(code)}
             accessibilityRole="radio"
             accessibilityState={{ checked: active }}
-            accessibilityLabel={meta.nativeName}
+            accessibilityLabel={LANGUAGE_META[code].nativeName}
             hitSlop={{ top: 4, bottom: 4 }}
-            style={[styles.button, active && styles.active]}
+            style={styles.button}
           >
-            <ThemedText variant="label" weight="bold" color={active ? 'primary' : 'textBody'}>
+            <ThemedText variant="label" weight="bold" color={active ? 'primaryStrong' : 'textBody'} maxFontSizeMultiplier={1.8}>
               {code.toUpperCase()}
             </ThemedText>
           </PressableScale>

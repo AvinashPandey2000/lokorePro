@@ -5,7 +5,7 @@ import Animated from 'react-native-reanimated';
 import { makeStyles } from '@/theme';
 
 import { PressableScale } from './PressableScale';
-import { revealEntering } from './reveal';
+import { fadeEntering, revealEntering } from './reveal';
 
 export interface CardProps {
   children: ReactNode;
@@ -38,7 +38,8 @@ const useStyles = makeStyles((theme) => ({
 export function Card({ children, padded = true, elevated = false, onPress, accessibilityLabel, reveal = 0, style }: CardProps) {
   const styles = useStyles();
   const cardStyle = [styles.card, padded && styles.padded, elevated && styles.elevated, style];
-  const entering = reveal === false ? undefined : revealEntering(reveal);
+  // PressableScale already owns transform, so interactive cards only fade in.
+  const entering = reveal === false ? undefined : onPress ? fadeEntering(reveal) : revealEntering(reveal);
   if (onPress) {
     return (
       <PressableScale

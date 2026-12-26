@@ -1,3 +1,6 @@
+import { env } from '@/core/config/env';
+import { ProfileSummary } from '@/features/provider/components/ProfileSummary';
+import { PortalProfile } from '@/features/provider/components/Portal';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Switch, View } from 'react-native';
@@ -12,26 +15,31 @@ import { TextField } from '@/components/TextField';
 import { ThemedText } from '@/components/ThemedText';
 import { showToast } from '@/core/feedback/toast';
 import { useLocale } from '@/core/i18n/useLocale';
-import { useAvailability, useProviderProfile, useUpdateProviderProfile } from '@/features/provider/hooks';
+import { useAvailability, useProviderIdentity, useProviderProfile, useUpdateProviderProfile } from '@/features/provider/hooks';
 import { iconSize, makeStyles, useTheme } from '@/theme';
 
 /** Checklist rows are compact (design: 32pt) — they are read-only status lines. */
 const CHECK_ROW_HEIGHT = 32;
 
 const useStyles = makeStyles((theme) => ({
-  strength: { gap: 10 },
-  strengthHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: theme.spacing.sm },
-  checkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: CHECK_ROW_HEIGHT },
+  strength: { gap: theme.spacing.md },
+  strengthHead: { flexWrap: 'wrap', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: theme.spacing.sm },
+  checkRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: CHECK_ROW_HEIGHT },
   checkLabel: { flex: 1, minWidth: 0 },
-  section: { gap: 14 },
+  section: { gap: theme.spacing.lg },
   visibility: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
-  visibilityText: { flex: 1, minWidth: 0, gap: 2 },
+  visibilityText: { flex: 1, minWidth: 0, gap: theme.spacing.xs },
 }));
 
 export default function ProfileScreen() {
+  return env.authMode === 'live' ? <PortalProfile /> : <MockProfileScreen />;
+}
+
+function MockProfileScreen() {
   const styles = useStyles();
   const theme = useTheme();
   const { t, pick } = useLocale();
+  const identity = useProviderIdentity().data;
   const profile = useProviderProfile();
   const update = useUpdateProviderProfile();
   const { available, toggle } = useAvailability();
@@ -53,6 +61,7 @@ export default function ProfileScreen() {
       subtitle={profile.data ? t('profile.complete', { pct: profile.data.strength }) : undefined}
       onBack={() => router.back()}
     >
+      {identity ? <ProfileSummary name={identity.userName} subtitle={pick(identity.specialty)} /> : null}
       <QueryState query={profile}>
         {(data) => (
           <>

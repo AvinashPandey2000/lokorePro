@@ -40,3 +40,9 @@ export const validTimeRange = (start: string, end: string): boolean => {
   const valid = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
   return valid.test(start) && valid.test(end) && end > start;
 };
+
+// Display only. Selection and API payloads keep the center's original HH:mm value.
+export function slotLabel(time: string) {
+  const hour = Number(time.slice(0, 2));
+  return (hour % 12 || 12) + time.slice(2, 5) + (hour < 12 ? ' AM' : ' PM');
+}

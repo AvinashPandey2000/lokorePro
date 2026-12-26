@@ -8,7 +8,7 @@ import { useAvailability } from '../hooks';
 
 const useStyles = makeStyles((theme) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
-  text: { flex: 1, minWidth: 0, gap: 2 },
+  text: { flex: 1, minWidth: 0, gap: theme.spacing.xs },
 }));
 
 /** "Available for booking" switch — the same control in the drawer, More and Profile. */

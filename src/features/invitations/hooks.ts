@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { env } from '@/core/config/env';
+
 import { getInvitations, invitationKeys, moveInvitation, respondToInvitation } from './api/invitationsService';
 import type { InvitationBuckets, InvitationResponse } from './api/invitationsService';
 
-export const useInvitations = () => useQuery({ queryKey: invitationKeys.buckets(), queryFn: getInvitations });
+export const useInvitations = () => useQuery({ queryKey: invitationKeys.buckets(), queryFn: getInvitations, enabled: env.authMode === 'mock' });
 
 const JUST_NOW: Record<InvitationResponse, readonly [string, string]> = {
   accepted: ['Acceptée à l’instant', 'Accepted just now'],

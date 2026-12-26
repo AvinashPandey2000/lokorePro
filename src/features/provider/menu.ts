@@ -19,12 +19,9 @@ export interface MenuGroup {
 
 export const DRAWER_MENU: MenuGroup[] = [
   {
-    group: ['Tableau de bord', 'Dashboard'],
-    items: [{ icon: 'sun', label: ["Aujourd'hui", 'Today'], target: 'Dashboard' }],
-  },
-  {
     group: ['Cabinet', 'Practice'],
     items: [
+      { icon: 'sun', label: ["Aujourd'hui", 'Today'], target: 'Dashboard' },
       { icon: 'calendar', label: ['Rendez-vous', 'Appointments'], target: 'Appointments', badge: '3' },
       { icon: 'clock', label: ['Mon agenda', 'My Schedule'], target: 'Schedule' },
       { icon: 'patientGroup', label: ['Mes patients', 'My Patients'], target: 'Patients' },
@@ -59,14 +56,17 @@ export const menuBadge = (item: MenuItem, liveCounts: Partial<Record<string, num
   return live > 0 ? String(live) : undefined;
 };
 
-export const MORE_ROWS: MenuItem[] = [
-  { icon: 'clipboard', label: ['Ordonnances', 'Prescriptions'], sub: ['Rédiger, signer, publier', 'Write, sign, publish'], target: 'Prescriptions' },
-  { icon: 'building', label: ['Mes centres', 'My centers'], sub: ['Centres et sites associés', 'Associated centers & sites'], target: 'Centers' },
-  { icon: 'patientGroup', label: ['Invitations', 'Invitations'], sub: ['Demandes des centres', 'Center requests'], badge: '2', target: 'Invitations' },
-  { icon: 'user', label: ['Mon profil professionnel', 'My professional profile'], sub: ['Diplômes, bio, visibilité', 'Degrees, bio, visibility'], target: 'Profile' },
-  { icon: 'wallet', label: ['Revenus', 'Earnings'], sub: ['Virements et actes', 'Payouts and acts'], target: 'Earnings' },
-  { icon: 'bell', label: ['Notifications', 'Notifications'], sub: ['Alertes et rappels', 'Alerts and reminders'], target: 'Notifications' },
-  { icon: 'gear', label: ['Paramètres', 'Settings'], sub: ['Préférences et délégation', 'Preferences and delegation'], target: 'Settings' },
+export const MORE_GROUPS: MenuItem[][] = [
+  [
+    { icon: 'clipboard', label: ['Ordonnances', 'Prescriptions'], target: 'Prescriptions' },
+    { icon: 'medicalHome', label: ['Mes centres', 'My Centers'], target: 'Centers' },
+    { icon: 'mail', label: ['Invitations', 'Invitations'], target: 'Invitations' },
+  ],
+  [
+    { icon: 'wallet', label: ['Revenus', 'Earnings'], target: 'Earnings' },
+    { icon: 'bell', label: ['Notifications', 'Notifications'], target: 'Notifications' },
+    { icon: 'gear', label: ['Paramètres', 'Settings'], target: 'Settings' },
+  ],
 ];
 
 /** Legacy provider screens carried over from the first app shell. */

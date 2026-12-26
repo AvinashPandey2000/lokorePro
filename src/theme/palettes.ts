@@ -52,6 +52,8 @@ export interface ColorPalette {
   onBrandSurfaceSelected: string;
   /** Floating glass tab bar. */
   glassFill: string;
+  tabSelected: string;
+  tabIdle: string;
   glassBorder: string;
   glassActive: string;
   shadow: string;
@@ -103,6 +105,8 @@ const BF_LIGHT: ColorPalette = {
   onBrandMuted: 'rgba(255,255,255,0.72)',
   onBrandSurface: 'rgba(255,255,255,0.14)',
   onBrandSurfaceSelected: 'rgba(255,255,255,0.22)',
+  tabSelected: '#0B4977',
+  tabIdle: '#314F65',
   glassFill: 'rgba(255,255,255,0.01)',
   glassBorder: 'rgba(255,255,255,0.55)',
   glassActive: 'rgba(17,84,127,0.10)',
@@ -148,6 +152,8 @@ const BF_DARK: ColorPalette = {
   onBrandMuted: 'rgba(255,255,255,0.72)',
   onBrandSurface: 'rgba(255,255,255,0.14)',
   onBrandSurfaceSelected: 'rgba(255,255,255,0.22)',
+  tabSelected: '#8BCBFF',
+  tabIdle: '#C8D9E8',
   glassFill: 'rgba(17,35,58,0.01)',
   glassBorder: 'rgba(255,255,255,0.18)',
   glassActive: 'rgba(90,174,235,0.18)',

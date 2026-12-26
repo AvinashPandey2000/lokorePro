@@ -113,7 +113,7 @@ export function Button({
           the spinner, which crashes with "child already has a parent". */}
       <View collapsable={false} style={[styles.content, loading && styles.hidden]}>
         {iconLeft ? <Icon name={iconLeft} size={theme.iconSize.md} color={labelColor} /> : null}
-        <ThemedText variant="bodyLg" weight="semibold" color={labelColor} numberOfLines={2} align="center" style={styles.label}>
+        <ThemedText variant="bodyLg" weight="semibold" color={labelColor} align="center" style={styles.label}>
           {title}
         </ThemedText>
         {iconRight ? <Icon name={iconRight} size={theme.iconSize.md} color={labelColor} /> : null}

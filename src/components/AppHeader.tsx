@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 
 import { useIncreaseCount } from '@/hooks/useIncreaseCount';
-import { makeStyles } from '@/theme';
+import { iconSize, makeStyles } from '@/theme';
 
 import { IconButton } from './IconButton';
 import { ThemedText } from './ThemedText';
@@ -28,10 +28,10 @@ const useStyles = makeStyles((theme) => ({
     alignItems: 'center',
     gap: theme.spacing.sm,
     paddingHorizontal: theme.spacing.sm,
-    paddingTop: theme.spacing.xs,
+    paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.sm,
   },
-  titleWrap: { flex: 1, minWidth: 0, gap: 1 },
+  titleWrap: { flex: 1, minWidth: 0, gap: theme.spacing.xs },
   // Single-title screens (no slot on the left) keep the content inset.
   titleInset: { paddingLeft: theme.spacing.sm },
   iconButton: { borderRadius: theme.radius.pill },
@@ -59,7 +59,7 @@ export function AppHeader({
           icon="chevronLeft"
           variant="plain"
           color="text"
-          glyphSize={28}
+          glyphSize={iconSize.xl}
           style={styles.iconButton}
           accessibilityLabel={backLabel}
           onPress={onBack}
@@ -67,20 +67,20 @@ export function AppHeader({
       ) : onMenu ? (
         <IconButton
           icon="menu"
-          variant="plain"
-          color="text"
-          glyphSize={26}
+          variant="outlined"
+          color="primaryStrong"
+          glyphSize={iconSize.lg}
           style={styles.iconButton}
           accessibilityLabel={menuLabel}
           onPress={onMenu}
         />
       ) : null}
       <View style={[styles.titleWrap, !onBack && !onMenu && styles.titleInset]}>
-        <ThemedText variant="h2" accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.4}>
+        <ThemedText variant="h2" accessibilityRole="header" maxFontSizeMultiplier={1.4}>
           {title}
         </ThemedText>
         {subtitle ? (
-          <ThemedText variant="caption" color="textMuted" numberOfLines={1} maxFontSizeMultiplier={1.6}>
+          <ThemedText variant="caption" color="textMuted" maxFontSizeMultiplier={1.6}>
             {subtitle}
           </ThemedText>
         ) : null}
@@ -88,9 +88,9 @@ export function AppHeader({
       {onBell ? (
         <IconButton
           icon="bell"
-          variant="plain"
-          color="text"
-          glyphSize={24}
+          variant="outlined"
+          color="primaryStrong"
+          glyphSize={iconSize.lg}
           style={styles.iconButton}
           accessibilityLabel={unread > 0 ? `${bellLabel} (${unread})` : bellLabel}
           onPress={onBell}

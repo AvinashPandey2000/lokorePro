@@ -6,7 +6,7 @@ describe('endpoints', () => {
     // The gateway answers unrouted paths with 200 "connected to gateway", so a
     // missing prefix would look like success and carry no data.
     const paths = Object.values(ENDPOINTS).map((value) => (typeof value === 'function' ? value('x') : value));
-    paths.forEach((path) => expect(path.startsWith('/loktore-identity/api/v2/')).toBe(true));
+    paths.forEach((path) => expect(path).toMatch(/^\/loktore-(identity|governance)\/api\/v[12]\//));
   });
 
   it('encodes path parameters', () => {

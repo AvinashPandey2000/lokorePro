@@ -6,6 +6,7 @@ import { makeStyles } from '@/theme';
 import { Badge } from './Badge';
 import type { BadgeTone } from './Badge';
 import { Card } from './Card';
+import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { IconTile } from './IconTile';
 import type { IconTileTone } from './IconTile';
@@ -21,6 +22,7 @@ export interface StatCardProps {
   tone?: IconTileTone;
   /** Icon and value share a row above the label. */
   compact?: boolean;
+  onPress?: () => void;
   /** Entrance stagger position (see Card). */
   reveal?: number | false;
   style?: StyleProp<ViewStyle>;
@@ -33,29 +35,33 @@ const DELTA_TONES: Record<NonNullable<StatCardProps['deltaTone']>, BadgeTone> = 
 };
 
 const useStyles = makeStyles((theme) => ({
-  card: { padding: 14, gap: 10 },
+  card: { padding: theme.spacing.lg, gap: theme.spacing.md, flexGrow: 1 },
   compactCard: { padding: theme.spacing.md, gap: theme.spacing.sm },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  values: { gap: 2 },
+  row: { flexWrap: 'wrap', gap: theme.spacing.xs, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  values: { gap: theme.spacing.xs },
   rowCompact: { justifyContent: 'flex-start', gap: theme.spacing.sm },
+  arrow: { marginLeft: 'auto' },
   compactValue: { flexShrink: 1 },
 }));
 
-export function StatCard({ icon, value, label, delta, deltaTone = 'up', tone = 'brand', compact = false, reveal, style }: StatCardProps) {
+export function StatCard({ icon, value, label, delta, deltaTone = 'up', tone = 'brand', compact = false, reveal, style, onPress }: StatCardProps) {
   const styles = useStyles();
+  const summary = `${label}: ${value}${delta ? `, ${delta}` : ''}`;
   return (
-    <Card elevated reveal={reveal} style={[styles.card, compact && styles.compactCard, style]}>
+    <Card elevated reveal={reveal} style={[styles.card, compact && styles.compactCard, style]}
+      onPress={onPress} accessibilityLabel={summary}>
       <View
         style={[styles.row, compact && styles.rowCompact]}
-        accessible
-        accessibilityLabel={`${label}: ${value}${delta ? `, ${delta}` : ''}`}
+        accessible={!onPress}
+        accessibilityLabel={onPress ? undefined : summary}
       >
         <IconTile icon={icon} tone={tone} size={36} />
         {compact ? (
-          <ThemedText variant="h2" weight="extrabold" style={styles.compactValue} numberOfLines={1}>
+          <ThemedText variant={onPress ? 'h1' : 'h2'} weight="extrabold" style={styles.compactValue} numberOfLines={1}>
             {value}
           </ThemedText>
         ) : null}
+        {onPress ? <Icon name="chevronRight" style={styles.arrow} color="primaryStrong" /> : null}
         {delta ? <Badge label={delta} tone={DELTA_TONES[deltaTone]} /> : null}
       </View>
       <View style={styles.values}>
@@ -64,7 +70,7 @@ export function StatCard({ icon, value, label, delta, deltaTone = 'up', tone = '
             {value}
           </ThemedText>
         ) : null}
-        <ThemedText variant="caption" color="textMuted">
+        <ThemedText variant="label" weight={onPress ? 'semibold' : undefined} color="textMuted">
           {label}
         </ThemedText>
       </View>

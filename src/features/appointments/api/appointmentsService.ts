@@ -1,3 +1,4 @@
+import { env } from '@/core/config/env';
 import { mockNotFound, mockRequest } from '@/core/api/mockTransport';
 import { mockBackend } from '@/data/mock/backend';
 
@@ -10,7 +11,8 @@ export const appointmentKeys = {
   timeline: (id: string) => [...appointmentKeys.all, 'timeline', id] as const,
 };
 
-export const getAppointments = (): Promise<Appointment[]> => mockRequest(() => mockBackend.appointments());
+export const getAppointments = (): Promise<Appointment[]> =>
+  env.authMode === 'live' ? Promise.resolve([]) : mockRequest(() => mockBackend.appointments());
 
 export const getAppointment = (id: string): Promise<Appointment> =>
   mockRequest(() => {

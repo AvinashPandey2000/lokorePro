@@ -1,6 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
+import { env } from '@/core/config/env';
+import { ProviderDetail } from '@/features/appointments/components/ProviderAgenda';
 import { Avatar } from '@/components/Avatar';
 import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
@@ -43,7 +45,7 @@ const useStyles = makeStyles((theme) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.md,
-    paddingVertical: 10,
+    paddingVertical: theme.spacing.md,
     minHeight: theme.control.iconButton,
     borderTopWidth: 1,
     borderTopColor: theme.colors.borderSubtle,
@@ -58,7 +60,7 @@ const useStyles = makeStyles((theme) => ({
   rail: { width: 14, alignItems: 'center' },
   dot: { width: 12, height: 12, borderRadius: 6, marginTop: theme.spacing.xs },
   line: { flex: 1, width: 2, backgroundColor: theme.colors.borderSubtle },
-  eventText: { flex: 1, gap: 2, paddingBottom: 14 },
+  eventText: { flex: 1, gap: theme.spacing.xs, paddingBottom: theme.spacing.lg },
 }));
 
 function AppointmentDetailScreen() {
@@ -202,4 +204,4 @@ function AppointmentDetailScreen() {
   );
 }
 
-export default withScreenErrorBoundary(AppointmentDetailScreen, 'AppointmentDetail');
+export default withScreenErrorBoundary(env.authMode === 'live' ? ProviderDetail : AppointmentDetailScreen, 'AppointmentDetail');

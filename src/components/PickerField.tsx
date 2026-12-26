@@ -1,26 +1,33 @@
+import type { ReactNode } from 'react';
 import { Keyboard, Pressable, View } from 'react-native';
 
-import { makeStyles } from '@/theme';
+import { makeStyles, useTheme } from '@/theme';
 
+import { badgeColors } from './Badge';
+import type { BadgeTone } from './Badge';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { ThemedText } from './ThemedText';
 
 export interface PickerFieldProps {
   label: string;
+  filter?: 'default' | BadgeTone;
   /** Formatted value, or empty to show the placeholder. */
   display: string;
   placeholder: string;
   icon: IconName;
+  leading?: ReactNode;
   onOpen: () => void;
   error?: string | null;
   expanded?: boolean;
+  disabled?: boolean;
 }
 
-const useStyles = makeStyles((theme) => ({
+const useStyles = makeStyles(theme => ({
   container: { gap: theme.spacing.sm },
   field: {
     minHeight: theme.control.inputHeight,
+    paddingVertical: theme.spacing.sm,
     borderWidth: theme.control.borderWidth,
     borderColor: theme.colors.border,
     borderRadius: theme.radius.md,
@@ -31,31 +38,75 @@ const useStyles = makeStyles((theme) => ({
     justifyContent: 'space-between',
     gap: theme.spacing.sm,
   },
+  withLeading: {
+    paddingLeft: theme.spacing.md,
+    minHeight: theme.control.inputHeight + theme.spacing.xs,
+    borderColor: theme.colors.borderStrong,
+  },
+  filter: {
+    minHeight: theme.control.buttonHeight,
+    paddingHorizontal: theme.spacing.lg,
+    borderWidth: 1,
+    borderRadius: theme.radius.pill,
+    borderColor: theme.colors.borderStrong,
+  },
   invalid: { borderColor: theme.colors.danger, backgroundColor: theme.colors.dangerSurface },
   pressed: { opacity: theme.opacity.pressed },
   value: { flex: 1 },
 }));
 
 /** A read-only field that opens a picker — shares TextField's look. */
-export function PickerField({ label, display, placeholder, icon, onOpen, error, expanded = false }: PickerFieldProps) {
+export function PickerField({
+  label,
+  filter,
+  display,
+  placeholder,
+  icon,
+  leading,
+  onOpen,
+  error,
+  expanded = false,
+  disabled = false,
+}: PickerFieldProps) {
   const styles = useStyles();
+  const { colors } = useTheme();
+  const tone = filter && filter !== 'default' ? badgeColors[filter] : undefined;
+  const foreground = tone?.fg ?? 'primaryStrong';
+  const tint = tone && { backgroundColor: colors[tone.bg], borderColor: colors[foreground] };
   return (
     <View style={styles.container}>
-      <ThemedText variant="label">{label}</ThemedText>
+      {filter ? null : (
+        <ThemedText variant="label" weight="semibold" color="textBody">
+          {label}
+        </ThemedText>
+      )}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label}, ${display || placeholder}`}
-        accessibilityState={{ expanded }}
+        accessibilityState={{ expanded, disabled }}
+        disabled={disabled}
         onPress={() => {
           Keyboard.dismiss();
           onOpen();
         }}
-        style={({ pressed }) => [styles.field, !!error && styles.invalid, pressed && styles.pressed]}
+        style={({ pressed }) => [
+          styles.field,
+          !!leading && !filter && styles.withLeading,
+          filter && styles.filter,
+          tint,
+          !!error && styles.invalid,
+          (pressed || disabled) && styles.pressed,
+        ]}
       >
-        <ThemedText color={display ? 'text' : 'textSubtle'} style={styles.value} numberOfLines={1}>
+        {leading}
+        <ThemedText
+          weight={filter ? 'semibold' : 'regular'}
+          color={filter ? foreground : display ? 'text' : 'textSubtle'}
+          style={styles.value}
+        >
           {display || placeholder}
         </ThemedText>
-        <Icon name={icon} size={22} color="primary" />
+        <Icon name={icon} size={20} color={filter ? foreground : 'primary'} />
       </Pressable>
       {error ? (
         <ThemedText variant="caption" color="danger" weight="medium" accessibilityRole="alert">

@@ -10,6 +10,8 @@ import { ThemedText } from './ThemedText';
 export interface ListRowProps {
   title: string;
   subtitle?: string;
+  /** Additional labelled facts between the title and subtitle. */
+  details?: ReactNode;
   /** Left slot — usually an Avatar or IconTile. */
   leading?: ReactNode;
   /** Right slot before the chevron — usually a Badge or Switch. */
@@ -35,7 +37,7 @@ const useStyles = makeStyles((theme) => ({
   divider: { borderBottomWidth: 1, borderBottomColor: theme.colors.borderSubtle },
   pressed: { opacity: theme.opacity.pressed },
   leading: { flexShrink: 0 },
-  body: { flex: 1, minWidth: 0, gap: 2 },
+  body: { flex: 1, minWidth: 0, gap: theme.spacing.xs },
   meta: { flexShrink: 0, maxWidth: '36%' },
   trailing: { flexShrink: 1, maxWidth: '45%', alignItems: 'flex-end' },
 }));
@@ -43,6 +45,7 @@ const useStyles = makeStyles((theme) => ({
 export function ListRow({
   title,
   subtitle,
+  details,
   leading,
   trailing,
   meta,
@@ -60,14 +63,15 @@ export function ListRow({
         <ThemedText weight="semibold" numberOfLines={2}>
           {title}
         </ThemedText>
+        {details}
         {subtitle ? (
-          <ThemedText variant="caption" color="textMuted" numberOfLines={2}>
+          <ThemedText variant="label" weight="regular" color="textMuted">
             {subtitle}
           </ThemedText>
         ) : null}
       </View>
       {meta ? (
-        <ThemedText variant="caption" weight="medium" color="textBody" numberOfLines={1} style={styles.meta}>
+        <ThemedText variant="caption" weight="medium" color="textBody" align="right" style={styles.meta}>
           {meta}
         </ThemedText>
       ) : null}
@@ -82,7 +86,7 @@ export function ListRow({
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
+        accessibilityLabel={details ? undefined : subtitle ? `${title}, ${subtitle}` : title}
         accessibilityHint={accessibilityHint}
         style={({ pressed }) => [rowStyle, pressed && styles.pressed]}
       >

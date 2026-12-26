@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { LinearTransition, ReduceMotion } from 'react-native-reanimated';
 
+import { env } from '@/core/config/env';
+import { ProviderAgenda } from '@/features/appointments/components/ProviderAgenda';
 import { Avatar } from '@/components/Avatar';
 import { Badge } from '@/components/Badge';
 import { Card } from '@/components/Card';
@@ -45,11 +47,12 @@ const useStyles = makeStyles((theme) => ({
   pressed: { opacity: theme.opacity.pressed },
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
   rowBody: { flex: 1, minWidth: 0 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm },
+  nameRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm },
   name: { flexShrink: 1 },
   time: { flexShrink: 0 },
   // Aligns the footer with the name column, past the avatar and its gap.
   rowFoot: {
+    flexWrap: 'wrap',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -59,7 +62,7 @@ const useStyles = makeStyles((theme) => ({
   site: { flexShrink: 1 },
   weekScroll: { gap: theme.spacing.sm },
   weekCol: { width: 128, gap: theme.spacing.sm },
-  event: { padding: theme.spacing.sm, gap: 2 },
+  event: { padding: theme.spacing.sm, gap: theme.spacing.xs },
   eventPending: { borderColor: theme.colors.accent },
   eventCancelled: { opacity: theme.opacity.disabled },
 }));
@@ -82,7 +85,7 @@ function AppointmentRow({ appointment, last, onPress }: { appointment: Appointme
         <Avatar name={appointment.name} initials={appointment.ini} tone="muted" />
         <View style={styles.rowBody}>
           <View style={styles.nameRow}>
-            <ThemedText weight="semibold" style={styles.name} numberOfLines={1}>
+            <ThemedText weight="semibold" style={styles.name}>
               {appointment.name}
             </ThemedText>
             <MetaText icon="clock" variant="label" color="primary" style={styles.time}>
@@ -95,7 +98,7 @@ function AppointmentRow({ appointment, last, onPress }: { appointment: Appointme
         </View>
       </View>
       <View style={styles.rowFoot}>
-        <MetaText icon={APPOINTMENT_TYPE[appointment.type].icon} variant="body" iconColor="primary" color="textBody" numberOfLines={1} style={styles.site}>
+        <MetaText icon={APPOINTMENT_TYPE[appointment.type].icon} variant="body" iconColor="primary" color="textBody" style={styles.site}>
           {appointment.site}
         </MetaText>
         <Badge label={pick(status.label)} tone={status.tone} icon={status.icon} />
@@ -124,7 +127,7 @@ function WeekColumn({ label, appointments, onOpen }: { label: string; appointmen
             <ThemedText variant="caption" weight="bold" color="primary">
               {appt.time}
             </ThemedText>
-            <ThemedText variant="caption" numberOfLines={1}>
+            <ThemedText variant="caption">
               {appt.name}
             </ThemedText>
           </Card>
@@ -135,6 +138,10 @@ function WeekColumn({ label, appointments, onOpen }: { label: string; appointmen
 }
 
 export default function AppointmentsScreen() {
+  return env.authMode === 'live' ? <ProviderAgenda /> : <MockAppointmentsScreen />;
+}
+
+function MockAppointmentsScreen() {
   const styles = useStyles();
   const { t, pick } = useLocale();
   const appointments = useAppointments();

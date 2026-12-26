@@ -25,6 +25,7 @@ const useStyles = makeStyles((theme) => ({
     flex: 1,
     minWidth: 0,
     minHeight: theme.control.iconButton,
+    paddingVertical: theme.spacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: theme.spacing.xs,
@@ -39,8 +40,7 @@ const useStyles = makeStyles((theme) => ({
 
 /**
  * Equal-width text tabs with an underline on the selected one — the section
- * switcher of record screens (patient file, invitations). Labels shrink to
- * fit rather than wrap, so long French labels stay on one line.
+ * switcher of record screens (patient file, invitations). Labels wrap on narrow screens.
  */
 export function UnderlineTabs<K extends string>({ tabs, value, onChange, style }: UnderlineTabsProps<K>) {
   const styles = useStyles();
@@ -62,9 +62,7 @@ export function UnderlineTabs<K extends string>({ tabs, value, onChange, style }
               variant="label"
               weight="semibold"
               color={active ? 'primary' : 'textMuted'}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.8}
+              align="center"
             >
               {label}
             </ThemedText>

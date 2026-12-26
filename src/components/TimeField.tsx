@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { slotLabel } from '@/utils/dateTime';
 import { IosPickerSheet, isAndroid, openAndroidPicker } from './DateTimeSheet';
 import { PickerField } from './PickerField';
 
@@ -36,7 +37,7 @@ export function TimeField({ label, value, onChange, error }: TimeFieldProps) {
 
   return (
     <>
-      <PickerField label={label} display={value} placeholder="--:--" icon="clock" onOpen={openPicker} error={error} expanded={open} />
+      <PickerField label={label} display={value ? slotLabel(value) : ''} placeholder="--:--" icon="clock" onOpen={openPicker} error={error} expanded={open} />
       {open ? (
         <IosPickerSheet
           visible

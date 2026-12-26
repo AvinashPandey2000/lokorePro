@@ -16,6 +16,7 @@ export interface MetaTextProps {
   variant?: MetaVariant;
   color?: ColorRole;
   iconColor?: ColorRole;
+  glyphSize?: number;
   numberOfLines?: number;
   style?: StyleProp<ViewStyle>;
 }
@@ -31,12 +32,12 @@ const useStyles = makeStyles((theme) => ({
 }));
 
 /** Inline icon + short fact (site, phone, date) under a title. */
-export function MetaText({ icon, children, variant = 'caption', color = 'textMuted', iconColor, numberOfLines, style }: MetaTextProps) {
+export function MetaText({ icon, children, variant = 'caption', color = 'textMuted', iconColor, glyphSize, numberOfLines, style }: MetaTextProps) {
   const styles = useStyles();
   return (
     <View style={[styles.row, style]}>
       <View style={styles[variant]}>
-        <Icon name={icon} size={variant === 'body' ? iconSize.md : iconSize.sm} color={iconColor ?? color} />
+        <Icon name={icon} size={glyphSize ?? (variant === 'body' ? iconSize.md : iconSize.sm)} color={iconColor ?? color} />
       </View>
       <ThemedText variant={variant} color={color} numberOfLines={numberOfLines} style={styles.text}>
         {children}

@@ -1,12 +1,24 @@
-import * as Notifications from 'expo-notifications';
+import {
+  type NotificationResponse,
+  addNotificationResponseReceivedListener,
+  clearLastNotificationResponse,
+  getLastNotificationResponse,
+} from 'expo-notifications';
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
+import { receiveAlert, startInbox } from '@/features/notifications/api/notificationsService';
+import { queryClient } from '@/core/query/queryClient';
 import { logger } from '../logging/logger';
 import { t } from '../i18n';
 import { registerPushToken } from '@/features/auth/api/authService';
 
-import { getDevicePushToken, getPushPermission, ensureDefaultChannel, registerBackgroundNotificationTask } from './notifications';
+import {
+  getDevicePushToken,
+  getPushPermission,
+  ensureDefaultChannel,
+  registerBackgroundNotificationTask,
+} from './notifications';
 import { hrefForTarget } from './notificationTarget';
 
 /**
@@ -16,6 +28,7 @@ import { hrefForTarget } from './notificationTarget';
  * tapped notification to its validated target. Renders nothing.
  */
 export function NotificationsBridge() {
+  useEffect(() => startInbox(queryClient), []);
   const handledResponseId = useRef<string | null>(null);
 
   useEffect(() => {
@@ -39,18 +52,19 @@ export function NotificationsBridge() {
   }, []);
 
   useEffect(() => {
-    const open = (response: Notifications.NotificationResponse | null) => {
+    const open = (response: NotificationResponse | null) => {
       if (!response) return;
-      Notifications.clearLastNotificationResponse();
+      clearLastNotificationResponse();
       const id = response.notification.request.identifier;
       // A cold-start response is also delivered to the listener; handle it once.
       if (handledResponseId.current === id) return;
       handledResponseId.current = id;
+      receiveAlert(queryClient, response.notification, true);
       const href = hrefForTarget(response.notification.request.content.data?.target);
       if (href) router.push(href);
     };
-    open(Notifications.getLastNotificationResponse());
-    const subscription = Notifications.addNotificationResponseReceivedListener(open);
+    open(getLastNotificationResponse());
+    const subscription = addNotificationResponseReceivedListener(open);
     return () => subscription.remove();
   }, []);
 

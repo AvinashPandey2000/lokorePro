@@ -2,10 +2,13 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { env } from '@/core/config/env';
+import { ProviderDashboard } from '@/features/dashboard/components/ProviderDashboard';
 import { Avatar } from '@/components/Avatar';
 import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { HomeSearch } from '@/features/dashboard/components/HomeSearch';
 import { FluidGrid } from '@/components/FluidGrid';
 import { ListRow } from '@/components/ListRow';
 import { MiniBars } from '@/components/MiniBars';
@@ -42,15 +45,19 @@ const useStyles = makeStyles((theme) => ({
   count: { width: 36, height: 36, borderRadius: theme.radius.md, alignItems: 'center', justifyContent: 'center' },
   nextCard: { gap: theme.spacing.md },
   nextRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
-  nextText: { flex: 1, minWidth: 0, gap: 2 },
+  nextText: { flex: 1, minWidth: 0, gap: theme.spacing.xs },
   when: { alignItems: 'flex-end', gap: theme.spacing.xs },
-  strength: { gap: 10 },
+  strength: { gap: theme.spacing.md },
   strengthHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm },
   strengthTitle: { flex: 1, minWidth: 0 },
   bars: { marginTop: theme.spacing.sm },
 }));
 
 export default function DashboardScreen() {
+  return env.authMode === 'live' ? <ProviderDashboard /> : <MockDashboardScreen />;
+}
+
+function MockDashboardScreen() {
   const theme = useTheme();
   const styles = useStyles();
   const { t, pick } = useLocale();
@@ -72,8 +79,8 @@ export default function DashboardScreen() {
 
   return (
     <AppShellScreen
-      title={t('mobile.dashGreeting')}
-      subtitle={summary.data ? `${pick(summary.data.dayLabel)} · ${t('mobile.dashTodayCount', { count: today.length })}` : undefined}
+      title={t('mobile.dashTodaySchedule')}
+      subtitle={summary.data ? pick(summary.data.dayLabel) : undefined}
       overlay={
         <>
           <AppointmentSheet appointment={sheetAppointment} onClose={() => setSheetAppointment(null)} />
@@ -81,6 +88,7 @@ export default function DashboardScreen() {
         </>
       }
     >
+      <HomeSearch mock={{ patients: patients ?? [], appointments: appointments.data ?? [] }} />
       <View style={styles.actions}>
         <View style={styles.action}>
           <Button title={t('mobile.blockCta')} variant="secondary" iconLeft="clockPlus" onPress={() => setAvailabilityOpen(true)} />

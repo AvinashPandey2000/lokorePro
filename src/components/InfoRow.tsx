@@ -27,7 +27,7 @@ const useStyles = makeStyles((theme) => ({
     minHeight: theme.control.iconButton,
   },
   divider: { borderBottomWidth: 1, borderBottomColor: theme.colors.borderSubtle },
-  text: { flex: 1, minWidth: 0, gap: 2 },
+  text: { flex: 1, minWidth: 0, gap: theme.spacing.xs },
 }));
 
 /**
@@ -39,7 +39,7 @@ export function InfoRow({ icon, label, value, tone = 'brand', last = false, styl
   const styles = useStyles();
   return (
     <View accessible accessibilityLabel={`${label}: ${value}`} style={[styles.row, !last && styles.divider, style]}>
-      <IconTile icon={icon} tone={tone} size={36} />
+      <IconTile icon={icon} tone={tone} size={40} />
       <View style={styles.text}>
         <ThemedText variant="caption" color="textMuted">
           {label}

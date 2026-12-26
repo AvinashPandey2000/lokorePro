@@ -30,7 +30,7 @@ export const openAndroidPicker = ({ mode, value, minimumDate, maximumDate, onCon
     value,
     minimumDate,
     maximumDate,
-    is24Hour: true,
+    is24Hour: false,
     onValueChange: (_event, date) => onConfirm(date),
   });
 };
@@ -71,7 +71,7 @@ export function IosPickerSheet({
         display={mode === 'date' ? 'inline' : 'spinner'}
         minimumDate={minimumDate}
         maximumDate={maximumDate}
-        locale={lang === 'fr' ? 'fr_FR' : 'en_GB'}
+        locale={mode === 'time' ? 'en_US' : lang === 'fr' ? 'fr_FR' : 'en_GB'}
         themeVariant={theme.dark ? 'dark' : 'light'}
         accentColor={theme.colors.primary}
         textColor={theme.colors.text}

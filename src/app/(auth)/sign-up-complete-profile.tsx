@@ -2,17 +2,17 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AuthScreen } from '@/components/AuthScreen';
-import { Banner } from '@/components/Banner';
+import { env } from '@/core/config/env';
+import { ProviderRegistration } from '@/features/auth/components/ProviderRegistration';
+import { RegistrationScreen } from '@/features/auth/components/RegistrationScreen';
+import { useAuthStyles } from '@/features/auth/useAuthStyles';
 import { Button } from '@/components/Button';
 import { DateField } from '@/components/DateField';
 import { Segmented } from '@/components/Segmented';
 import { TextField } from '@/components/TextField';
 import { ThemedText } from '@/components/ThemedText';
-import { errorMessage } from '@/core/api/errorMessage';
 import { useLocale } from '@/core/i18n/useLocale';
 import { useAuthFlow } from '@/features/auth/authFlow';
-import { useRegisterProvider } from '@/features/auth/hooks';
 import { validateBirthDate, validateName } from '@/utils/validators';
 import type { ValidationError } from '@/utils/validators';
 import { makeStyles } from '@/theme';
@@ -26,12 +26,16 @@ const useStyles = makeStyles((theme) => ({
   field: { gap: theme.spacing.sm },
 }));
 
-/** Sign-up step 3 — identity. Submits the registration, then verifies by OTP. */
+/** Sign-up step 2 — profile details. */
 export default function SignUpCompleteProfileScreen() {
+  return env.authMode === 'live' ? <ProviderRegistration /> : <MockSignUpCompleteProfileScreen />;
+}
+
+function MockSignUpCompleteProfileScreen() {
   const styles = useStyles();
+  const auth = useAuthStyles();
   const { t } = useLocale();
   const { draft, updateDraft } = useAuthFlow();
-  const register = useRegisterProvider();
   const [firstName, setFirstName] = useState(draft.firstName ?? '');
   const [middleName, setMiddleName] = useState(draft.middleName ?? '');
   const [lastName, setLastName] = useState(draft.lastName ?? '');
@@ -42,7 +46,6 @@ export default function SignUpCompleteProfileScreen() {
   const message = (error: ValidationError | null | undefined) => (error ? t(error.key, error.params) : null);
 
   const submit = () => {
-    if (register.isPending) return;
     const next: ProfileErrors = {
       firstName: validateName(firstName),
       lastName: validateName(lastName),
@@ -58,21 +61,15 @@ export default function SignUpCompleteProfileScreen() {
       dateOfBirth: dob,
     };
     updateDraft(profile);
-    register.mutate(
-      {
-        email: draft.email ?? '',
-        phone: draft.phone ?? '',
-        password: draft.password ?? '',
-        ...profile,
-      },
-      { onSuccess: () => router.push({ pathname: '/otp-verification', params: { intent: 'signup' } }) },
-    );
+    router.push('/sign-up-account');
   };
 
   return (
-    <AuthScreen title={t('auth.profileHeading')} onBack={() => router.back()} step={t('auth.step3of3')}>
+    <RegistrationScreen step={2} title={t('auth.profileHeading')}>
       <View style={styles.form}>
         <TextField
+          variant="prominent"
+          leftIcon="user"
           label={t('auth.firstName')}
           value={firstName}
           onChangeText={(value) => {
@@ -84,8 +81,10 @@ export default function SignUpCompleteProfileScreen() {
           textContentType="givenName"
           autoCapitalize="words"
         />
-        <TextField label={t('auth.middleName')} value={middleName} onChangeText={setMiddleName} autoComplete="additional-name" textContentType="middleName" autoCapitalize="words" />
+        <TextField variant="prominent" leftIcon="user" label={t('auth.middleName')} value={middleName} onChangeText={setMiddleName} autoComplete="additional-name" textContentType="middleName" autoCapitalize="words" />
         <TextField
+          variant="prominent"
+          leftIcon="userDetails"
           label={t('auth.lastName')}
           value={lastName}
           onChangeText={(value) => {
@@ -120,10 +119,9 @@ export default function SignUpCompleteProfileScreen() {
           }}
           error={message(errors.dob)}
         />
-        <Banner message={register.isError ? errorMessage(register.error, t) : null} />
-        <Button title={t('auth.completeSignup')} onPress={submit} loading={register.isPending} />
+        <Button style={auth.submit} iconRight="arrowRight" title={t('auth.continueCta')} onPress={submit} />
         <Button title={t('auth.signInLink')} variant="ghost" onPress={() => router.dismissTo('/login')} />
       </View>
-    </AuthScreen>
+    </RegistrationScreen>
   );
 }

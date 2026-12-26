@@ -1,12 +1,16 @@
+import { LinearGradient } from 'expo-linear-gradient';
+import { Image } from 'expo-image';
 import { router, usePathname } from 'expo-router';
-import { DrawerContentScrollView } from 'expo-router/drawer';
-import type { DrawerContentComponentProps } from 'expo-router/drawer';
-import { Pressable, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { getDrawerStatusFromState, type DrawerContentComponentProps } from 'expo-router/drawer';
+import { ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
+import { IconButton } from '@/components/IconButton';
+import { PressableScale } from '@/components/PressableScale';
 import { ThemedText } from '@/components/ThemedText';
+import { env } from '@/core/config/env';
 import { useLocale } from '@/core/i18n/useLocale';
 import { hrefForTarget } from '@/core/notifications/notificationTarget';
 import { useInvitations } from '@/features/invitations/hooks';
@@ -16,167 +20,184 @@ import { avatarSize, iconSize, makeStyles, useTheme } from '@/theme';
 import { useProviderIdentity } from '../hooks';
 import { DRAWER_MENU, menuBadge } from '../menu';
 import { AvailabilityToggle } from './AvailabilityToggle';
+import { DrawerCenter } from './CenterSwitcher';
 import { LanguageToggle } from './LanguageToggle';
 
-/** Width of the brand bar that marks the current destination. */
-const ACTIVE_BAR = 3;
-/** Count bubble diameter (matches the design's 22pt badge). */
-const COUNT_SIZE = 22;
+const LOGO = require('@assets/images/loctoreLogo2.png');
 
-const useStyles = makeStyles((theme) => ({
+const useStyles = makeStyles(theme => ({
   root: { flex: 1, backgroundColor: theme.colors.card },
-  content: { paddingBottom: theme.spacing.md, backgroundColor: theme.colors.card },
+  top: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingLeft: theme.spacing.lg, paddingRight: theme.spacing.md, paddingVertical: theme.spacing.sm,
+  },
+  logo: { width: 100, height: 32 },
+  close: { borderRadius: theme.radius.pill },
+  scroll: { flex: 1, marginBottom: theme.spacing.sm },
+  content: { paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.xxl },
   identity: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.md,
-    padding: theme.spacing.lg,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md,
+    padding: theme.spacing.md, borderRadius: theme.radius.lg, overflow: 'hidden',
   },
-  identityText: { flex: 1, minWidth: 0, gap: 1 },
+  center: { marginTop: theme.spacing.sm },
+  identityText: { flex: 1, minWidth: 0, gap: theme.spacing.xs },
   avail: {
-    marginHorizontal: theme.spacing.lg,
-    marginTop: theme.spacing.md,
-    padding: theme.spacing.md,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.surfaceMuted,
+    marginTop: theme.spacing.sm, padding: theme.spacing.md,
+    borderRadius: theme.radius.md, backgroundColor: theme.colors.background,
   },
-  group: { paddingTop: theme.spacing.md },
-  groupLabel: { letterSpacing: 1, paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.xs },
+  heading: {
+    flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md,
+    marginTop: theme.spacing.lg, marginBottom: theme.spacing.xs, paddingHorizontal: theme.spacing.sm,
+  },
+  groupLabel: { letterSpacing: 1, flexShrink: 1 },
+  rule: { flex: 1, height: 1, backgroundColor: theme.colors.borderSubtle },
   item: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.md,
-    minHeight: theme.control.iconButton,
-    // The bar is drawn inside the row (like an inset shadow), so it never shifts the content.
-    paddingLeft: theme.spacing.lg - ACTIVE_BAR,
-    paddingRight: theme.spacing.lg,
-    borderLeftWidth: ACTIVE_BAR,
-    borderLeftColor: 'transparent',
+    flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md,
+    minHeight: theme.control.inputHeight, borderRadius: theme.radius.md,
+    paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.sm,
   },
-  itemActive: { backgroundColor: theme.colors.primarySoft, borderLeftColor: theme.colors.primary },
-  itemLabel: { flex: 1 },
-  pressed: { backgroundColor: theme.colors.background },
+  itemActive: { backgroundColor: theme.colors.primarySoft },
+  itemLabel: { flex: 1, minWidth: 0 },
+  pressed: { opacity: theme.opacity.pressed },
   count: {
-    minWidth: COUNT_SIZE,
-    height: COUNT_SIZE,
-    paddingHorizontal: 6,
-    borderRadius: COUNT_SIZE / 2,
-    backgroundColor: theme.colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
+    minWidth: theme.spacing.xl, minHeight: theme.spacing.xl,
+    paddingHorizontal: theme.spacing.sm, borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.primarySoft, alignItems: 'center', justifyContent: 'center',
   },
+  countActive: { backgroundColor: theme.colors.primary },
   footer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: theme.spacing.md,
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
-    backgroundColor: theme.colors.card,
+    flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between',
+    gap: theme.spacing.sm, paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.sm,
+    borderTopWidth: 1, borderTopColor: theme.colors.borderSubtle,
   },
   signOut: {
-    marginLeft: 'auto',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.xs,
-    minHeight: theme.control.iconButton,
-    paddingHorizontal: theme.spacing.md,
-    borderRadius: theme.radius.sm,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    gap: theme.spacing.sm, minHeight: theme.control.iconButton, maxWidth: '100%',
+    paddingHorizontal: theme.spacing.md, borderRadius: theme.radius.pill,
     backgroundColor: theme.colors.dangerSurface,
   },
-  signOutPressed: { opacity: theme.opacity.pressed },
+  signOutText: { flexShrink: 1 },
 }));
 
-export function DrawerContent(props: DrawerContentComponentProps) {
+export function DrawerContent({ navigation, state }: DrawerContentComponentProps) {
+  const open = getDrawerStatusFromState(state) === 'open';
   const styles = useStyles();
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
   const { t, pick } = useLocale();
   const { signOut } = useSession();
   const pathname = usePathname();
   const identity = useProviderIdentity().data;
   const invitations = useInvitations().data;
   const liveCounts: Partial<Record<string, number>> = invitations ? { Invitations: invitations.incoming.length } : {};
-
+  const close = () => navigation.closeDrawer();
   const go = (target: string) => {
-    props.navigation.closeDrawer();
+    close();
     const href = hrefForTarget(target);
     if (href) router.navigate(href);
   };
+  const name = identity?.userName || t('mobile.titleProfile');
+  const profileLabel = pick(['Voir le profil', 'View profile']);
 
   return (
-    <View style={styles.root}>
-      <DrawerContentScrollView {...props} contentContainerStyle={styles.content}>
-        <View style={styles.identity}>
-          <Avatar name={identity?.userName} initials={identity?.initials} size={avatarSize.md} tone="brand" />
-          <View style={styles.identityText}>
-            <ThemedText weight="bold" numberOfLines={1}>
-              {identity?.userName ?? ' '}
-            </ThemedText>
-            <ThemedText variant="caption" color="textMuted" numberOfLines={1}>
-              {identity ? `${pick(identity.specialty)} · ${identity.orgLabel}` : ' '}
-            </ThemedText>
-          </View>
-        </View>
-        <View style={styles.avail}>
-          <AvailabilityToggle />
-        </View>
-        {DRAWER_MENU.map((group) => (
-          <View key={group.group[1]} style={styles.group}>
-            <ThemedText variant="caption" weight="bold" color="textSubtle" style={styles.groupLabel}>
-              {pick(group.group).toUpperCase()}
-            </ThemedText>
-            {group.items.map((item) => {
+    <SafeAreaView
+      style={styles.root}
+      edges={['top', 'left', 'bottom']}
+      accessibilityElementsHidden={!open}
+      importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
+      onAccessibilityEscape={close}
+    >
+      <View style={styles.top}>
+        <Image source={LOGO} style={styles.logo} contentFit="contain" tintColor={theme.colors.primary} accessibilityLabel="Loktoré" />
+        <IconButton icon="close" style={styles.close} accessibilityLabel={t('common.close')} onPress={close} />
+      </View>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel={profileLabel + ', ' + name}
+          onPress={() => go('Profile')}
+          style={({ pressed }) => pressed && styles.pressed}
+        >
+          <LinearGradient
+            colors={[theme.colors.brandDeep, theme.colors.brandGradient[1]]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.identity}
+          >
+            {identity ? (
+              <Avatar name={name} initials={identity.initials} size={avatarSize.md} />
+            ) : <Icon name="doctor" size={iconSize.xl} color="onBrand" />}
+            <View style={styles.identityText}>
+              <ThemedText variant="title" weight="bold" color="onBrand">{name}</ThemedText>
+              <ThemedText variant="label" color="onBrandMuted">
+                {identity ? [pick(identity.specialty), identity.orgLabel].filter(Boolean).join(' · ') : profileLabel}
+              </ThemedText>
+            </View>
+            <Icon name="chevronRight" size={iconSize.md} color="onBrand" />
+          </LinearGradient>
+        </PressableScale>
+        {open && env.authMode === 'live' ? (
+          <View style={styles.center}><DrawerCenter /></View>
+        ) : null}
+        {env.authMode === 'mock' ? (
+          <View style={styles.avail}><AvailabilityToggle showHint={false} /></View>
+        ) : null}
+        {DRAWER_MENU.map(group => (
+          <View key={group.group[1]}>
+            <View style={styles.heading}>
+              <ThemedText accessibilityRole="header" variant="caption" weight="bold" color="textMuted" style={styles.groupLabel}>
+                {pick(group.group).toUpperCase()}
+              </ThemedText>
+              <View style={styles.rule} />
+            </View>
+            {group.items.map(item => {
               const href = hrefForTarget(item.target);
               const active = typeof href === 'string' && href === pathname;
-              const badge = menuBadge(item, liveCounts);
-              const color = active ? 'primaryStrong' : 'textBody';
+              const badge = env.authMode === 'live' ? undefined : menuBadge(item, liveCounts);
+              const label = pick(item.label);
               return (
-                <Pressable
-                  key={`${group.group[1]}-${item.target}`}
+                <PressableScale
+                  key={item.target}
                   onPress={() => go(item.target)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
-                  accessibilityLabel={badge ? `${pick(item.label)} (${badge})` : pick(item.label)}
-                  style={({ pressed }) => [styles.item, active && styles.itemActive, pressed && !active && styles.pressed]}
+                  accessibilityLabel={badge ? label + ' (' + badge + ')' : label}
+                  style={({ pressed }) => [styles.item, active && styles.itemActive, pressed && styles.pressed]}
                 >
-                  <Icon name={item.icon} size={iconSize.md} color={color} />
-                  <ThemedText weight="semibold" color={color} numberOfLines={1} style={styles.itemLabel}>
-                    {pick(item.label)}
+                  <Icon name={item.icon} size={iconSize.lg} color={active ? 'primaryStrong' : 'textMuted'} />
+                  <ThemedText weight={active ? 'bold' : 'medium'} color={active ? 'primaryStrong' : 'textBody'} style={styles.itemLabel}>
+                    {label}
                   </ThemedText>
                   {badge ? (
-                    <View style={styles.count}>
-                      <ThemedText variant="caption" weight="bold" color="primaryText">
+                    <View style={[styles.count, active && styles.countActive]}>
+                      <ThemedText variant="caption" weight="bold" color={active ? 'primaryText' : 'primaryStrong'}>
                         {badge}
                       </ThemedText>
                     </View>
                   ) : null}
-                </Pressable>
+                  {active ? <Icon name="check" size={iconSize.md} color="primaryStrong" /> : null}
+                </PressableScale>
               );
             })}
           </View>
         ))}
-      </DrawerContentScrollView>
-      <View style={[styles.footer, { paddingBottom: insets.bottom + theme.spacing.md }]}>
+      </ScrollView>
+      <View style={styles.footer}>
         <LanguageToggle />
-        <Pressable
+        <PressableScale
           onPress={() => {
-            props.navigation.closeDrawer();
+            close();
             void signOut('user');
           }}
           accessibilityRole="button"
-          style={({ pressed }) => [styles.signOut, pressed && styles.signOutPressed]}
+          accessibilityLabel={t('mobile.signout')}
+          style={({ pressed }) => [styles.signOut, pressed && styles.pressed]}
         >
-          <Icon name="logout" size={18} color="danger" />
-          <ThemedText variant="label" weight="semibold" color="danger">
+          <Icon name="logout" size={iconSize.md} color="danger" />
+          <ThemedText variant="label" weight="semibold" color="danger" style={styles.signOutText}>
             {t('mobile.signout')}
           </ThemedText>
-        </Pressable>
+        </PressableScale>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }

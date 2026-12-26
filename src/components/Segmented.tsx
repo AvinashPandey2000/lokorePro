@@ -12,7 +12,7 @@ import { ThemedText } from './ThemedText';
 export interface SegmentedOption<K extends string> {
   key: K;
   label: string;
-  /** Rendered only at size "lg". */
+  /** Shown in large and stacked tabs. */
   icon?: IconName;
 }
 
@@ -20,20 +20,15 @@ export interface SegmentedProps<K extends string> {
   options: readonly SegmentedOption<K>[];
   value: K;
   onChange: (key: K) => void;
-  /** lg: role tabs on a tinted track. sm: method toggle on a bordered track. */
-  size?: 'lg' | 'sm';
+  /** Responsive tabs stack icons above labels when space is tight. Small toggles use text only. */
+  size?: 'lg' | 'sm' | 'responsive';
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }
 
 const useStyles = makeStyles((theme) => ({
-  trackLg: {
-    flexDirection: 'row',
-    backgroundColor: theme.colors.surfaceMuted,
-    borderRadius: theme.radius.md,
-    padding: theme.spacing.xs,
-  },
-  trackSm: {
+  label: { flexShrink: 1 },
+  track: {
     flexDirection: 'row',
     backgroundColor: theme.colors.surfaceMuted,
     borderRadius: theme.radius.md,
@@ -41,8 +36,8 @@ const useStyles = makeStyles((theme) => ({
   },
   item: {
     flex: 1,
-    // 40 + the track's 4pt padding; hitSlop brings the touch target to 44.
-    minHeight: 40,
+    minHeight: theme.control.iconButton,
+    paddingVertical: theme.spacing.xs,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -50,6 +45,7 @@ const useStyles = makeStyles((theme) => ({
     borderRadius: theme.radius.sm,
     paddingHorizontal: theme.spacing.sm,
   },
+  stacked: { flexDirection: 'column', gap: theme.spacing.xs, paddingHorizontal: theme.spacing.xs, paddingVertical: theme.spacing.sm },
   active: { backgroundColor: theme.colors.card, ...theme.shadow.raised },
   // The selected surface slides between items instead of jumping.
   thumb: {
@@ -75,10 +71,11 @@ export function Segmented<K extends string>({
   const styles = useStyles();
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
-  const lg = size === 'lg';
+  const lg = size !== 'sm';
   const [trackWidth, setTrackWidth] = useState(0);
   const selected = Math.max(0, options.findIndex((option) => option.key === value));
   const itemWidth = options.length > 0 ? Math.max(0, trackWidth - theme.spacing.xs * 2) / options.length : 0;
+  const stacked = size === 'responsive' && itemWidth < 144;
   const offset = useSharedValue(0);
 
   useEffect(() => {
@@ -91,7 +88,7 @@ export function Segmented<K extends string>({
 
   return (
     <View
-      style={[lg ? styles.trackLg : styles.trackSm, style]}
+      style={[styles.track, style]}
       accessibilityRole="tablist"
       accessibilityLabel={accessibilityLabel}
       onLayout={(event: LayoutChangeEvent) => setTrackWidth(event.nativeEvent.layout.width)}
@@ -105,12 +102,13 @@ export function Segmented<K extends string>({
             key={option.key}
             onPress={() => onChange(option.key)}
             accessibilityRole="tab"
+            accessibilityLabel={option.label}
             accessibilityState={{ selected: active }}
             hitSlop={2}
-            style={[styles.item, active && !measured && styles.active]}
+            style={[styles.item, stacked && styles.stacked, active && !measured && styles.active]}
           >
-            {lg && option.icon ? <Icon name={option.icon} size={18} color={color} /> : null}
-            <ThemedText weight="semibold" color={color} numberOfLines={1} align="center">
+            {lg && option.icon ? <Icon name={option.icon} size={size === 'responsive' ? theme.iconSize.md : 18} color={color} /> : null}
+            <ThemedText variant={stacked ? 'label' : 'body'} weight="semibold" color={color} style={styles.label} align="center">
               {option.label}
             </ThemedText>
           </Pressable>

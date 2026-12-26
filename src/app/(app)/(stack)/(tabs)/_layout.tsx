@@ -1,21 +1,52 @@
 import { Tabs } from 'expo-router';
+import { NativeTabs } from 'expo-router/unstable-native-tabs';
+import { Platform } from 'react-native';
 
 import { LiquidTabBar } from '@/components/shell/LiquidTabBar';
 import { useLocale } from '@/core/i18n/useLocale';
+import { fontFamily, useTheme } from '@/theme';
 
-/**
- * One binary, one role. Five slots mirroring the provider web portal's primary
- * sections: Dashboard · Appointments · Schedule · Patients · More.
- */
 export default function TabsLayout() {
-  const { t } = useLocale();
+  const { t, pick } = useLocale();
+  const { colors } = useTheme();
+  const tabs = [
+    { name: 'dashboard', label: t('mobile.tabDashboard'), sf: { default: 'house', selected: 'house.fill' } },
+    { name: 'appointments', label: pick(['RDV', 'Appointment']), sf: 'calendar' },
+    { name: 'schedule', label: t('mobile.tabSchedule'), sf: { default: 'clock', selected: 'clock.fill' } },
+    { name: 'patients', label: t('mobile.tabPatients'), sf: { default: 'person.2', selected: 'person.2.fill' } },
+    { name: 'more', label: t('mobile.tabMore'), sf: { default: 'square.grid.2x2', selected: 'square.grid.2x2.fill' } },
+  ] as const;
+
+  // UIKit owns the glass, selection lens and gestures, as in the patient app.
+  if (Platform.OS === 'ios') {
+    const labels = {
+      default: { fontFamily: fontFamily.medium, color: colors.tabIdle },
+      selected: { fontFamily: fontFamily.medium, color: colors.tabSelected },
+    };
+    return (
+      <NativeTabs
+        sidebarAdaptable={false}
+        minimizeBehavior="never"
+        blurEffect="systemUltraThinMaterial"
+        tintColor={colors.tabSelected}
+        iconColor={{ default: colors.tabIdle, selected: colors.tabSelected }}
+        labelStyle={labels}
+      >
+        {tabs.map(({ name, label, sf }) => (
+          <NativeTabs.Trigger key={name} name={name} testID={`tab-${name}`} accessibilityLabel={label} disableAutomaticContentInsets>
+            <NativeTabs.Trigger.Icon sf={sf} />
+            <NativeTabs.Trigger.Label>{label}</NativeTabs.Trigger.Label>
+          </NativeTabs.Trigger>
+        ))}
+      </NativeTabs>
+    );
+  }
+
   return (
-    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <LiquidTabBar {...props} />}>
-      <Tabs.Screen name="dashboard" options={{ tabBarLabel: t('mobile.tabDashboard') }} />
-      <Tabs.Screen name="appointments" options={{ tabBarLabel: t('mobile.tabAppts') }} />
-      <Tabs.Screen name="schedule" options={{ tabBarLabel: t('mobile.tabSchedule') }} />
-      <Tabs.Screen name="patients" options={{ tabBarLabel: t('mobile.tabPatients') }} />
-      <Tabs.Screen name="more" options={{ tabBarLabel: t('mobile.tabMore') }} />
+    <Tabs screenOptions={{ headerShown: false }} tabBar={props => <LiquidTabBar {...props} />}>
+      {tabs.map(({ name, label }) => (
+        <Tabs.Screen key={name} name={name} options={{ tabBarLabel: label }} />
+      ))}
     </Tabs>
   );
 }

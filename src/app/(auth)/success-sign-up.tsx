@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { AuthScreen } from '@/components/AuthScreen';
+import { RegistrationScreen } from '@/features/auth/components/RegistrationScreen';
 import { showToast } from '@/core/feedback/toast';
 import { useLocale } from '@/core/i18n/useLocale';
 import { useAuthFlow } from '@/features/auth/authFlow';
@@ -22,14 +22,15 @@ export default function SuccessSignUpScreen() {
   };
 
   return (
-    <AuthScreen>
+    <RegistrationScreen>
       <SuccessPanel
+        registration
         title={t('auth.accountReady')}
         body={t('auth.profileCompleted')}
         action={t('auth.goToDashboard')}
         onAction={() => void enter()}
         loading={entering}
       />
-    </AuthScreen>
+    </RegistrationScreen>
   );
 }

@@ -24,7 +24,7 @@ export interface IconButtonProps {
   badge?: number;
   /** Glyph size; defaults to `iconSize.md`. */
   glyphSize?: number;
-  variant?: 'outlined' | 'plain';
+  variant?: 'outlined' | 'plain' | 'soft';
   disabled?: boolean;
   /** Micro-interaction played on the glyph when `animationTrigger` turns truthy. */
   animation?: IconAnimation;
@@ -40,6 +40,8 @@ const useStyles = makeStyles((theme) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  soft: { backgroundColor: theme.colors.primarySoft },
+  danger: { backgroundColor: theme.colors.dangerSurface },
   outlined: { backgroundColor: theme.colors.background, borderWidth: 1, borderColor: theme.colors.border },
   pressed: { opacity: theme.opacity.pressed },
   disabled: { opacity: theme.opacity.disabled },
@@ -56,19 +58,18 @@ const useStyles = makeStyles((theme) => ({
   },
   badge: {
     position: 'absolute',
-    top: 4,
-    right: 3,
-    minWidth: 18,
-    height: 18,
-    paddingHorizontal: 5,
-    borderRadius: 9,
+    top: -theme.spacing.sm,
+    right: -theme.spacing.xs,
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: theme.spacing.xs,
+    borderRadius: theme.radius.pill,
     borderWidth: 2,
     borderColor: theme.colors.card,
     backgroundColor: theme.colors.danger,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { fontSize: 11, lineHeight: 13 },
 }));
 
 /** A 44×44 icon-only button (DESIGN_RULES §5). */
@@ -100,6 +101,7 @@ export function IconButton({
       style={({ pressed }) => [
         styles.base,
         variant === 'outlined' && styles.outlined,
+        variant === 'soft' && (color === 'danger' ? styles.danger : styles.soft),
         pressed && styles.pressed,
         disabled && styles.disabled,
         style,
@@ -113,7 +115,7 @@ export function IconButton({
       {dot ? <View style={styles.dot} /> : null}
       {badge > 0 ? (
         <View style={styles.badge} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          <ThemedText variant="tab" weight="bold" color="onBrand" style={styles.badgeText} maxFontSizeMultiplier={1}>
+          <ThemedText variant="tab" weight="bold" color="primaryText" maxFontSizeMultiplier={1}>
             {badge > 99 ? '99+' : badge}
           </ThemedText>
         </View>

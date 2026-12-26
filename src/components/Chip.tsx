@@ -16,10 +16,11 @@ export interface ChipProps {
 
 const useStyles = makeStyles((theme) => ({
   chip: {
-    height: 36,
+    minHeight: theme.control.iconButton,
+    paddingVertical: theme.spacing.xs,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: theme.spacing.sm,
     paddingHorizontal: theme.spacing.md,
     borderRadius: theme.radius.pill,
     borderWidth: theme.control.borderWidth,
@@ -30,7 +31,7 @@ const useStyles = makeStyles((theme) => ({
   pressed: { opacity: theme.opacity.pressed },
   count: {
     minWidth: 20,
-    height: 20,
+    minHeight: 20,
     paddingHorizontal: 6,
     borderRadius: 10,
     alignItems: 'center',
@@ -40,8 +41,6 @@ const useStyles = makeStyles((theme) => ({
   countActive: { backgroundColor: theme.colors.primary },
 }));
 
-// Visually 36pt; the slop keeps the touch target at 44pt.
-const CHIP_HIT_SLOP = { top: 4, bottom: 4 };
 
 /** A filter pill above lists, with an optional count bubble. */
 export function Chip({ label, count, active = false, onPress, style }: ChipProps) {
@@ -50,7 +49,6 @@ export function Chip({ label, count, active = false, onPress, style }: ChipProps
     <PressableScale
       scale="chip"
       onPress={onPress}
-      hitSlop={CHIP_HIT_SLOP}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
       accessibilityLabel={count !== undefined ? `${label} ${count}` : label}
@@ -61,7 +59,7 @@ export function Chip({ label, count, active = false, onPress, style }: ChipProps
       </ThemedText>
       {count !== undefined ? (
         <View style={[styles.count, active && styles.countActive]}>
-          <ThemedText variant="tab" weight="semibold" color={active ? 'primaryText' : 'textBody'} maxFontSizeMultiplier={1.2}>
+          <ThemedText variant="caption" weight="semibold" color={active ? 'primaryText' : 'textBody'} maxFontSizeMultiplier={1.2}>
             {count}
           </ThemedText>
         </View>

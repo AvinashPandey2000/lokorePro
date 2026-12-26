@@ -1,7 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 
-import { clearStoredApiToken, getStoredApiToken, resetSecureStorageCache, setStoredApiToken } from '../secureStorage';
+import {
+  clearStoredApiToken,
+  getStoredApiToken,
+  getStoredSession,
+  replaceStoredTokens,
+  resetSecureStorageCache,
+  setStoredApiToken,
+} from '../secureStorage';
 
 const resetSecureStore = (SecureStore as unknown as { __reset: () => void }).__reset;
 
@@ -79,5 +86,50 @@ describe('secureStorage', () => {
     await Promise.all([getStoredApiToken(), setStoredApiToken('new-session')]);
     resetSecureStorageCache();
     expect(await getStoredApiToken()).toBe('new-session');
+  });
+});
+
+it('reads pre-upgrade raw tokens and rejects incomplete session records', async () => {
+  await AsyncStorage.setItem('auth.installMarker', 'installed');
+  await SecureStore.setItemAsync('auth.apiToken', 'legacy');
+  resetSecureStorageCache();
+  expect(await getStoredApiToken()).toBe('legacy');
+  await SecureStore.setItemAsync('auth.apiToken', '{"accountId":"orphan"}');
+  resetSecureStorageCache();
+  expect(await getStoredApiToken()).toBeNull();
+  await clearStoredApiToken();
+});
+
+describe('refresh token', () => {
+  beforeEach(async () => {
+    resetSecureStore();
+    await AsyncStorage.clear();
+    resetSecureStorageCache();
+  });
+
+  it('survives a relaunch, rotates with the session and is erased on sign-out', async () => {
+    await setStoredApiToken('a1', 'account', 'r1');
+    expect(await replaceStoredTokens('a1', { token: 'a2', refreshToken: 'r2' })).toBe(true);
+    resetSecureStorageCache();
+    expect(await getStoredSession()).toEqual({ token: 'a2', accountId: 'account', refreshToken: 'r2' });
+    await clearStoredApiToken();
+    expect(await SecureStore.getItemAsync('auth.refreshToken')).toBeNull();
+    expect(await replaceStoredTokens('a2', { token: 'a3', refreshToken: 'r3' })).toBe(false);
+  });
+
+  it('never pairs a refresh token with another account', async () => {
+    await setStoredApiToken('a1', 'account', 'r1');
+    for (const value of [JSON.stringify({ accountId: 'other', refreshToken: 'r9' }), 'damaged']) {
+      await SecureStore.setItemAsync('auth.refreshToken', value);
+      resetSecureStorageCache();
+      expect(await getStoredSession()).toEqual({ token: 'a1', accountId: 'account', refreshToken: null });
+    }
+  });
+
+  it('keeps rotated tokens in memory when the Keychain write fails', async () => {
+    await setStoredApiToken('a1', 'account', 'r1');
+    jest.mocked(SecureStore.setItemAsync).mockRejectedValueOnce(new Error());
+    expect(await replaceStoredTokens('a1', { token: 'a2', refreshToken: 'r2' })).toBe(true);
+    expect(await getStoredApiToken()).toBe('a2');
   });
 });

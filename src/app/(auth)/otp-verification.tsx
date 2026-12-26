@@ -23,7 +23,7 @@ const OTP_LENGTH = 6;
 const useStyles = makeStyles((theme) => ({
   // Grows on the full-height phone card so the CTA sits in the thumb zone.
   form: { flexGrow: 1, gap: theme.spacing.md },
-  resend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, minHeight: theme.control.iconButton },
+  resend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.spacing.sm, minHeight: theme.control.iconButton },
   action: { marginTop: 'auto', paddingTop: theme.spacing.md },
 }));
 

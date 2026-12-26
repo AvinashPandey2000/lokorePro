@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import { Modal, Platform, Pressable, View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { KeyboardAvoidingView, KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TABLET_SHEET_MAX } from '@/constants/layout';
@@ -18,10 +18,13 @@ export interface SheetProps {
   closeLabel: string;
   children: ReactNode;
   contentStyle?: StyleProp<ViewStyle>;
+  /** Virtualized option lists own their scrolling. */
+  listBody?: boolean;
 }
 
 const useStyles = makeStyles((theme) => ({
   backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: theme.colors.overlay },
+  fill: { flex: 1 },
   dock: { flex: 1, justifyContent: 'flex-end' },
   dockTablet: { justifyContent: 'center', alignItems: 'center', paddingHorizontal: theme.spacing.xl },
   card: {
@@ -54,6 +57,7 @@ const useStyles = makeStyles((theme) => ({
     paddingBottom: theme.spacing.sm,
   },
   title: { flex: 1, minWidth: 0 },
+  list: { flexShrink: 1 },
   scroll: { flexGrow: 0 },
   body: { paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md, paddingBottom: theme.spacing.sm },
 }));
@@ -62,9 +66,44 @@ const useStyles = makeStyles((theme) => ({
  * Bottom sheet on phones, centred dialog card on tablets. A plain `Modal`
  * keeps it predictable across nested navigators.
  */
-export function Sheet({ visible, onClose, title, closeLabel, children, contentStyle }: SheetProps) {
+export function Sheet({ visible, onClose, title, closeLabel, children, contentStyle, listBody = false }: SheetProps) {
   const styles = useStyles();
   const isTablet = useIsTablet();
+  const avoidKeyboard = listBody && Platform.OS === 'ios';
+  const content = (
+    <SafeAreaView
+      pointerEvents="box-none"
+      edges={isTablet ? ['top', 'bottom'] : ['left', 'right']}
+      style={[styles.dock, isTablet && styles.dockTablet]}
+    >
+      <SafeAreaView
+        edges={isTablet ? [] : ['bottom']}
+        style={[styles.card, isTablet && styles.cardTablet]}
+        accessibilityViewIsModal
+      >
+        {isTablet ? null : <View style={styles.grabber} />}
+        <View style={styles.header}>
+          <ThemedText variant="title" accessibilityRole="header" style={styles.title}>
+            {title}
+          </ThemedText>
+          <IconButton icon="close" color="textMuted" accessibilityLabel={closeLabel} onPress={onClose} />
+        </View>
+        {listBody ? (
+          <View style={[styles.body, styles.list, contentStyle]}>{children}</View>
+        ) : (
+          <KeyboardAwareScrollView
+            bounces={false}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            style={styles.scroll}
+            contentContainerStyle={[styles.body, contentStyle]}
+          >
+            {children}
+          </KeyboardAwareScrollView>
+        )}
+      </SafeAreaView>
+    </SafeAreaView>
+  );
   return (
     <Modal
       visible={visible}
@@ -75,30 +114,11 @@ export function Sheet({ visible, onClose, title, closeLabel, children, contentSt
       navigationBarTranslucent
     >
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel={closeLabel} />
-      <SafeAreaView
-        pointerEvents="box-none"
-        edges={isTablet ? ['top', 'bottom'] : ['bottom']}
-        style={[styles.dock, isTablet && styles.dockTablet]}
-      >
-        <View style={[styles.card, isTablet && styles.cardTablet]} accessibilityViewIsModal>
-          {isTablet ? null : <View style={styles.grabber} />}
-          <View style={styles.header}>
-            <ThemedText variant="title" accessibilityRole="header" style={styles.title}>
-              {title}
-            </ThemedText>
-            <IconButton icon="close" color="textMuted" accessibilityLabel={closeLabel} onPress={onClose} />
-          </View>
-          <KeyboardAwareScrollView
-            bounces={false}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-            style={styles.scroll}
-            contentContainerStyle={[styles.body, contentStyle]}
-          >
-            {children}
-          </KeyboardAwareScrollView>
-        </View>
-      </SafeAreaView>
+      {avoidKeyboard ? (
+        <KeyboardAvoidingView style={styles.fill} pointerEvents="box-none" behavior="padding">
+          {content}
+        </KeyboardAvoidingView>
+      ) : content}
     </Modal>
   );
 }

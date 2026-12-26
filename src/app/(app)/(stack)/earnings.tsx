@@ -1,6 +1,9 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { env } from '@/core/config/env';
+import { EmptyState } from '@/components/EmptyState';
+import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
 import { ListRow } from '@/components/ListRow';
@@ -15,9 +18,9 @@ const useStyles = makeStyles((theme) => ({
   // Informational, not an error: warning surface, no outline (design).
   notice: {
     flexDirection: 'row',
-    gap: 10,
+    gap: theme.spacing.md,
     paddingVertical: theme.spacing.md,
-    paddingHorizontal: 14,
+    paddingHorizontal: theme.spacing.lg,
     borderRadius: theme.radius.md,
     backgroundColor: theme.colors.warningSurface,
   },
@@ -34,13 +37,30 @@ const useStyles = makeStyles((theme) => ({
 }));
 
 export default function EarningsScreen() {
+  const { t, pick } = useLocale();
+  if (env.authMode === 'mock') return <MockEarnings />;
+  return (
+    <AppShellScreen title={t('mobile.titleEarnings')} onBack={() => router.back()}>
+      <Card padded={false}>
+        <EmptyState
+          icon="wallet"
+          title={pick(['Revenus indisponibles dans l’application', 'Earnings unavailable in the app'])}
+          message={pick(['Pour consulter vos relevés ou vérifier un versement, contactez votre centre.', 'Contact your center for statements or payout details.'])}
+          action={<Button title={t('mobile.titleCenters')} variant="secondary" iconLeft="medicalHome" onPress={() => router.push('/centers')} />}
+        />
+      </Card>
+    </AppShellScreen>
+  );
+}
+
+function MockEarnings() {
   const styles = useStyles();
   const { t, pick } = useLocale();
   const earnings = useEarnings();
   return (
     <AppShellScreen title={t('mobile.titleEarnings')} subtitle={t('earnings.period')} onBack={() => router.back()}>
       <View style={styles.notice}>
-        <Icon name="info" size={18} color="warning" />
+        <Icon name="info" size={20} color="warning" />
         <ThemedText variant="label" weight="regular" color="warning" style={styles.noticeText}>
           {t('mobile.earnNotice')}
         </ThemedText>

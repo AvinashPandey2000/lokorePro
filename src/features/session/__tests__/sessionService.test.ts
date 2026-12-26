@@ -30,7 +30,7 @@ describe('session service', () => {
     resetSecureStorageCache();
     const next = createTestContext();
     await restoreSession({ dispatch: next.store.dispatch });
-    expect(next.store.getState().session.status).toBe('signedIn');
+    expect(next.store.getState().session).toMatchObject({ status: 'signedIn', userId: 'u1' });
   });
 
   it('signs in without a token in mock mode, so a relaunch returns to sign-in', async () => {

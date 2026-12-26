@@ -1,5 +1,7 @@
+import { env } from '@/core/config/env';
 import { router } from 'expo-router';
 import type { Href } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
@@ -9,16 +11,17 @@ import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
 import { IconTile } from '@/components/IconTile';
 import { ListRow } from '@/components/ListRow';
-import { SectionHeader } from '@/components/SectionHeader';
+import { useUnreadCount } from '@/features/notifications/hooks';
+import { usePortalProfile } from '@/features/provider/portalHooks';
+import { usePracticeLabels } from '@/features/provider/components/Portal';
 import { AppShellScreen } from '@/components/shell/AppShellScreen';
 import { ThemedText } from '@/components/ThemedText';
-import { LANGUAGE_META } from '@/core/i18n/languages';
 import { useLocale } from '@/core/i18n/useLocale';
 import { hrefForTarget } from '@/core/notifications/notificationTarget';
 import { useInvitations } from '@/features/invitations/hooks';
 import { LanguageToggle } from '@/features/provider/components/LanguageToggle';
 import { useProviderIdentity } from '@/features/provider/hooks';
-import { LEGACY_ROWS, menuBadge, MORE_ROWS } from '@/features/provider/menu';
+import { LEGACY_ROWS, menuBadge, MORE_GROUPS } from '@/features/provider/menu';
 import { useSession } from '@/features/session/useSession';
 import { avatarSize, makeStyles } from '@/theme';
 
@@ -30,21 +33,38 @@ const LEGACY_HREFS: Record<string, Href> = {
   LegacyNotifications: '/legacy/notifications',
 };
 
-const useStyles = makeStyles((theme) => ({
-  profile: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
+const useStyles = makeStyles(theme => ({
+  hero: {
+    backgroundColor: theme.colors.brandDeep,
+    borderColor: theme.colors.brandDeep,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+  },
   profileText: { flex: 1, minWidth: 0, gap: theme.spacing.xs },
   list: { paddingVertical: 0 },
-  langRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
-  langText: { flex: 1, minWidth: 0 },
+  row: { paddingVertical: theme.spacing.sm },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: theme.spacing.sm,
+  },
 }));
 
 export default function MoreScreen() {
   const styles = useStyles();
-  const { t, pick, lang } = useLocale();
+  const { t, pick } = useLocale();
   const { signOut } = useSession();
+  const live = env.authMode === 'live';
   const identity = useProviderIdentity().data;
+  const { profession } = usePracticeLabels(usePortalProfile(live), false);
   const incoming = useInvitations().data?.incoming;
-  const liveCounts = incoming ? { Invitations: incoming.length } : {};
+  const counts = { Notifications: useUnreadCount(), Invitations: live ? 0 : incoming?.length };
+  const [expanded, setExpanded] = useState(false);
+  const profile = t('mobile.titleProfile');
+  const name = identity?.userName || profile;
 
   const open = (target: string) => {
     const href = hrefForTarget(target) ?? LEGACY_HREFS[target];
@@ -55,67 +75,76 @@ export default function MoreScreen() {
     <AppShellScreen title={t('mobile.titleMore')} subtitle={identity?.orgLabel}>
       <Card
         elevated
+        style={styles.hero}
         onPress={() => router.push('/profile')}
-        accessibilityLabel={identity ? `${identity.userName}, ${pick(identity.specialty)} · ${identity.councilId}, ${t('mobile.mfaOn')}` : undefined}
+        accessibilityLabel={identity ? profile + ', ' + name : profile}
       >
-        <View style={styles.profile}>
-          <Avatar name={identity?.userName} initials={identity?.initials} size={avatarSize.lg} />
-          <View style={styles.profileText}>
-            <ThemedText variant="title" numberOfLines={2}>
-              {identity?.userName ?? ' '}
+        <Avatar name={name} initials={identity?.initials} size={avatarSize.lg} />
+        <View style={styles.profileText}>
+          <ThemedText variant="title" color="onBrand">
+            {name}
+          </ThemedText>
+          {identity ? (
+            <ThemedText variant="label" color="onBrandMuted">
+              {[profession || pick(identity.specialty), identity.councilId].filter(Boolean).join(' · ')}
             </ThemedText>
-            <ThemedText variant="caption" color="textMuted">
-              {identity ? `${pick(identity.specialty)} · ${identity.councilId}` : ' '}
-            </ThemedText>
-            <Badge label={t('mobile.mfaOn')} tone="success" icon="shield" />
-          </View>
-          <Icon name="chevronRight" size={22} color="textSubtle" />
+          ) : null}
+          {!live ? <Badge label={t('mobile.mfaOn')} tone="success" icon="shield" /> : null}
         </View>
+        <Icon name="chevronRight" color="onBrand" />
       </Card>
-      <Card elevated reveal={1} style={styles.list}>
-        {MORE_ROWS.map((row, index) => {
-          const badge = menuBadge(row, liveCounts);
-          return (
+      {MORE_GROUPS.map((group, index) => (
+        <Card key={index} elevated style={styles.list}>
+          {group.map((row, i) => {
+            const badge = menuBadge(row, counts);
+            return (
+              <ListRow
+                key={row.target}
+                style={styles.row}
+                title={pick(row.label)}
+                last={i === group.length - 1}
+                showChevron
+                leading={<IconTile icon={row.icon} size={avatarSize.sm} />}
+                trailing={badge ? <Badge label={badge} tone="brand" /> : undefined}
+                onPress={() => open(row.target)}
+              />
+            );
+          })}
+        </Card>
+      ))}
+      <View style={styles.actions}>
+        <LanguageToggle outlined />
+        <Button
+          title={t('mobile.signout')}
+          size="compact"
+          fullWidth={false}
+          variant="dangerSoft"
+          iconLeft="logout"
+          onPress={() => void signOut('user')}
+        />
+      </View>
+      <Button
+        title={t('legacy.sectionTitle')}
+        size="compact"
+        variant="ghost"
+        iconRight={expanded ? 'chevronUp' : 'chevronDown'}
+        accessibilityState={{ expanded }}
+        onPress={() => setExpanded(!expanded)}
+      />
+      {expanded ? (
+        <Card style={styles.list}>
+          {LEGACY_ROWS.map((row, index) => (
             <ListRow
               key={row.target}
               title={pick(row.label)}
-              subtitle={row.sub ? pick(row.sub) : undefined}
-              last={index === MORE_ROWS.length - 1}
+              last={index === LEGACY_ROWS.length - 1}
               showChevron
-              leading={<IconTile icon={row.icon} size={40} />}
-              trailing={badge ? <Badge label={badge} tone="brand" /> : undefined}
+              leading={<IconTile icon={row.icon} tone="muted" />}
               onPress={() => open(row.target)}
             />
-          );
-        })}
-      </Card>
-      {/* Design: a soft danger-outlined pill; the shared Button has no such variant yet. */}
-      <Button title={t('mobile.signout')} variant="dangerSoft" iconLeft="logout" onPress={() => void signOut('user')} />
-      <Card elevated reveal={2}>
-        <View style={styles.langRow}>
-          <IconTile icon="translate" />
-          <View style={styles.langText}>
-            <ThemedText weight="semibold">{t('mobile.language')}</ThemedText>
-            <ThemedText variant="caption" color="textMuted">
-              {LANGUAGE_META[lang].nativeName}
-            </ThemedText>
-          </View>
-          <LanguageToggle />
-        </View>
-      </Card>
-      <Card elevated reveal={3}>
-        <SectionHeader title={t('legacy.sectionTitle')} subtitle={t('legacy.sectionSubtitle')} />
-        {LEGACY_ROWS.map((row, index) => (
-          <ListRow
-            key={row.target}
-            title={pick(row.label)}
-            last={index === LEGACY_ROWS.length - 1}
-            showChevron
-            leading={<IconTile icon={row.icon} tone="muted" />}
-            onPress={() => open(row.target)}
-          />
-        ))}
-      </Card>
+          ))}
+        </Card>
+      ) : null}
     </AppShellScreen>
   );
 }

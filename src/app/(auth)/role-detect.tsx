@@ -19,7 +19,7 @@ const useStyles = makeStyles((theme) => ({
   // Grows on the full-height phone card so the CTA sits in the thumb zone.
   body: { flexGrow: 1, gap: theme.spacing.md },
   idRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
-  idText: { flex: 1, minWidth: 0, gap: 2 },
+  idText: { flex: 1, minWidth: 0, gap: theme.spacing.xs },
   details: { paddingVertical: theme.spacing.xs },
   row: {
     flexDirection: 'row',

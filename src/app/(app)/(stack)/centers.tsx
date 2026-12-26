@@ -1,3 +1,5 @@
+import { env } from '@/core/config/env';
+import { PortalCenters } from '@/features/provider/components/Portal';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
@@ -19,7 +21,7 @@ import { makeStyles } from '@/theme';
 const useStyles = makeStyles((theme) => ({
   card: { gap: theme.spacing.md },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.md },
-  headText: { flex: 1, minWidth: 0, gap: 3 },
+  headText: { flex: 1, minWidth: 0, gap: theme.spacing.xs },
   meta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing.lg, rowGap: theme.spacing.xs },
   foot: {
     flexDirection: 'row',
@@ -30,10 +32,14 @@ const useStyles = makeStyles((theme) => ({
     borderTopWidth: 1,
     borderTopColor: theme.colors.borderSubtle,
   },
-  visibility: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
+  visibility: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, flexShrink: 1 },
 }));
 
 export default function CentersScreen() {
+  return env.authMode === 'live' ? <PortalCenters /> : <MockCentersScreen />;
+}
+
+function MockCentersScreen() {
   const styles = useStyles();
   const { t, pick } = useLocale();
   const centers = useCenters();
@@ -76,7 +82,7 @@ export default function CentersScreen() {
                   </View>
                   <View style={styles.foot}>
                     <View style={styles.visibility} accessible accessibilityLabel={`${t('centers.visibility')}: ${visibility}`}>
-                      <Icon name={center.visible ? 'eye' : 'eyeOff'} size={18} color="textBody" />
+                      <Icon name={center.visible ? 'eye' : 'eyeOff'} size={20} color="textBody" />
                       <ThemedText variant="label" color="textBody">
                         {visibility}
                       </ThemedText>

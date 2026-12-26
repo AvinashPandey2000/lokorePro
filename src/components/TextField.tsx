@@ -1,6 +1,6 @@
 import { forwardRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Platform, Pressable, TextInput, View } from 'react-native';
 import type { StyleProp, TextInputProps, ViewStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -24,6 +24,7 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   leftIcon?: IconName;
   disabled?: boolean;
   containerStyle?: StyleProp<ViewStyle>;
+  variant?: 'default' | 'prominent';
   /** Taller multi-line field. */
   multiline?: boolean;
 }
@@ -33,7 +34,8 @@ const useStyles = makeStyles((theme) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
   fieldWrap: { flex: 1, minWidth: 0, justifyContent: 'center' },
   input: {
-    ...theme.typography.body,
+    fontFamily: theme.typography.body.fontFamily,
+    fontSize: theme.typography.body.fontSize,
     includeFontPadding: false,
     minHeight: theme.control.inputHeight,
     borderWidth: theme.control.borderWidth,
@@ -44,8 +46,13 @@ const useStyles = makeStyles((theme) => ({
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.border,
   },
+  prominent: { minHeight: theme.control.inputHeight + theme.spacing.xs, borderColor: theme.colors.borderStrong },
+  // Let UITextField centre the font and caret using native single-line metrics.
+  bodyLineHeight: { lineHeight: theme.typography.body.lineHeight },
   multiline: { minHeight: 96, textAlignVertical: 'top', paddingTop: theme.spacing.md },
-  withLeftIcon: { paddingLeft: 42 },
+  search: { minHeight: theme.control.inputHeight + theme.spacing.xs, borderWidth: 1, paddingLeft: theme.spacing.lg + theme.iconSize.lg + theme.spacing.sm },
+  searchIcon: { left: theme.spacing.lg },
+  withLeftIcon: { paddingLeft: theme.spacing.md + theme.iconSize.md + theme.spacing.sm },
   withToggle: { paddingRight: 48 },
   focused: { borderColor: theme.colors.primary },
   invalid: { borderColor: theme.colors.danger, backgroundColor: theme.colors.dangerSurface },
@@ -71,6 +78,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
     disabled = false,
     secureTextEntry,
     containerStyle,
+    variant = 'default',
     multiline = false,
     onFocus,
     onBlur,
@@ -85,11 +93,13 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(!!secureTextEntry);
   const invalid = !!error;
+  const search = leftIcon === 'search';
+  const clearable = search && !disabled && !secureTextEntry && !!props.value && !!props.onChangeText;
 
   return (
     <View style={[styles.container, containerStyle]}>
       {label ? (
-        <ThemedText variant="label" color="text">
+        <ThemedText variant="label" weight="semibold" color="textBody">
           {label}
         </ThemedText>
       ) : null}
@@ -97,8 +107,8 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
         {leftSlot}
         <View style={styles.fieldWrap}>
           {leftIcon ? (
-            <View style={styles.leftIcon} pointerEvents="none">
-              <Icon name={leftIcon} size={20} color={focused ? 'primary' : 'textSubtle'} />
+            <View style={[styles.leftIcon, search && styles.searchIcon]} pointerEvents="none">
+              <Icon name={leftIcon} size={search ? theme.iconSize.lg : theme.iconSize.md} color={focused || search ? 'primaryStrong' : 'textMuted'} />
             </View>
           ) : null}
           <TextInput
@@ -122,15 +132,23 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
             }}
             style={[
               styles.input,
+              (multiline || Platform.OS !== 'ios') && styles.bodyLineHeight,
+              variant === 'prominent' && styles.prominent,
               multiline && styles.multiline,
               leftIcon && styles.withLeftIcon,
-              secureTextEntry && styles.withToggle,
+              search && styles.search,
+              (secureTextEntry || clearable) && styles.withToggle,
               focused && styles.focused,
               invalid && styles.invalid,
               disabled && styles.disabled,
             ]}
             {...props}
           />
+          {clearable ? (
+            <Pressable onPress={() => props.onChangeText?.('')} accessibilityRole="button" accessibilityLabel={t('common.clearSearch')} style={styles.toggle}>
+              <Icon name="closeCircle" size={theme.iconSize.md} color="textMuted" />
+            </Pressable>
+          ) : null}
           {secureTextEntry ? (
             <Pressable
               onPress={() => setHidden((value) => !value)}

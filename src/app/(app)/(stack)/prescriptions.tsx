@@ -1,3 +1,5 @@
+import { env } from '@/core/config/env';
+import { ProviderAgenda } from '@/features/appointments/components/ProviderAgenda';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -32,7 +34,7 @@ import { makeStyles } from '@/theme';
 const useStyles = makeStyles((theme) => ({
   filterScroll: { flexGrow: 0 },
   filters: { gap: theme.spacing.sm },
-  kpi: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: theme.spacing.md },
+  kpi: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, padding: theme.spacing.md },
   kpiText: { flex: 1, minWidth: 0 },
   list: { paddingVertical: theme.spacing.xs },
   listHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: theme.spacing.sm, paddingTop: theme.spacing.md, paddingBottom: theme.spacing.xs },
@@ -40,6 +42,10 @@ const useStyles = makeStyles((theme) => ({
 }));
 
 export default function PrescriptionsScreen() {
+  return env.authMode === 'live' ? <ProviderAgenda prescriptions /> : <MockPrescriptionsScreen />;
+}
+
+function MockPrescriptionsScreen() {
   const styles = useStyles();
   const { t, pick } = useLocale();
   const { patientId } = useLocalSearchParams<{ patientId?: string }>();

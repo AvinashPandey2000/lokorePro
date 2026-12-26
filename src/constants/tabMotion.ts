@@ -1,6 +1,7 @@
 /** Liquid-tab geometry and spring tuning. Distances use the theme's spacing. */
 export const TAB_MOTION = {
-  restingWidth: 0.94,
+  chipWidth: 56,
+  chipHeight: 32,
   maxStretch: 0.3,
   pressStretch: 0.08,
   pressSquash: 0.06,

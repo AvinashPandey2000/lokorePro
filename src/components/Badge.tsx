@@ -18,7 +18,7 @@ export interface BadgeProps {
   style?: StyleProp<ViewStyle>;
 }
 
-const TONES: Record<BadgeTone, { bg: ColorRole; fg: ColorRole }> = {
+export const badgeColors: Record<BadgeTone, { bg: ColorRole; fg: ColorRole }> = {
   neutral: { bg: 'surfaceMuted', fg: 'textBody' },
   success: { bg: 'successSurface', fg: 'primaryStrong' },
   warning: { bg: 'warningSurface', fg: 'warning' },
@@ -28,13 +28,15 @@ const TONES: Record<BadgeTone, { bg: ColorRole; fg: ColorRole }> = {
 };
 
 const useStyles = makeStyles((theme) => ({
+  text: { flexShrink: 1 },
   base: {
+    maxWidth: '100%',
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.xs,
     paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 2,
+    paddingVertical: theme.spacing.xs,
     borderRadius: theme.radius.pill,
   },
 }));
@@ -43,11 +45,11 @@ const useStyles = makeStyles((theme) => ({
 export function Badge({ label, tone = 'neutral', icon, style }: BadgeProps) {
   const theme = useTheme();
   const styles = useStyles();
-  const { bg, fg } = TONES[tone];
+  const { bg, fg } = badgeColors[tone];
   return (
     <View style={[styles.base, { backgroundColor: theme.colors[bg] }, style]}>
       {icon ? <Icon name={icon} size={iconSize.xs} color={fg} /> : null}
-      <ThemedText variant="caption" weight="semibold" color={fg} numberOfLines={1}>
+      <ThemedText variant="caption" weight="semibold" color={fg} style={styles.text}>
         {label}
       </ThemedText>
     </View>

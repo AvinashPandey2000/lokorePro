@@ -17,6 +17,7 @@ export type AppErrorKind =
   | 'validation'
   | 'unauthorized'
   | 'forbidden'
+  | 'providerAccess'
   | 'notFound'
   | 'rateLimited'
   | 'server'
@@ -83,6 +84,7 @@ export const APP_ERROR_MESSAGE_KEYS: Record<AppErrorKind, string> = {
   validation: 'errors.validation',
   unauthorized: 'errors.sessionExpired',
   forbidden: 'errors.sessionExpired',
+  providerAccess: 'errors.providerAccess',
   notFound: 'errors.notFound',
   rateLimited: 'errors.rateLimited',
   server: 'errors.server',

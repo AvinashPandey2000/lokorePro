@@ -21,7 +21,7 @@ export const scheduleKeys = {
 
 export const getScheduleSites = (): Promise<ScheduleSite[]> => mockRequest(() => mockBackend.scheduleSites());
 
-export const getScheduleBlocks = (siteKey: string): Promise<ScheduleBlock[][]> =>
-  mockRequest(() => mockBackend.scheduleBlocks(siteKey));
+export const getScheduleBlocks = (siteKey: string, days: string[]): Promise<ScheduleBlock[][]> =>
+  mockRequest(() => mockBackend.scheduleBlocks(siteKey, days));
 
-export const addAvailability = (_input: AvailabilityInput): Promise<void> => mockRequest(() => undefined);
+export const addAvailability = (input: AvailabilityInput): Promise<void> => mockRequest(() => mockBackend.addAvailability(input));

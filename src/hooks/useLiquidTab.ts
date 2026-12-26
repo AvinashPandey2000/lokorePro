@@ -91,7 +91,7 @@ export const useLiquidTab = ({ selectedIndex, count, onSelect }: LiquidTabOption
     });
 
   const bubbleStyle = useAnimatedStyle(() => {
-    const base = itemWidth * TAB_MOTION.restingWidth;
+    const base = Math.min(itemWidth, TAB_MOTION.chipWidth);
     const stretch = reducedMotion
       ? 0
       : Math.min(Math.abs(leading.get() - trailing.get()), itemWidth * TAB_MOTION.maxStretch);

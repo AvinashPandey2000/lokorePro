@@ -1,6 +1,6 @@
 import { Children } from 'react';
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 
 import { useIsTablet } from '@/hooks/useIsTablet';
@@ -30,7 +30,10 @@ const useStyles = makeStyles((theme) => ({
 export function FluidGrid({ children, phoneCols = 2, tabletCols = 4, style }: FluidGridProps) {
   const styles = useStyles();
   const isTablet = useIsTablet();
-  const itemStyle = styles[isTablet ? tabletCols : phoneCols];
+  const { width, fontScale } = useWindowDimensions();
+  const readableWidth = width / Math.max(1, fontScale);
+  const cols = isTablet ? tabletCols : phoneCols;
+  const itemStyle = styles[readableWidth < 340 ? 1 : readableWidth < 600 && cols > 2 ? 2 : cols];
   return (
     <View style={[styles.grid, style]}>
       {Children.map(children, (child) => (child === null || child === false ? null : <View style={itemStyle}>{child}</View>))}

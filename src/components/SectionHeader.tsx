@@ -15,11 +15,11 @@ export interface SectionHeaderProps {
 }
 
 const useStyles = makeStyles((theme) => ({
-  block: { gap: 2, marginBottom: theme.spacing.xs },
+  block: { gap: theme.spacing.xs },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm },
   title: { flex: 1, minWidth: 0 },
   action: {
-    paddingVertical: 6,
+    paddingVertical: theme.spacing.xs,
     maxWidth: '45%',
     justifyContent: 'center',
     alignItems: 'flex-end',
@@ -27,7 +27,7 @@ const useStyles = makeStyles((theme) => ({
 }));
 
 // The link is visually compact; the slop keeps its touch target at 44pt.
-const ACTION_HIT_SLOP = { top: 8, bottom: 8, left: 12, right: 12 };
+const ACTION_HIT_SLOP = { top: 10, bottom: 10, left: 12, right: 12 };
 
 export function SectionHeader({ title, subtitle, actionLabel, onActionPress, style }: SectionHeaderProps) {
   const styles = useStyles();
@@ -39,7 +39,7 @@ export function SectionHeader({ title, subtitle, actionLabel, onActionPress, sty
         </ThemedText>
         {actionLabel && onActionPress ? (
           <Pressable onPress={onActionPress} accessibilityRole="button" hitSlop={ACTION_HIT_SLOP} style={styles.action}>
-            <ThemedText variant="label" weight="semibold" color="primary" numberOfLines={1}>
+            <ThemedText variant="label" weight="semibold" color="primaryStrong" align="right">
               {actionLabel}
             </ThemedText>
           </Pressable>

@@ -1,6 +1,7 @@
 import { DrawerActions } from 'expo-router/react-navigation';
-import { router, useNavigation } from 'expo-router';
-import type { ReactNode } from 'react';
+import { router, useIsFocused, useNavigation } from 'expo-router';
+import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
+import type { ReactNode, Ref } from 'react';
 import { View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
@@ -17,7 +18,7 @@ import { useTabBarClearance } from './LiquidTabBar';
 
 // The standard app-shell frame: header (menu or back + bell) + optional chrome
 // (sub-tabs, filters) + scrolling body, in a centred 720pt column on tablets.
-// Tab screens scroll behind the floating tab bar, so they reserve its height.
+// Scroll behind the floating bar, with enough trailing space to expose the last control.
 
 export interface AppShellScreenProps {
   title: string;
@@ -26,6 +27,9 @@ export interface AppShellScreenProps {
   onBack?: () => void;
   hideBell?: boolean;
   chrome?: ReactNode;
+  /** Fixed action area inside the screen safe area and tablet column. */
+  footer?: ReactNode;
+  scrollRef?: Ref<KeyboardAwareScrollViewRef>;
   scrollable?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
   /** Rendered outside the scroll body (sheets, dialogs). */
@@ -35,11 +39,11 @@ export interface AppShellScreenProps {
 
 const useStyles = makeStyles((theme) => ({
   root: { flex: 1, backgroundColor: theme.colors.background },
-  headerBand: { backgroundColor: theme.colors.card, borderBottomWidth: 1, borderBottomColor: theme.colors.border },
+  headerBand: { backgroundColor: theme.colors.card, borderBottomWidth: 1, borderBottomColor: theme.colors.borderSubtle },
   column: { width: '100%', alignSelf: 'center' },
   columnTablet: { maxWidth: TABLET_CONTENT_MAX },
   fill: { flex: 1 },
-  body: { padding: theme.spacing.lg, gap: theme.spacing.md, paddingBottom: theme.spacing.xl },
+  body: { padding: theme.spacing.lg, gap: theme.spacing.lg, paddingBottom: theme.spacing.xl },
 }));
 
 export function AppShellScreen({
@@ -48,6 +52,8 @@ export function AppShellScreen({
   onBack,
   hideBell = false,
   chrome,
+  footer,
+  scrollRef,
   scrollable = true,
   contentStyle,
   overlay,
@@ -55,17 +61,19 @@ export function AppShellScreen({
 }: AppShellScreenProps) {
   const styles = useStyles();
   const navigation = useNavigation();
+  const focused = useIsFocused();
   const { t } = useLocale();
   const isTablet = useIsTablet();
   const unread = useUnreadCount();
   const tabClearance = useTabBarClearance();
   const isTabScreen = !onBack;
   const column = [styles.column, isTablet && styles.columnTablet];
-  const bodyStyle = [styles.body, isTabScreen && { paddingBottom: tabClearance }, contentStyle];
+  const tabInset = isTabScreen ? { paddingBottom: tabClearance + styles.body.paddingBottom } : undefined;
+  const bodyStyle = [styles.body, contentStyle, tabInset];
 
   return (
-    <SafeAreaView style={styles.root} edges={isTabScreen ? ['top', 'left', 'right'] : ['top', 'left', 'right', 'bottom']}>
-      <View style={styles.headerBand}>
+    <View style={styles.root} accessibilityElementsHidden={!focused} importantForAccessibility={focused ? 'auto' : 'no-hide-descendants'}>
+      <SafeAreaView testID="shell-header" style={styles.headerBand} edges={['top', 'left', 'right']}>
         <View style={column}>
           <AppHeader
             title={title}
@@ -79,23 +87,28 @@ export function AppShellScreen({
             bellLabel={t('mobile.titleNotifs')}
           />
         </View>
-      </View>
-      <View style={[column, styles.fill]}>
-        {chrome}
-        {scrollable ? (
-          <KeyboardAwareScrollView
-            style={styles.fill}
-            contentContainerStyle={bodyStyle}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            {children}
-          </KeyboardAwareScrollView>
-        ) : (
-          <View style={[styles.fill, bodyStyle]}>{children}</View>
-        )}
-      </View>
+      </SafeAreaView>
+      <SafeAreaView style={styles.fill} edges={isTabScreen ? ['left', 'right'] : ['left', 'right', 'bottom']}>
+        <View style={[column, styles.fill]}>
+          {chrome}
+          {scrollable ? (
+            <KeyboardAwareScrollView
+              ref={scrollRef}
+              testID="shell-scroll"
+              style={styles.fill}
+              contentContainerStyle={bodyStyle}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              {children}
+            </KeyboardAwareScrollView>
+          ) : (
+            <View style={[styles.fill, bodyStyle]}>{children}</View>
+          )}
+          {footer}
+        </View>
+      </SafeAreaView>
       {overlay}
-    </SafeAreaView>
+    </View>
   );
 }

@@ -1,5 +1,5 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import type { ComponentProps } from 'react';
+import createIconSet from '@expo/vector-icons/createIconSet';
+import { iconGlyphs } from './iconGlyphs';
 import type { StyleProp, TextStyle } from 'react-native';
 
 import { useTheme } from '@/theme';
@@ -10,19 +10,32 @@ import type { ColorRole } from '@/theme';
 // visual refresh is a one-file change. `filled` picks the solid glyph (focused
 // tab, selected state).
 
-type GlyphName = ComponentProps<typeof MaterialCommunityIcons>['name'];
+// Keep Expo's font and family, but ship only the lookup entries this app uses.
+const MaterialCommunityIcons = createIconSet(
+  iconGlyphs,
+  'material-community',
+  require('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/MaterialCommunityIcons.ttf'),
+);
+type GlyphName = keyof typeof iconGlyphs;
 
 const GLYPHS = {
   home: ['home-outline', 'home'],
   grid: ['view-grid-outline', 'view-grid'],
   moreGrid: ['dots-grid', 'dots-grid'],
   calendar: ['calendar-blank-outline', 'calendar-blank'],
+  calendarPlus: ['calendar-plus-outline', 'calendar-plus'],
+  calendarMinus: ['calendar-minus-outline', 'calendar-minus'],
   calendarCheck: ['calendar-check-outline', 'calendar-check'],
   calendarWeek: ['calendar-week', 'calendar-week'],
   clock: ['clock-outline', 'clock'],
+  clockStart: ['clock-start', 'clock-start'],
+  clockEnd: ['clock-end', 'clock-end'],
   clockPlus: ['clock-plus-outline', 'clock-plus'],
   users: ['account-multiple-outline', 'account-multiple'],
   patientGroup: ['account-group-outline', 'account-group'],
+  globe: ['earth', 'earth'],
+  userDetails: ['account-details-outline', 'account-details'],
+  noShow: ['account-off-outline', 'account-off'],
   user: ['account-outline', 'account'],
   building: ['office-building-outline', 'office-building'],
   mapPin: ['map-marker-outline', 'map-marker'],
@@ -42,6 +55,7 @@ const GLYPHS = {
   check: ['check', 'check'],
   checkCircle: ['check-circle-outline', 'check-circle'],
   logout: ['logout', 'logout'],
+  trash: ['trash-can-outline', 'trash-can'],
   edit: ['pencil-outline', 'pencil'],
   shield: ['shield-check-outline', 'shield-check'],
   lock: ['lock-outline', 'lock'],
@@ -54,6 +68,7 @@ const GLYPHS = {
   star: ['star-outline', 'star'],
   ratingStar: ['star', 'star'],
   medicalHome: ['hospital-building', 'hospital-building'],
+  filter: ['filter-variant', 'filter-variant'],
   list: ['format-list-bulleted', 'format-list-bulleted'],
   menu: ['menu', 'menu'],
   chat: ['chat-outline', 'chat'],
@@ -68,6 +83,8 @@ const GLYPHS = {
   info: ['information-outline', 'information'],
   warningTriangle: ['alert-outline', 'alert'],
   alertCircle: ['alert-circle-outline', 'alert-circle'],
+  sunrise: ['weather-sunset-up', 'weather-sunset-up'],
+  moon: ['weather-night', 'weather-night'],
   sun: ['white-balance-sunny', 'white-balance-sunny'],
   heart: ['heart-outline', 'heart'],
   eye: ['eye-outline', 'eye'],

@@ -15,4 +15,7 @@ export const revealEntering = (index = 0) =>
     .reduceMotion(ReduceMotion.System);
 
 /** Opacity-only entrance for elements that must not move (banners, empty states). */
-export const fadeEntering = () => FadeIn.duration(motion.duration.base).reduceMotion(ReduceMotion.System);
+export const fadeEntering = (index = 0) =>
+  FadeIn.duration(motion.duration.base)
+    .delay(Math.min(index, motion.staggerMax) * motion.stagger)
+    .reduceMotion(ReduceMotion.System);

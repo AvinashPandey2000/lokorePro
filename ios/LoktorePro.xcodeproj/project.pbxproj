@@ -29,21 +29,21 @@
 		13B07F961A680F5B00A75B9A /* LoktorePro.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LoktorePro.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = LoktorePro/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = LoktorePro/Info.plist; sourceTree = "<group>"; };
-		183D26E91FC241A9A8AC2EB3 /* Commissioner-Medium.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Commissioner-Medium.ttf"; path = "../assets/fonts/Commissioner-Medium.ttf"; sourceTree = "<group>"; };
-		213731E227034537B8A6D6FA /* Commissioner-Thin.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Commissioner-Thin.ttf"; path = "../assets/fonts/Commissioner-Thin.ttf"; sourceTree = "<group>"; };
-		2889E3712C29447A9DD6E443 /* Commissioner-Black.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Commissioner-Black.ttf"; path = "../assets/fonts/Commissioner-Black.ttf"; sourceTree = "<group>"; };
-		38046BAFD69FC33B1E0C579A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; name = PrivacyInfo.xcprivacy; path = LoktorePro/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		183D26E91FC241A9A8AC2EB3 /* Commissioner-Medium.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 507475245577; includeInIndex = 0; lastKnownFileType = unknown; name = "Commissioner-Medium.ttf"; path = "../assets/fonts/Commissioner-Medium.ttf"; sourceTree = "<group>"; };
+		213731E227034537B8A6D6FA /* Commissioner-Thin.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 507475245577; includeInIndex = 0; lastKnownFileType = unknown; name = "Commissioner-Thin.ttf"; path = "../assets/fonts/Commissioner-Thin.ttf"; sourceTree = "<group>"; };
+		2889E3712C29447A9DD6E443 /* Commissioner-Black.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 507475245577; includeInIndex = 0; lastKnownFileType = unknown; name = "Commissioner-Black.ttf"; path = "../assets/fonts/Commissioner-Black.ttf"; sourceTree = "<group>"; };
+		38046BAFD69FC33B1E0C579A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = LoktorePro/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		6A6DA31DE897559F163AEF72 /* Pods-LoktorePro.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-LoktorePro.release.xcconfig"; path = "Target Support Files/Pods-LoktorePro/Pods-LoktorePro.release.xcconfig"; sourceTree = "<group>"; };
-		6B898E11C7234A30B8549996 /* Commissioner-SemiBold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Commissioner-SemiBold.ttf"; path = "../assets/fonts/Commissioner-SemiBold.ttf"; sourceTree = "<group>"; };
-		7B63D1D110FA4D189E336694 /* Commissioner-Light.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Commissioner-Light.ttf"; path = "../assets/fonts/Commissioner-Light.ttf"; sourceTree = "<group>"; };
+		6B898E11C7234A30B8549996 /* Commissioner-SemiBold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 507475245577; includeInIndex = 0; lastKnownFileType = unknown; name = "Commissioner-SemiBold.ttf"; path = "../assets/fonts/Commissioner-SemiBold.ttf"; sourceTree = "<group>"; };
+		7B63D1D110FA4D189E336694 /* Commissioner-Light.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 507475245577; includeInIndex = 0; lastKnownFileType = unknown; name = "Commissioner-Light.ttf"; path = "../assets/fonts/Commissioner-Light.ttf"; sourceTree = "<group>"; };
 		9C12C2B7EC1A81D85D4DCF8F /* Pods-LoktorePro.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-LoktorePro.debug.xcconfig"; path = "Target Support Files/Pods-LoktorePro/Pods-LoktorePro.debug.xcconfig"; sourceTree = "<group>"; };
 		AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = SplashScreen.storyboard; path = LoktorePro/SplashScreen.storyboard; sourceTree = "<group>"; };
-		B2DA524D0D4C4557966B591D /* Commissioner-Bold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Commissioner-Bold.ttf"; path = "../assets/fonts/Commissioner-Bold.ttf"; sourceTree = "<group>"; };
+		B2DA524D0D4C4557966B591D /* Commissioner-Bold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 507475245577; includeInIndex = 0; lastKnownFileType = unknown; name = "Commissioner-Bold.ttf"; path = "../assets/fonts/Commissioner-Bold.ttf"; sourceTree = "<group>"; };
 		B94F904CA85485C6A069E205 /* ExpoModulesProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExpoModulesProvider.swift; path = "Pods/Target Support Files/Pods-LoktorePro/ExpoModulesProvider.swift"; sourceTree = "<group>"; };
 		BB2F792C24A3F905000567C9 /* Expo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Expo.plist; sourceTree = "<group>"; };
-		BB3FE3064B8B44218987DF65 /* Commissioner-ExtraBold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Commissioner-ExtraBold.ttf"; path = "../assets/fonts/Commissioner-ExtraBold.ttf"; sourceTree = "<group>"; };
-		BC6ABF0448EA4A9E9C68015E /* Commissioner-ExtraLight.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Commissioner-ExtraLight.ttf"; path = "../assets/fonts/Commissioner-ExtraLight.ttf"; sourceTree = "<group>"; };
-		E62EEC24A7CB484FA515355E /* Commissioner-Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Commissioner-Regular.ttf"; path = "../assets/fonts/Commissioner-Regular.ttf"; sourceTree = "<group>"; };
+		BB3FE3064B8B44218987DF65 /* Commissioner-ExtraBold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 507475245577; includeInIndex = 0; lastKnownFileType = unknown; name = "Commissioner-ExtraBold.ttf"; path = "../assets/fonts/Commissioner-ExtraBold.ttf"; sourceTree = "<group>"; };
+		BC6ABF0448EA4A9E9C68015E /* Commissioner-ExtraLight.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 507475245577; includeInIndex = 0; lastKnownFileType = unknown; name = "Commissioner-ExtraLight.ttf"; path = "../assets/fonts/Commissioner-ExtraLight.ttf"; sourceTree = "<group>"; };
+		E62EEC24A7CB484FA515355E /* Commissioner-Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 507475245577; includeInIndex = 0; lastKnownFileType = unknown; name = "Commissioner-Regular.ttf"; path = "../assets/fonts/Commissioner-Regular.ttf"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 		F11748412D0307B40044C1D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = LoktorePro/AppDelegate.swift; sourceTree = "<group>"; };
 		F11748442D0722820044C1D9 /* LoktorePro-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "LoktorePro-Bridging-Header.h"; path = "LoktorePro/LoktorePro-Bridging-Header.h"; sourceTree = "<group>"; };
@@ -107,7 +107,6 @@
 				2889E3712C29447A9DD6E443 /* Commissioner-Black.ttf */,
 			);
 			name = Resources;
-			path = "";
 			sourceTree = "<group>";
 		};
 		832341AE1AAA6A7D00B99B32 /* Libraries */ = {
@@ -164,7 +163,6 @@
 				9C12C2B7EC1A81D85D4DCF8F /* Pods-LoktorePro.debug.xcconfig */,
 				6A6DA31DE897559F163AEF72 /* Pods-LoktorePro.release.xcconfig */,
 			);
-			name = Pods;
 			path = Pods;
 			sourceTree = "<group>";
 		};

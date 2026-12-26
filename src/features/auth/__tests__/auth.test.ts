@@ -1,7 +1,10 @@
 import { extractSession, isOtpIntent } from '../model';
 
 jest.mock('@/core/api/client', () => ({
-  postJson: jest.fn(async () => ({ accessToken: 'live-token', userId: 'u1' })),
+  postJson: jest.fn(async () => ({
+    accessToken: 'live-token',
+    account: { id: 'u1', roles: ['HEALTHCARE_PROFESSIONAL'] },
+  })),
   getJson: jest.fn(),
 }));
 
@@ -38,21 +41,34 @@ describe('auth service', () => {
     const service = loadService('mock');
     const { postJson } = jest.requireMock<typeof import('@/core/api/client')>('@/core/api/client');
     jest.mocked(postJson).mockClear();
-    expect(await service.login({ identifier: 'a@b.c', password: 'abcd1234', persist: true })).toEqual({ token: null, userId: null });
+    expect(await service.login({ identifier: 'a@b.c', password: 'abcd1234', persist: true })).toEqual({
+      token: null,
+      userId: null,
+    });
     expect(await service.verifyOtp('123456')).toEqual({ token: null, userId: null });
     await service.registerPushToken('device');
     expect(postJson).not.toHaveBeenCalled();
   });
 
-  it('calls the identity endpoints in live mode, sending email or mobile', async () => {
+  it('calls the identity endpoints in live mode, sending email and rejecting unsupported phone login', async () => {
     const service = loadService('live');
     const { postJson } = jest.requireMock<typeof import('@/core/api/client')>('@/core/api/client');
     jest.mocked(postJson).mockClear();
-    expect(await service.login({ identifier: 'a@b.c', password: 'abcd1234', persist: true })).toEqual({ token: 'live-token', userId: 'u1' });
-    expect(postJson).toHaveBeenLastCalledWith('/loktore-identity/api/v2/auth/login', { email: 'a@b.c', password: 'abcd1234' });
-    await service.login({ identifier: '+22670123456', password: 'abcd1234', persist: false });
-    expect(postJson).toHaveBeenLastCalledWith('/loktore-identity/api/v2/auth/login', { mobile: '+22670123456', password: 'abcd1234' });
+    expect(await service.login({ identifier: 'a@b.c', password: 'abcd1234', persist: true })).toEqual({
+      token: 'live-token',
+      userId: 'u1',
+    });
+    expect(postJson).toHaveBeenLastCalledWith('/loktore-identity/api/v1/auth/login', {
+      email: 'a@b.c',
+      password: 'abcd1234',
+    });
+    await expect(
+      service.login({ identifier: '+22670123456', password: 'abcd1234', persist: false }),
+    ).rejects.toMatchObject({ kind: 'unknown' });
+    expect(postJson).toHaveBeenCalledTimes(1);
     await service.registerPushToken('device');
-    expect(postJson).toHaveBeenLastCalledWith('/loktore-identity/api/v2/user/fcm-token', { fcmToken: 'device' });
+    expect(postJson).toHaveBeenLastCalledWith('/loktore-identity/api/v2/user/fcm-token', {
+      fcmToken: 'device',
+    });
   });
 });

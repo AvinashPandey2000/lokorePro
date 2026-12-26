@@ -136,10 +136,9 @@ describe('glass surfaces', () => {
   });
 
   it('tracks the iOS Reduce Transparency setting', async () => {
-    const spy = jest.spyOn(AccessibilityInfo, 'isReduceTransparencyEnabled').mockResolvedValue(true);
+    jest.spyOn(AccessibilityInfo, 'isReduceTransparencyEnabled').mockResolvedValueOnce(true);
     const hook = await renderHook(() => useReduceTransparency());
     await waitFor(() => expect(hook.result.current).toBe(true));
-    spy.mockRestore();
   });
 });
 
@@ -232,12 +231,17 @@ describe('language flags', () => {
     expect(screen.getByText('🇫🇷', { includeHiddenElements: true })).toBeTruthy();
   });
 
-  it('LanguageToggle names each language in full and switches on press', async () => {
-    await renderWith(<LanguageToggle />);
+  it.each(['light', 'dark'] as const)('slides the glass behind the selected language in %s mode', async scheme => {
+    await changeLanguage('en');
+    await render(<LanguageToggle />, { wrapper: makeWrapper(createTestContext(), scheme) });
+    expect(screen.getByTestId('language-glass')).toBeOnTheScreen();
+    expect(screen.getByTestId('language-thumb').props.pointerEvents).toBe('none');
+    expect(screen.getByTestId('language-thumb')).toHaveStyle({ transform: [{ translateX: 48 }] });
     const french = screen.getByRole('radio', { name: 'Français' });
     await fireEvent.press(french);
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Français' })).toBeChecked());
     expect(screen.getByRole('radio', { name: 'English' })).not.toBeChecked();
+    expect(screen.getByTestId('language-thumb')).toHaveStyle({ transform: [{ translateX: 0 }] });
     await fireEvent.press(screen.getByRole('radio', { name: 'English' }));
     await waitFor(() => expect(screen.getByRole('radio', { name: 'English' })).toBeChecked());
   });

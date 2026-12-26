@@ -1,3 +1,5 @@
+import { env } from '@/core/config/env';
+import { PortalSettings } from '@/features/provider/components/PortalSettings';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Switch, View } from 'react-native';
@@ -18,14 +20,14 @@ import { getAppVersion, getBuildNumber } from '@/utils/appVersion';
 import { makeStyles, useTheme } from '@/theme';
 
 const useStyles = makeStyles((theme) => ({
-  push: { gap: 10 },
-  pushOn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  push: { gap: theme.spacing.md },
+  pushOn: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
   pushOnText: { flex: 1 },
   group: { paddingVertical: theme.spacing.xs, paddingHorizontal: theme.spacing.lg },
   groupHead: {
-    gap: 2,
+    gap: theme.spacing.xs,
     paddingTop: theme.spacing.md,
-    paddingBottom: 6,
+    paddingBottom: theme.spacing.sm,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.borderSubtle,
   },
@@ -66,7 +68,7 @@ function PushPermissionCard() {
       </ThemedText>
       {granted ? (
         <View style={styles.pushOn} accessibilityLiveRegion="polite">
-          <Icon name="checkCircle" size={18} color="primaryStrong" />
+          <Icon name="checkCircle" size={20} color="primaryStrong" />
           <ThemedText variant="label" weight="semibold" color="primaryStrong" style={styles.pushOnText}>
             {t('notifications.enabled')}
           </ThemedText>
@@ -90,6 +92,15 @@ function PushPermissionCard() {
 }
 
 export default function SettingsScreen() {
+  if (env.authMode === 'live') return (
+    <PortalSettings>
+      <PushPermissionCard />
+    </PortalSettings>
+  );
+  return <MockSettingsScreen />;
+}
+
+function MockSettingsScreen() {
   const theme = useTheme();
   const styles = useStyles();
   const { t, pick } = useLocale();

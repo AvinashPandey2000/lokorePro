@@ -1,11 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
+import { Platform, StyleSheet } from 'react-native';
 
 import { AppError } from '@/core/api/appError';
 import { changeLanguage } from '@/core/i18n';
 import { createTestContext, makeWrapper } from '@/test-utils/providers';
 import { darkTheme, lightTheme } from '@/theme';
 
+import { AvailabilitySheet } from '@/features/schedule/components/AvailabilitySheet';
+import { MultiSelect } from '../Select';
+import { AppHeader } from '../AppHeader';
 import { Badge } from '../Badge';
 import { Banner } from '../Banner';
 import { Button } from '../Button';
@@ -43,6 +47,14 @@ describe('Button', () => {
 });
 
 describe('TextField', () => {
+  it.each([false, true])('uses native iOS line metrics only for single-line fields (multiline=%s)', async multiline => {
+    await renderWith(<TextField label="Name" value="Example" leftIcon="user" variant="prominent" multiline={multiline} />);
+    const input = screen.getByLabelText('Name');
+    const style = StyleSheet.flatten(input.props.style);
+    expect(style.lineHeight).toBe(multiline || Platform.OS !== 'ios' ? lightTheme.typography.body.lineHeight : undefined);
+    expect(style.fontSize).toBe(lightTheme.typography.body.fontSize);
+  });
+
   it('shows an inline error as an alert', async () => {
     await renderWith(<TextField label="Email" value="" onChangeText={() => {}} error="Enter a valid email address" />);
     expect(screen.getByRole('alert')).toHaveTextContent('Enter a valid email address');
@@ -129,5 +141,65 @@ describe('theme', () => {
 
   it('defines every colour role for both schemes', () => {
     expect(Object.keys(darkTheme.colors).sort()).toEqual(Object.keys(lightTheme.colors).sort());
+  });
+});
+
+it('keeps multi-selection while filtering and clearing the search sheet', async () => {
+  const save = jest.fn();
+  await renderWith(
+    <MultiSelect
+      label="Sites"
+      placeholder="Select"
+      value={['north']}
+      options={[{ value: 'north', label: 'North' }, { value: 'south', label: 'South' }]}
+      onChange={save}
+    />,
+    'dark',
+  );
+  await fireEvent.press(screen.getByLabelText('Sites, North'));
+  const search = await screen.findByLabelText('Search');
+  await fireEvent.changeText(search, 'west');
+  expect(screen.getByText('No results for this search.')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByLabelText('Clear search'));
+  await fireEvent.press(screen.getByText('South'));
+  await fireEvent.press(screen.getByText('Done'));
+  expect(save).toHaveBeenCalledWith(['north', 'south']);
+});
+
+it('selects a day from the seven accessible availability controls', async () => {
+  await renderWith(<AvailabilitySheet visible onClose={jest.fn()} />);
+  expect(screen.getAllByRole('radio')).toHaveLength(7);
+  await fireEvent.press(screen.getByRole('radio', { name: 'Friday' }));
+  expect(screen.getByRole('radio', { name: 'Friday' })).toBeSelected();
+  expect(screen.getByRole('radio', { name: 'Monday' })).not.toBeSelected();
+});
+
+describe('AppHeader', () => {
+  const labels = { menuLabel: 'Menu', backLabel: 'Back', bellLabel: 'Notifications' };
+  it.each(['light', 'dark'] as const)('keeps the date and full accessible unread count in %s mode', async scheme => {
+    const onMenu = jest.fn();
+    const onBell = jest.fn();
+    const theme = scheme === 'dark' ? darkTheme : lightTheme;
+    await renderWith(
+      <AppHeader {...labels} title="Programme du jour" subtitle="vendredi 25 décembre"
+        onMenu={onMenu} onBell={onBell} unread={124} />, scheme,
+    );
+    expect(screen.getByRole('header', { name: 'Programme du jour' }).props.numberOfLines).toBeUndefined();
+    expect(screen.getByText('vendredi 25 décembre').props.numberOfLines).toBeUndefined();
+    expect(screen.getByText('99+', { includeHiddenElements: true })).toHaveStyle({ color: theme.colors.primaryText });
+    await fireEvent.press(screen.getByRole('button', { name: 'Menu' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Notifications (124)' }));
+    expect(onMenu).toHaveBeenCalledTimes(1);
+    expect(onBell).toHaveBeenCalledTimes(1);
+  });
+
+  it('prefers back on detail screens and hides a zero count', async () => {
+    const onBack = jest.fn();
+    await renderWith(<AppHeader {...labels} title="Profile" onMenu={jest.fn()} onBack={onBack} onBell={jest.fn()} />);
+    expect(screen.queryByLabelText('Menu')).toBeNull();
+    expect(screen.getByLabelText('Notifications')).toBeOnTheScreen();
+    expect(screen.queryByText('0', { includeHiddenElements: true })).toBeNull();
+    await fireEvent.press(screen.getByLabelText('Back'));
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 });

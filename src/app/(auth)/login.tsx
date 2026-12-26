@@ -2,6 +2,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { env } from '@/core/config/env';
+import { ProviderLogin } from '@/features/auth/components/ProviderLogin';
 import { AuthScreen } from '@/components/AuthScreen';
 import { Banner } from '@/components/Banner';
 import { Button } from '@/components/Button';
@@ -35,6 +37,10 @@ const useStyles = makeStyles((theme) => ({
 }));
 
 export default function LoginScreen() {
+  return env.authMode === 'live' ? <ProviderLogin /> : <MockLoginScreen />;
+}
+
+function MockLoginScreen() {
   const styles = useStyles();
   const { t } = useLocale();
   const dispatch = useAppDispatch();
@@ -160,7 +166,7 @@ export default function LoginScreen() {
         <Checkbox checked={remember} onChange={setRemember} label={t('auth.keepSignedIn')} />
         <Button title={t('auth.signIn')} onPress={submit} loading={login.isPending} />
         <View style={styles.secure}>
-          <Icon name="shield" size={18} color="primary" />
+          <Icon name="shield" size={20} color="primary" />
           <ThemedText variant="caption" color="textMuted">
             {t('auth.twoFactorNote')}
           </ThemedText>

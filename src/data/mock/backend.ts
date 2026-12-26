@@ -25,6 +25,7 @@ import {
   SCHEDULE_BLOCKS,
   WEEK_BARS,
 } from './loktore';
+import type { AvailabilityInput } from '@/features/schedule/api/scheduleService';
 import type { InviteBuckets, MockAppt, MockNotif, MockProfileField } from './loktore';
 
 // A tiny in-memory stand-in for the backend, so mutations (accept an
@@ -37,6 +38,7 @@ export interface MockNotification extends MockNotif {
 }
 
 interface MockState {
+  availability: AvailabilityInput[];
   appointments: MockAppt[];
   invitations: InviteBuckets;
   notifications: MockNotification[];
@@ -49,6 +51,7 @@ interface MockState {
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 const initialState = (): MockState => ({
+  availability: [],
   appointments: clone([...APPTS]),
   invitations: clone(INVITATIONS),
   notifications: NOTIFS.map((notif) => ({ ...clone(notif), read: false })),
@@ -96,7 +99,19 @@ export const mockBackend = {
   prescriptionKpis: () => clone(RX_KPIS),
 
   scheduleSites: () => clone(SCHED_SITES),
-  scheduleBlocks: (siteKey: string) => clone(SCHEDULE_BLOCKS[siteKey] ?? []),
+  addAvailability: (input: AvailabilityInput) => {
+    state.availability.push(clone(input));
+  },
+  scheduleBlocks: (siteKey: string, days: string[]) => {
+    const blocks = clone(SCHEDULE_BLOCKS[siteKey] ?? []);
+    for (const entry of state.availability) {
+      if (entry.siteKey !== siteKey) continue;
+      const day = entry.when.kind === 'weekly' ? entry.when.day : days.indexOf(entry.when.date);
+      const label = entry.start + '–' + entry.end;
+      blocks[day]?.push({ kind: entry.kind ?? 'avail', label: [label, label] });
+    }
+    return blocks;
+  },
 
   centers: () => clone(CENTERS),
 

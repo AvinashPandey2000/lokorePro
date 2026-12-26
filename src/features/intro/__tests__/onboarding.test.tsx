@@ -16,20 +16,23 @@ jest.mock('react-native-reanimated', () => ({
 
 jest.mock('expo-router', () => ({ router: { replace: jest.fn() } }));
 
-beforeAll(async () => { await changeLanguage('en'); });
+beforeEach(async () => { await changeLanguage('en'); });
 afterEach(() => { jest.restoreAllMocks(); jest.clearAllMocks(); });
 
 it('supports continue, back, direct selection and completion', async () => {
   const context = createTestContext();
   await render(<OnboardingScreen />, { wrapper: makeWrapper(context) });
-  expect(screen.getByText('1 of 3')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Go to screen 1 of 3', selected: true })).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: 'Your schedule, simplified' })).toBeOnTheScreen();
+  expect(screen.queryByText('1 of 3')).toBeNull();
   await fireEvent.press(screen.getByLabelText('Continue to the next screen'));
-  expect(screen.getByText('2 of 3')).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: 'Stay connected with your clinics' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Go to screen 2 of 3', selected: true })).toBeOnTheScreen();
   await fireEvent.press(screen.getByLabelText('Previous screen'));
-  expect(screen.getByText('1 of 3')).toBeOnTheScreen();
-  await fireEvent.press(screen.getByLabelText('Go to screen 3'));
-  expect(screen.getByText('3 of 3')).toBeOnTheScreen();
-  await fireEvent.press(screen.getByLabelText('Get started with Loktore'));
+  expect(screen.getByRole('button', { name: 'Go to screen 1 of 3', selected: true })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByLabelText('Go to screen 3 of 3'));
+  expect(screen.getByRole('button', { name: 'Go to screen 3 of 3', selected: true })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByLabelText('Get started with Loktoré'));
   expect(router.replace).toHaveBeenCalledWith('/login');
 });
 
@@ -37,9 +40,9 @@ it('updates selected page after swiping and clamps overscroll', async () => {
   Native.Dimensions.set({ window: { width: 390, height: 844, scale: 3, fontScale: 1 } });
   await render(<OnboardingScreen />, { wrapper: makeWrapper(createTestContext()) });
   await fireEvent(screen.getByTestId('intro-slides'), 'momentumScrollEnd', { nativeEvent: { contentOffset: { x: 390, y: 0 } } });
-  expect(screen.getByText('2 of 3')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Go to screen 2 of 3', selected: true })).toBeOnTheScreen();
   await fireEvent(screen.getByTestId('intro-slides'), 'momentumScrollEnd', { nativeEvent: { contentOffset: { x: -390, y: 0 } } });
-  expect(screen.getByText('1 of 3')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Go to screen 1 of 3', selected: true })).toBeOnTheScreen();
 });
 
 it.each([
@@ -59,7 +62,7 @@ it.each([
 it('recedes and fades artwork away from its page, then restores it on a cancelled swipe', async () => {
   const { result } = await renderHook(() => Reanimated.useSharedValue(0.5));
   const progress = result.current;
-  const illustration = () => <SlideIllustration source={1} page={0} progress={progress} height={180} reducedMotion={false} />;
+  const illustration = () => <SlideIllustration title="Title" description="Description" source={1} page={0} progress={progress} height={180} reducedMotion={false} />;
   const view = await render(illustration(), { wrapper: makeWrapper(createTestContext()) });
   const halfway = Native.StyleSheet.flatten(screen.getByTestId('intro-illustration-0').props.style);
   expect(halfway.opacity).toBeLessThan(1);
@@ -69,4 +72,13 @@ it('recedes and fades artwork away from its page, then restores it on a cancelle
   const restored = Native.StyleSheet.flatten(screen.getByTestId('intro-illustration-0').props.style);
   expect(restored.opacity).toBe(1);
   expect(restored.transform).toContainEqual({ scale: 1 });
+});
+
+it('exposes only the current French slide and announces its position', async () => {
+  await changeLanguage('fr');
+  await render(<OnboardingScreen />, { wrapper: makeWrapper(createTestContext(), 'dark') });
+  expect(screen.getByRole('header').props.children).toBe('Votre agenda simplifié');
+  await fireEvent.press(screen.getByLabelText('Aller à l’écran 3 sur 3'));
+  expect(screen.getByRole('header').props.children).toBe('Votre confidentialité avant tout');
+  expect(screen.getByRole('button', { name: 'Commencer avec Loktoré' })).toBeOnTheScreen();
 });

@@ -1,6 +1,16 @@
-import * as Device from 'expo-device';
-import * as Notifications from 'expo-notifications';
-import * as TaskManager from 'expo-task-manager';
+import { isDevice } from 'expo-device';
+import {
+  AndroidImportance,
+  AndroidNotificationVisibility,
+  PermissionStatus,
+  getDevicePushTokenAsync,
+  getPermissionsAsync,
+  registerTaskAsync,
+  requestPermissionsAsync,
+  setNotificationChannelAsync,
+  setNotificationHandler,
+} from 'expo-notifications';
+import { defineTask } from 'expo-task-manager';
 import { Platform } from 'react-native';
 
 import { logger } from '../logging/logger';
@@ -20,7 +30,7 @@ export type PushPermission = 'granted' | 'denied' | 'undetermined';
 // with the app killed, JS boots without rendering any component, so a handler
 // registered inside a component would never exist. This module is imported by
 // the root layout, which is evaluated in that headless boot too.
-TaskManager.defineTask(BACKGROUND_NOTIFICATION_TASK, async () => {
+defineTask(BACKGROUND_NOTIFICATION_TASK, async () => {
   // Data-only pushes need no work yet; the handler exists so the OS delivers
   // them instead of logging "no task registered". Never log the payload — it
   // can carry patient information.
@@ -28,7 +38,7 @@ TaskManager.defineTask(BACKGROUND_NOTIFICATION_TASK, async () => {
 
 /** Foreground presentation. Called once at startup. */
 export const configureForegroundPresentation = (): void => {
-  Notifications.setNotificationHandler({
+  setNotificationHandler({
     handleNotification: async () => ({
       shouldShowBanner: true,
       shouldShowList: true,
@@ -40,7 +50,7 @@ export const configureForegroundPresentation = (): void => {
 
 export const registerBackgroundNotificationTask = async (): Promise<void> => {
   try {
-    await Notifications.registerTaskAsync(BACKGROUND_NOTIFICATION_TASK);
+    await registerTaskAsync(BACKGROUND_NOTIFICATION_TASK);
   } catch (error) {
     logger.warn('[push] background task registration failed', error);
   }
@@ -50,20 +60,20 @@ export const registerBackgroundNotificationTask = async (): Promise<void> => {
 export const ensureDefaultChannel = async (name: string): Promise<void> => {
   if (Platform.OS !== 'android') return;
   try {
-    await Notifications.setNotificationChannelAsync(DEFAULT_CHANNEL_ID, {
+    await setNotificationChannelAsync(DEFAULT_CHANNEL_ID, {
       name,
-      importance: Notifications.AndroidImportance.HIGH,
+      importance: AndroidImportance.HIGH,
       // Hide content on the lock screen: a preview could expose patient data.
-      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
+      lockscreenVisibility: AndroidNotificationVisibility.PRIVATE,
     });
   } catch (error) {
     logger.warn('[push] channel setup failed', error);
   }
 };
 
-const toPermission = (status: Notifications.PermissionStatus): PushPermission => {
-  if (status === Notifications.PermissionStatus.GRANTED) return 'granted';
-  if (status === Notifications.PermissionStatus.DENIED) return 'denied';
+const toPermission = (status: PermissionStatus): PushPermission => {
+  if (status === PermissionStatus.GRANTED) return 'granted';
+  if (status === PermissionStatus.DENIED) return 'denied';
   return 'undetermined';
 };
 
@@ -73,34 +83,29 @@ export interface PermissionState {
   canAskAgain: boolean;
 }
 
-export const getPushPermission = async (): Promise<PermissionState> => {
+async function permissionState(request: boolean): Promise<PermissionState> {
   try {
-    const result = await Notifications.getPermissionsAsync();
+    const result = request
+      ? await requestPermissionsAsync({ ios: { allowAlert: true, allowBadge: true, allowSound: true } })
+      : await getPermissionsAsync();
     return { status: toPermission(result.status), canAskAgain: result.canAskAgain };
   } catch {
     return { status: 'undetermined', canAskAgain: false };
   }
-};
+}
 
-/** Shows the system prompt. Call only after explaining why (DESIGN_RULES §9). */
-export const requestPushPermission = async (): Promise<PermissionState> => {
-  try {
-    const result = await Notifications.requestPermissionsAsync({
-      ios: { allowAlert: true, allowBadge: true, allowSound: true },
-    });
-    return { status: toPermission(result.status), canAskAgain: result.canAskAgain };
-  } catch {
-    return { status: 'undetermined', canAskAgain: false };
-  }
-};
+export const getPushPermission = () => permissionState(false);
+
+/** Shows the system prompt only from Settings. */
+export const requestPushPermission = () => permissionState(true);
 
 /** The native FCM (Android) / APNs (iOS) token, or null when unavailable. */
 export const getDevicePushToken = async (): Promise<string | null> => {
-  if (!Device.isDevice) {
+  if (!isDevice) {
     return null;
   }
   try {
-    const token = await Notifications.getDevicePushTokenAsync();
+    const token = await getDevicePushTokenAsync();
     return typeof token.data === 'string' ? token.data : null;
   } catch (error) {
     logger.warn('[push] device token unavailable', error);

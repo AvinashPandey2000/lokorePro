@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { badgeColors } from '@/components/Badge';
 import { Card } from '@/components/Card';
-import { IosPickerSheet, isAndroid, openAndroidPicker } from '@/components/DateTimeSheet';
+import { DateField } from '@/components/DateField';
 import { FluidGrid } from '@/components/FluidGrid';
 import { Icon } from '@/components/Icon';
 import type { IconName } from '@/components/Icon';
@@ -17,10 +18,11 @@ import { Segmented } from '@/components/Segmented';
 import { AppShellScreen } from '@/components/shell/AppShellScreen';
 import { TextLink } from '@/components/TextLink';
 import { ThemedText } from '@/components/ThemedText';
-import type { BadgeTone } from '@/components/Badge';
+import { env } from '@/core/config/env';
 import { useLocale } from '@/core/i18n/useLocale';
 import { useAppointments } from '@/features/appointments/hooks';
 import { AvailabilitySheet } from '@/features/schedule/components/AvailabilitySheet';
+import { ProviderSchedule } from '@/features/schedule/components/ProviderSchedule';
 import { useScheduleBlocks, useScheduleSites } from '@/features/schedule/hooks';
 import {
   BLOCK_ICON,
@@ -36,20 +38,11 @@ import {
   weekdayIndex,
 } from '@/features/schedule/model';
 import type { BlockKind, ScheduleBlock } from '@/features/schedule/model';
+import { birthDateValue } from '@/utils/dateOfBirth';
+import { calendarParts } from '@/utils/dateTime';
 import { makeStyles, useTheme } from '@/theme';
-import type { ColorRole } from '@/theme';
 
 const YEARS_AHEAD = 5;
-
-// Block tags use the badge palette, on a squarer tag shape.
-const TAG_COLORS: Record<BadgeTone, { bg: ColorRole; fg: ColorRole }> = {
-  neutral: { bg: 'surfaceMuted', fg: 'textBody' },
-  success: { bg: 'successSurface', fg: 'primaryStrong' },
-  warning: { bg: 'warningSurface', fg: 'warning' },
-  danger: { bg: 'dangerSurface', fg: 'danger' },
-  info: { bg: 'infoSurface', fg: 'primaryStrong' },
-  brand: { bg: 'primary', fg: 'primaryText' },
-};
 
 const useStyles = makeStyles((theme) => ({
   weekNav: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs },
@@ -58,10 +51,11 @@ const useStyles = makeStyles((theme) => ({
     flex: 1,
     minWidth: 0,
     minHeight: theme.control.iconButton,
+    paddingVertical: theme.spacing.xs,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: theme.spacing.sm,
     paddingHorizontal: theme.spacing.sm,
     borderRadius: theme.radius.md,
     borderWidth: 1,
@@ -69,9 +63,9 @@ const useStyles = makeStyles((theme) => ({
     backgroundColor: theme.colors.card,
   },
   pressed: { opacity: theme.opacity.pressed },
-  today: { paddingHorizontal: 10 },
+  weekText: { flexShrink: 1, textAlign: 'center' },
   statCard: { padding: theme.spacing.md },
-  stat: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  stat: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
   statText: { flex: 1, minWidth: 0 },
   days: { paddingVertical: theme.spacing.xs },
   dayRow: { flexDirection: 'row', gap: theme.spacing.md, paddingVertical: theme.spacing.md },
@@ -79,16 +73,16 @@ const useStyles = makeStyles((theme) => ({
   dateTile: {
     width: 44,
     alignItems: 'center',
-    gap: 2,
-    paddingVertical: 6,
+    gap: theme.spacing.xs,
+    paddingVertical: theme.spacing.sm,
     borderRadius: theme.radius.md,
     backgroundColor: theme.colors.background,
     alignSelf: 'flex-start',
   },
   dateTileToday: { backgroundColor: theme.colors.primary },
   weekday: { letterSpacing: 0.5 },
-  dayBody: { flex: 1, minWidth: 0, gap: 6, justifyContent: 'center' },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  dayBody: { flex: 1, minWidth: 0, gap: theme.spacing.sm, justifyContent: 'center' },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
   tag: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -103,7 +97,7 @@ function BlockTag({ block }: { block: ScheduleBlock }) {
   const theme = useTheme();
   const styles = useStyles();
   const { pick } = useLocale();
-  const colors = TAG_COLORS[BLOCK_TONE[block.kind]];
+  const colors = badgeColors[BLOCK_TONE[block.kind]];
   return (
     <View style={[styles.tag, { backgroundColor: theme.colors[colors.bg] }]}>
       <Icon name={BLOCK_ICON[block.kind]} size={14} color={colors.fg} />
@@ -121,7 +115,7 @@ function ScheduleStat({ icon, value, label }: { icon: IconName; value: string; l
       <View style={styles.stat} accessible accessibilityLabel={`${label}: ${value}`}>
         <IconTile icon={icon} tone="brand" size={36} />
         <View style={styles.statText}>
-          <ThemedText variant="title" weight="bold" numberOfLines={1}>
+          <ThemedText variant="title" weight="bold">
             {value}
           </ThemedText>
           <ThemedText variant="caption" color="textMuted">
@@ -134,17 +128,21 @@ function ScheduleStat({ icon, value, label }: { icon: IconName; value: string; l
 }
 
 export default function ScheduleScreen() {
+  return env.authMode === 'live' ? <ProviderSchedule /> : <MockScheduleScreen />;
+}
+
+function MockScheduleScreen() {
   const styles = useStyles();
   const { t, pick, lang } = useLocale();
   const sites = useScheduleSites();
   const appointments = useAppointments();
   const [siteIndex, setSiteIndex] = useState(0);
   const [selectedDate, setSelectedDate] = useState(() => new Date());
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [sheetKind, setSheetKind] = useState<BlockKind | null>(null);
 
   const site = sites.data?.[siteIndex];
-  const blocksQuery = useScheduleBlocks(site?.key);
+  const dates = weekDates(selectedDate);
+  const blocksQuery = useScheduleBlocks(site?.key, dates);
   const blocks = blocksQuery.data ?? [];
   const siteName = siteNameForKey(site?.key ?? '');
   const now = new Date();
@@ -152,70 +150,63 @@ export default function ScheduleScreen() {
   const currentWeek = isSameWeek(selectedDate, now);
   const weekAppointments = currentWeek ? (appointments.data ?? []) : [];
   const stats = computeScheduleStats(blocks, weekAppointments, siteName);
-  const dates = weekDates(selectedDate);
   const todayIndex = currentWeek ? weekdayIndex(now) : -1;
   const weekLabel = formatWeekRange(selectedDate, lang);
 
   const pickerBounds = { minimumDate: new Date(1900, 0, 1), maximumDate: new Date(now.getFullYear() + YEARS_AHEAD, 11, 31) };
-  const openPicker = () => {
-    if (isAndroid) openAndroidPicker({ mode: 'date', value: selectedDate, ...pickerBounds, onConfirm: setSelectedDate });
-    else setPickerOpen(true);
-  };
-
   return (
     <AppShellScreen
       title={t('mobile.titleSchedule')}
       subtitle={site?.label}
       overlay={
-        <>
-          <AvailabilitySheet
-            visible={sheetKind !== null}
-            initialKind={sheetKind ?? 'avail'}
-            initialSiteKey={site?.key}
-            onClose={() => setSheetKind(null)}
-          />
-          {isAndroid ? null : (
-            <IosPickerSheet
-              key={selectedDate.toDateString()}
-              visible={pickerOpen}
-              title={t('mobile.pickerDate')}
-              mode="date"
-              value={selectedDate}
-              {...pickerBounds}
-              onConfirm={setSelectedDate}
-              onClose={() => setPickerOpen(false)}
-            />
-          )}
-        </>
+        <AvailabilitySheet
+          visible={sheetKind !== null}
+          initialKind={sheetKind ?? 'avail'}
+          initialSiteKey={site?.key}
+          onClose={() => setSheetKind(null)}
+        />
       }
     >
       <View style={styles.weekNav}>
         <IconButton
           icon="chevronLeft"
           accessibilityLabel={t('mobile.schedPreviousWeek')}
+          disabled={shiftWeeks(selectedDate,-1) < pickerBounds.minimumDate}
           onPress={() => setSelectedDate((date) => shiftWeeks(date, -1))}
           style={styles.navButton}
         />
-        <PressableScale
-          onPress={openPicker}
-          accessibilityRole="button"
-          accessibilityLabel={`${weekLabel}, ${t('mobile.pickerDate')}`}
-          style={({ pressed }) => [styles.weekLabel, pressed && styles.pressed]}
-        >
-          <Icon name="calendar" size={18} color="primary" />
-          <ThemedText weight="semibold" numberOfLines={1}>
-            {weekLabel}
-          </ThemedText>
-        </PressableScale>
+        <DateField
+          label={t('mobile.pickerDate')}
+          placeholder={weekLabel}
+          value={birthDateValue(calendarParts(selectedDate))}
+          minimumDate={pickerBounds.minimumDate}
+          maximumDate={pickerBounds.maximumDate}
+          onChange={value => setSelectedDate(new Date(value + 'T00:00:00'))}
+          renderTrigger={(open, expanded) => (
+            <PressableScale
+              onPress={open}
+              accessibilityRole="button"
+              accessibilityState={{ expanded }}
+              accessibilityLabel={`${weekLabel}, ${t('mobile.pickerDate')}`}
+              style={({ pressed }) => [styles.weekLabel, pressed && styles.pressed]}
+            >
+              <Icon name="calendarWeek" size={20} color="primary" />
+              <ThemedText weight="semibold" style={styles.weekText}>
+                {weekLabel}
+              </ThemedText>
+            </PressableScale>
+          )}
+        />
         <IconButton
           icon="chevronRight"
           accessibilityLabel={t('mobile.schedFollowingWeek')}
+          disabled={shiftWeeks(selectedDate,1) > pickerBounds.maximumDate}
           onPress={() => setSelectedDate((date) => shiftWeeks(date, 1))}
           style={styles.navButton}
         />
-        <View style={styles.today}>
+        {!currentWeek ? (
           <TextLink label={t('schedule.today')} onPress={() => setSelectedDate(new Date())} />
-        </View>
+        ) : null}
       </View>
       {sites.data ? (
         <Segmented

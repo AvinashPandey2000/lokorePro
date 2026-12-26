@@ -79,8 +79,10 @@ describe('password strength', () => {
 describe('auth screens', () => {
   it('shows the practice illustration on the welcome screen', async () => {
     await render(<WelcomeScreen />, { wrapper: makeWrapper(createTestContext()) });
+    expect(screen.getByRole('header', { name: 'Welcome to Loktoré' })).toBeOnTheScreen();
+    expect(screen.getByText('Secure access')).toBeOnTheScreen();
     expect(screen.getByTestId('welcome-illustration')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Continue' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Get started' })).toBeOnTheScreen();
   });
 
   it('gates Resend Code behind the countdown, then restarts it', async () => {

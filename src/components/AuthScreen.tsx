@@ -18,6 +18,8 @@ export interface AuthScreenProps {
   subtitle?: string;
   /** Content grouped with the subtitle (e.g. the OTP recipient). */
   headingFooter?: ReactNode;
+  /** Replaces the default secure access badge in the brand row. */
+  headerAction?: ReactNode;
   onBack?: () => void;
   step?: string;
 }
@@ -28,7 +30,7 @@ const useStyles = makeStyles((theme) => ({
     width: '100%',
     backgroundColor: theme.colors.card,
     paddingHorizontal: theme.spacing.lg,
-    paddingTop: 20,
+    paddingTop: theme.spacing.xl,
     paddingBottom: theme.spacing.xxl,
   },
   cardTablet: {
@@ -55,14 +57,14 @@ const useStyles = makeStyles((theme) => ({
   securePill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: theme.spacing.sm,
     backgroundColor: theme.colors.primarySoft,
     paddingHorizontal: theme.spacing.md,
-    paddingVertical: 7,
+    paddingVertical: theme.spacing.sm,
     borderRadius: theme.radius.pill,
     flexShrink: 1,
   },
-  securePillText: { letterSpacing: 0.48 },
+  securePillText: { flexShrink: 1, letterSpacing: 0.48 },
   stepText: { letterSpacing: 0.52 },
   navRow: {
     flexDirection: 'row',
@@ -71,6 +73,7 @@ const useStyles = makeStyles((theme) => ({
     gap: theme.spacing.sm,
     marginBottom: theme.spacing.xl,
   },
+  stepNav: { marginBottom: theme.spacing.sm },
   back: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -82,7 +85,7 @@ const useStyles = makeStyles((theme) => ({
 }));
 
 /** Shared frame for every intro/auth screen: logo, secure pill, back/step row, heading. */
-export function AuthScreen({ children, title, subtitle, headingFooter, onBack, step }: AuthScreenProps) {
+export function AuthScreen({ children, title, subtitle, headingFooter, headerAction, onBack, step }: AuthScreenProps) {
   const theme = useTheme();
   const styles = useStyles();
   const isTablet = useIsTablet();
@@ -95,17 +98,19 @@ export function AuthScreen({ children, title, subtitle, headingFooter, onBack, s
       contentContainerStyle={isTablet ? styles.tabletCenter : undefined}
     >
       <View style={[styles.card, isTablet && styles.cardTablet]}>
-        <View style={[styles.brandRow, (onBack || step) && styles.brandRowWithNav]}>
+        <View style={[styles.brandRow, step ? styles.stepNav : onBack && styles.brandRowWithNav]}>
           <Image source={LOGO} style={styles.logo} contentFit="contain" tintColor={theme.colors.primary} accessibilityLabel="Loktoré" />
-          <View style={styles.securePill}>
-            <Icon name="lock" size={15} color="primaryStrong" />
-            <ThemedText variant="caption" weight="medium" color="primaryStrong" numberOfLines={1} style={styles.securePillText}>
-              {t('auth.secureAccess')}
-            </ThemedText>
-          </View>
+          {headerAction ?? (
+            <View style={styles.securePill}>
+              <Icon name="lock" size={15} color="primaryStrong" />
+              <ThemedText variant="caption" weight="medium" color="primaryStrong" numberOfLines={2} style={styles.securePillText}>
+                {t('auth.secureAccess')}
+              </ThemedText>
+            </View>
+          )}
         </View>
         {onBack || step ? (
-          <View style={styles.navRow}>
+          <View style={[styles.navRow, !!step && styles.stepNav]}>
             {onBack ? (
               <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={t('common.back')} style={styles.back}>
                 <Icon name="chevronLeft" size={theme.iconSize.lg} color="primary" />

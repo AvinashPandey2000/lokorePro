@@ -8,6 +8,7 @@ import { ThemedText } from './ThemedText';
 
 export interface CheckboxProps {
   checked: boolean;
+  disabled?: boolean;
   onChange: (checked: boolean) => void;
   label?: string;
   error?: boolean;
@@ -32,13 +33,14 @@ const useStyles = makeStyles((theme) => ({
   hidden: { opacity: 0 },
 }));
 
-export function Checkbox({ checked, onChange, label, error = false, style }: CheckboxProps) {
+export function Checkbox({ checked, disabled = false, onChange, label, error = false, style }: CheckboxProps) {
   const styles = useStyles();
   return (
     <Pressable
       onPress={() => onChange(!checked)}
       accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
+      disabled={disabled}
+      accessibilityState={{ checked, disabled }}
       accessibilityLabel={label}
       style={[styles.row, style]}
     >
