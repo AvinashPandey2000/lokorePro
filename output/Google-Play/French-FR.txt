@@ -1,0 +1,34 @@
+App name
+LOKTORÉ Pro : Mon Cabinet
+
+Short description
+Gérez vos rendez-vous, horaires et ordonnances dans plusieurs centres.
+
+Full description
+LOKTORÉ Pro aide les médecins et les professionnels de santé à gérer leurs rendez-vous, leurs horaires et leurs ordonnances dans les centres où ils exercent.
+
+PRÉPAREZ VOTRE JOURNÉE
+Consultez les rendez-vous du jour et les demandes en attente de validation. Sélectionnez un centre pour afficher son agenda et filtrer les consultations par date ou par statut.
+
+GÉREZ VOS RENDEZ-VOUS
+Choisissez une prestation et un créneau disponible pour planifier une consultation. Confirmez, reportez ou annulez un rendez-vous, signalez une absence ou indiquez que la consultation est terminée.
+
+RETROUVEZ UNE CONSULTATION
+Recherchez un rendez-vous par nom de patient ou par référence. Consultez les détails et l’historique du rendez-vous avant de recevoir le patient.
+
+DÉFINISSEZ VOS DISPONIBILITÉS
+Renseignez vos horaires hebdomadaires, indiquez vos périodes d’absence et sélectionnez les prestations que vous proposez dans chaque centre.
+
+RÉDIGEZ VOS ORDONNANCES
+Ouvrez une consultation terminée pour rédiger une ordonnance. Vérifiez les informations avant de les enregistrer. Vous pourrez ensuite consulter ou modifier l’ordonnance depuis le rendez-vous.
+
+EXERCEZ DANS PLUSIEURS CENTRES
+Passez d’un établissement à l’autre, consultez vos invitations et vérifiez les paramètres de réservation et d’agenda propres à chaque centre.
+
+POUR COMMENCER
+Demandez un compte professionnel ou connectez-vous avec un compte approuvé. L’accès aux dossiers des patients, à l’agenda et aux ordonnances dépend de votre rôle et des autorisations accordées par chaque centre. Une connexion Internet est nécessaire.
+
+LOKTORÉ Pro s’adresse aux professionnels de santé. Pour prendre rendez-vous en tant que patient, utilisez l’application LOKTORÉ destinée aux patients.
+
+Usage professionnel
+LOKTORÉ Pro n’est pas un dispositif médical. L’application ne diagnostique, ne traite, ne guérit et ne prévient aucune maladie. Consultez un professionnel de santé qualifié pour tout conseil médical, diagnostic ou traitement. Les décisions cliniques relèvent du professionnel de santé responsable des soins.

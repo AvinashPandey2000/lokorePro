@@ -21,6 +21,7 @@ import { useVisitStyles } from '@/features/appointments/components/VisitFacts';
 import { uuid } from '@/features/provider/api/validation';
 import { AssociationRights, AssociationSchedule } from '@/features/schedule/components/AssociationSchedule';
 import { useIsOnline } from '@/hooks/useIsOnline';
+import { saveFeedback } from '@/utils/haptics';
 import { emailValid, phoneValid, pageSize } from '../api/management';
 import type { Entry, Account, Section, Change, Status } from '../api/management';
 import { useAccount, useEntries, useEntry, useLookup, useChange, useSites } from '../managementHooks';
@@ -143,7 +144,7 @@ function Sites({ account, item, review }: FormProps & { item: Association }) {
   const [selected, set] = useState(item.siteIds ?? []);
   const title = pick(['Remplacer les sites', 'Replace sites']);
   return (
-    <QueryState query={sites}>
+    <QueryState query={sites} layout="choices">
       {rows => (
         <>
           <Banner
@@ -268,7 +269,7 @@ function Detail({ account, section, id, review }: { section: Section; id: string
   const { pick } = useLocale();
   const styles = useVisitStyles();
   return (
-    <QueryState query={query}>
+    <QueryState query={query} layout="list">
       {item => (
         <Card style={styles.group}>
           <Summary item={item} />
@@ -372,7 +373,7 @@ function Directory({
           </Card>
         )
       ) : null}
-      <QueryState query={query}>
+      <QueryState query={query} layout="list">
         {data => (
           <>
             {!data.items.length ? (
@@ -485,15 +486,13 @@ function Workspace({ account }: { account: Account }) {
                 disabled={!online}
                 loading={change.isPending}
                 onPress={() =>
-                  change.mutate(pending.input, {
-                    onSuccess: () => {
-                      close();
-                      showToast({
-                        tone: 'success',
-                        title: pick(['Modification enregistrée', 'Changes saved']),
-                      });
-                    },
-                  })
+                  change.mutate(pending.input, saveFeedback(() => {
+                    close();
+                    showToast({
+                      tone: 'success',
+                      title: pick(['Modification enregistrée', 'Changes saved']),
+                    });
+                  }))
                 }
               />
             </Card>
@@ -530,7 +529,7 @@ export function Management() {
   const account = useAccount();
   return (
     <AppShellScreen title={t('mobile.titleInvitations')} onBack={() => router.back()}>
-      <QueryState query={account}>{a => <Workspace key={a.id + String(a.admin)} account={a} />}</QueryState>
+      <QueryState query={account} layout="list">{a => <Workspace key={a.id + String(a.admin)} account={a} />}</QueryState>
     </AppShellScreen>
   );
 }

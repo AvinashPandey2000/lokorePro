@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
@@ -41,6 +42,8 @@ it('signs in from keyboard Done with the final autofilled password and a plus-ad
     await fireEvent(field, 'submitEditing', { nativeEvent: { text: password } });
     await waitFor(() => expect(app.getPathname()).toBe('/dashboard'));
     expect((await getStoredSession())?.accountId).toBe(accountId);
+    expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1);
+    expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Success);
     expect(gateway.requests.filter(request => request.route === 'POST /auth/login')).toHaveLength(1);
     expect((await screen.findAllByText('Test centre')).length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByRole('button', { name: 'Needs approval: 1' }));
@@ -51,6 +54,8 @@ it('signs in from keyboard Done with the final autofilled password and a plus-ad
     await act(async () => { router.navigate('/dashboard'); });
     await fireEvent.press(await screen.findByRole('button', { name: 'Appointments: 1' }));
     expect(await screen.findByLabelText('Status, All statuses')).toBeOnTheScreen();
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(2);
+    expect(Haptics.selectionAsync).not.toHaveBeenCalled();
     expect(gateway.violations).toEqual([]);
   } finally {
     gateway.restore();

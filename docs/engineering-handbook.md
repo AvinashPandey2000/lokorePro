@@ -24,7 +24,7 @@ Virtualize long lists. Put surrounding content into list headers and footers and
 
 ## Privacy review
 
-Check the complete path from an untrusted response to display, persistence, analytics, errors and background snapshots. Keep records, tokens and notification payloads out of reports. Review each new persisted field for sensitive data. Scrub Sentry events before sending. Validate initial URLs and redirects, restrict WebView origins, disable popups and escape dynamic HTML. The signed-in drawer owns capture prevention and the iOS app switcher overlay. Rebuild native apps after installing expo-screen-capture. Test with synthetic records on physical devices. Keep Sentry performance tracing disabled until route names and span attributes have a reviewed redaction policy. [TLS pinning](security/ssl-pinning.md) is pending.
+Check the complete path from an untrusted response to display, persistence, analytics, errors and background snapshots. Keep records, tokens and notification payloads out of reports. Review each new persisted field for sensitive data. Scrub Sentry events before sending. Validate initial URLs and redirects, restrict WebView origins, disable popups and escape dynamic HTML. Signed-in screens allow screenshots, screen sharing and unblurred app-switcher previews. Keep patient information out of shared captures. Test with synthetic records on physical devices. Keep Sentry performance tracing disabled until route names and span attributes have a reviewed redaction policy. [TLS pinning](security/ssl-pinning.md) is pending.
 
 ## Local checks and CI
 

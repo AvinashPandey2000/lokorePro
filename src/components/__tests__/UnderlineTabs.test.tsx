@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { createTestContext, makeWrapper } from '@/test-utils/providers';
@@ -21,7 +22,10 @@ describe('UnderlineTabs', () => {
     expect(screen.getByRole('tab', { name: 'Summary' })).toBeSelected();
     const visits = screen.getByRole('tab', { name: 'Visits 2' });
     expect(visits).not.toBeSelected();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Summary' }));
+    expect(Haptics.selectionAsync).not.toHaveBeenCalled();
     await fireEvent.press(visits);
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith('visits');
   });
 });

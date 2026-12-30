@@ -57,7 +57,7 @@ export function StatCard({ icon, value, label, delta, deltaTone = 'up', tone = '
       >
         <IconTile icon={icon} tone={tone} size={36} />
         {compact ? (
-          <ThemedText variant={onPress ? 'h1' : 'h2'} weight="extrabold" style={styles.compactValue} numberOfLines={1}>
+          <ThemedText variant={onPress ? 'h1' : 'h2'} style={styles.compactValue} numberOfLines={1}>
             {value}
           </ThemedText>
         ) : null}
@@ -66,11 +66,11 @@ export function StatCard({ icon, value, label, delta, deltaTone = 'up', tone = '
       </View>
       <View style={styles.values}>
         {!compact ? (
-          <ThemedText variant="h1" numberOfLines={1}>
+          <ThemedText variant="display" accessibilityRole="header" numberOfLines={1}>
             {value}
           </ThemedText>
         ) : null}
-        <ThemedText variant="label" weight={onPress ? 'semibold' : undefined} color="textMuted">
+        <ThemedText variant="subtext" weight={onPress ? 'semibold' : undefined} color="textMuted">
           {label}
         </ThemedText>
       </View>

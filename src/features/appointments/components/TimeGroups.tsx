@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
+import { SlotSkeleton } from '@/components/Skeleton';
 import { Banner } from '@/components/Banner';
 import { QueryState } from '@/components/QueryState';
 import { SectionHeader } from '@/components/SectionHeader';
@@ -13,6 +14,7 @@ import { ThemedText } from '@/components/ThemedText';
 import { useLocale } from '@/core/i18n/useLocale';
 import { slotLabel, useVisitStyles } from './VisitFacts';
 import { calendarParts } from '@/utils/dateTime';
+import { hapticSelection } from '@/utils/haptics';
 import type { Slot } from '../api/providerService';
 
 const periods = [
@@ -54,6 +56,7 @@ interface Props {
   selected: string;
   onSelect: (time: string) => void;
   inset?: boolean;
+  booking?: boolean;
 }
 
 export function AvailableTimes({
@@ -63,13 +66,16 @@ export function AvailableTimes({
 }: Props & { query: ReturnType<typeof useSlots>; date: string }) {
   const { pick } = useLocale();
   const styles = useVisitStyles();
+  const { width, fontScale } = useWindowDimensions();
+  const narrow = (width - (props.inset ? 32 : 0)) / Math.max(1, fontScale) < 340;
+  const columns = narrow ? 2 : props.booking ? 4 : 3;
   return (
     <View style={styles.controls}>
       <SectionHeader title={pick(['Créneaux disponibles', 'Available times'])} />
-      <QueryState query={query}>
+      <QueryState query={query} skeleton={<SlotSkeleton columns={columns} />}>
         {() =>
           props.available.length ? (
-            <TimeGroups key={date} {...props} />
+            <TimeGroups columns={columns} key={date} {...props} />
           ) : (
             <Banner
               tone="info"
@@ -85,12 +91,11 @@ export function AvailableTimes({
   );
 }
 
-function TimeGroups({ available, selected, onSelect, inset = false }: Props) {
+function TimeGroups({ available, selected, onSelect, booking = false, columns }: Props & { columns: number }) {
   const { pick } = useLocale();
   const styles = useVisitStyles();
-  const { width, fontScale } = useWindowDimensions();
-  const narrow = (width - (inset ? 32 : 0)) / Math.max(1, fontScale) < 340;
-  const limit = narrow ? 4 : 6;
+  const narrow = columns === 2;
+  const limit = columns * 2;
   const groups = periods
     .map(({ start, end, label, icon }) => ({
       start,
@@ -121,7 +126,10 @@ function TimeGroups({ available, selected, onSelect, inset = false }: Props) {
           (slots.length === 1
             ? pick(['créneau disponible', 'slot available'])
             : pick(['créneaux disponibles', 'slots available']));
-        const detail = choice && !active ? slotLabel(selected) + (choice.extra ? ' · ' + extra : '') : count;
+        const detail =
+          choice && !active
+            ? (booking ? selected : slotLabel(selected)) + (choice.extra ? ' · ' + extra : '')
+            : count;
         return (
           <Card key={start} style={styles.timeCard} reveal={false}>
             <PressableScale
@@ -135,10 +143,21 @@ function TimeGroups({ available, selected, onSelect, inset = false }: Props) {
                 setMore(false);
               }}
             >
-              <IconTile round icon={icon} tone={icon === 'moon' ? 'info' : 'accent'} />
+              <IconTile
+                round
+                icon={icon}
+                tone={icon === 'moon' || (booking && icon === 'sunrise') ? 'info' : 'accent'}
+              />
               <View style={[styles.head, styles.flex]}>
-                <ThemedText weight="bold">{title}</ThemedText>
-                <ThemedText variant="caption" weight="semibold" color="primaryStrong">
+                <ThemedText variant={booking ? 'title' : 'body'} weight="bold">
+                  {title}
+                </ThemedText>
+                <ThemedText
+                  style={booking && styles.slotBadge}
+                  variant="caption"
+                  weight="semibold"
+                  color="primaryStrong"
+                >
                   {detail}
                 </ThemedText>
               </View>
@@ -148,7 +167,7 @@ function TimeGroups({ available, selected, onSelect, inset = false }: Props) {
               <View style={styles.timeBody}>
                 <View style={styles.timeGrid}>
                   {visible.map(slot => {
-                    const value = slotLabel(slot.time);
+                    const value = booking ? slot.time : slotLabel(slot.time);
                     const current = selected === slot.time;
                     return (
                       <PressableScale
@@ -156,10 +175,14 @@ function TimeGroups({ available, selected, onSelect, inset = false }: Props) {
                         accessibilityRole="button"
                         accessibilityLabel={slot.extra ? value + ' · ' + extra : value}
                         accessibilityState={{ selected: current }}
-                        onPress={() => onSelect(slot.time)}
+                        onPress={() => {
+                          if (!current) void hapticSelection();
+                          onSelect(slot.time);
+                        }}
                         style={[
                           styles.option,
-                          narrow ? styles.timeWide : styles.timeSlot,
+                          narrow ? styles.timeWide : booking ? styles.bookingSlot : styles.timeSlot,
+                          booking && styles.bookingTime,
                           current && styles.selectedOption,
                         ]}
                       >
@@ -186,8 +209,9 @@ function TimeGroups({ available, selected, onSelect, inset = false }: Props) {
                 </View>
                 {slots.length > limit ? (
                   <Button
+                    style={booking && styles.moreTimes}
                     size="compact"
-                    variant="ghost"
+                    variant={booking ? 'secondary' : 'ghost'}
                     iconRight={more ? 'chevronUp' : 'chevronDown'}
                     title={
                       more

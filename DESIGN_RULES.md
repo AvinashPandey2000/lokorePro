@@ -7,7 +7,7 @@ This file is the visual source of truth for every new screen, component, and UI 
 The design system exists and every screen uses it:
 
 - Tokens and palettes: `src/theme/palettes.ts` (raw brand values per market — the only colour literals in the app) and `src/theme/tokens.ts` (spacing, radius, typography, controls, shadows). Read them through `useTheme()`; build styles with `makeStyles((theme) => ({ … }))` from `@/theme`.
-- Shared components: `src/components/` — `ScreenContainer`, `ThemedText`, `Button`, `TextField`, `Card`, `ListRow`, `SectionHeader`, `Avatar`, `Badge`, `Chip`, `SubTabs`, `Segmented`, `StatCard`, `MiniBars`, `ProgressBar`, `IconTile`, `IconButton`, `Icon`, `EmptyState`, `ErrorState`, `Banner`, `ToastHost`, `Skeleton`, `QueryState`, `Sheet`, `DateField`, `TimeField`, `PickerField`, `Select`/`MultiSelect`, `DialPicker`, `OtpInput`, `Checkbox`, `TextLink`, `FluidGrid`, `ImageCarousel`, `Accordion`, `BrandGradient`, `SiteChips`, `AuthScreen`, `AppHeader`, `ErrorBoundary`, `PressableScale`, `AnimatedIcon`, `GlassSurface`, `InfoRow`, `MetaText`, `Flag`, and the app shell in `src/components/shell/` (`AppShellScreen`, `LiquidTabBar`).
+- Shared components: `src/components/` — `ScreenContainer`, `AppText`, `ThemedText`, `Button`, `TextField`, `Card`, `ListRow`, `SectionHeader`, `Avatar`, `Badge`, `Chip`, `SubTabs`, `Segmented`, `StatCard`, `MiniBars`, `ProgressBar`, `IconTile`, `IconButton`, `Icon`, `EmptyState`, `ErrorState`, `Banner`, `ToastHost`, `Skeleton`, `QueryState`, `Sheet`, `DateField`, `TimeField`, `PickerField`, `Select`/`MultiSelect`, `DialPicker`, `OtpInput`, `Checkbox`, `TextLink`, `FluidGrid`, `ImageCarousel`, `Accordion`, `BrandGradient`, `SiteChips`, `AuthScreen`, `AppHeader`, `ErrorBoundary`, `PressableScale`, `AnimatedIcon`, `GlassSurface`, `InfoRow`, `MetaText`, `Flag`, and the app shell in `src/components/shell/` (`AppShellScreen`, `LiquidTabBar`).
 
 ## 1. Non-negotiable rules
 
@@ -33,8 +33,8 @@ Brand: Commissioner (9 weights, embedded with the `expo-font` config plugin). Ic
 | --- | --- | --- |
 | `primary` / `primaryText` / `primarySoft` | #107ACC / #FFFFFF / #EAF3FC | #5AAEEB / #00264C / #12314F |
 | `primaryStrong` (pressed, brand text) | #00589E | #8CC7F2 |
-| `background` | #F1F7FE | #0A1726 |
-| `surface` / `surfaceMuted` / `card` | #FFFFFF / #E4EFFA / #FFFFFF | #172C45 / #1B3350 / #11233A |
+| `background` | #F4F7FB | #0A1726 |
+| `surface` / `surfaceMuted` / `card` | #FFFFFF / #F0F5F9 / #FFFFFF | #172C45 / #1B3350 / #11233A |
 | `border` / `borderSubtle` / `borderStrong` | #D5E3F0 / #E3EDF7 / #B9CCDD | #2A4461 / #1E3550 / #3A587A |
 | `text` / `textBody` / `textMuted` / `textSubtle` | #0B2239 / #3C5468 / #4F6477 / #5C7183 | #EAF2FA / #C3D3E2 / #9DB2C5 / #8499AC |
 | `success` / `successSurface` | #107ACC / #EAF3FC | #5AAEEB / #12314F |
@@ -46,7 +46,7 @@ Brand: Commissioner (9 weights, embedded with the `expo-font` config plugin). Ic
 
 Market decision carried over from the first app: **success and selected states stay in the blue brand family — no green appears in this market's UI.** Success is therefore always paired with a text label or a check icon, never colour alone. `textMuted`/`textSubtle` are one step darker than the first app's greys so secondary text meets WCAG AA on every light surface.
 
-Spacing is exactly the 4-point scale below. Radius: `sm` 8 (segment items, small tiles), `md` 12 (inputs, icon tiles, banners), `lg` 20 (cards), `xl` 28 (sheets), `pill` 999 (buttons, chips, badges). Typography (size/line height): `h1` 26/32 Bold, `h2` 20/26 Bold, `title` 17/24 SemiBold, `bodyLg` 16/24 Medium, `body` 15/22 Regular, `label` 13/18 Medium, `caption` 12/17 Regular, `tab` 11/14 Medium (tab bar only). Icons: `iconSize` xs 14 / sm 16 / md 20 / lg 24 / xl 28. Avatars: `avatarSize` sm 32 / md 40 / lg 52 / xl 64. Controls: button 50 (compact 44), input 48, border 1.5, icon button 44. Shadows: `card`, `button`, `raised`, `floating` (per scheme, in `tokens.ts`). Tablet column 720 (app) / 468 (forms) / 480 (sheets), switching at 768 wide.
+Use the shared spacing, radius and typography scales below. Icons: `iconSize` xs 14 / sm 16 / md 20 / lg 24 / xl 28. Avatars: `avatarSize` sm 32 / md 40 / lg 52 / xl 64. Controls: button 48 (compact 44), input 48, border 1.5, icon button 44. Shadows: `card`, `button`, `raised`, `floating` (per scheme, in `tokens.ts`). Tablet column 720 (app) / 468 (forms) / 480 (sheets), switching at 768 wide.
 
 ### Color roles
 
@@ -80,8 +80,9 @@ Color usage:
 | `sm` | 8 | Label-to-field, compact internal spacing |
 | `md` | 12 | Related items, row gaps |
 | `lg` | 16 | Card padding, default component gap |
-| `xl` | 24 | Screen padding, section spacing |
-| `xxl` | 32 | Separation between major groups |
+| `xl` | 20 | Screen padding |
+| `2xl` | 24 | Section spacing |
+| `3xl` (alias `xxl`) | 32 | Separation between major groups |
 
 - Do not use values off the scale (7, 13, 19, 27…) unless it is an established component detail.
 - Prefer `gap` for sibling spacing. Do not combine parent `gap` and child margins for the same separation.
@@ -90,34 +91,32 @@ Color usage:
 
 | Token | Use |
 | --- | --- |
-| `sm` | Small controls, compact tiles |
-| `md` | Inputs, search fields, icon tiles |
-| `lg` | Cards, grouped rows |
-| `xl` | Sheets and large surfaces |
-| `pill` (999) | Buttons, chips |
+| `sm` (8) | Small controls, badges and compact tiles |
+| `md` (12) | Inputs, buttons, banners and small cards |
+| `lg` (16) | Main cards, modals and grouped rows |
+| `xl` (24) | Sheets and large surfaces |
+| `full` (9999, alias `pill`) | Pills, avatars and circular controls |
 
 ### Typography roles
 
-Font: **Commissioner** (already bundled, nine weights, full Latin Extended coverage for French — é è ê à ù ç œ). It is the brand face, so it is kept rather than replaced with Inter; do not add a second family.
+Use `AppText` with the bundled Commissioner faces for all text, including French accents. Existing `ThemedText` imports resolve to the same component.
 
-Use a shared `ThemedText` component with variants. Do not set one-off font sizes when a role fits.
-
-| Role | Size / line | Weight | Typical use |
+| Role | Size / line height | Weight | Tracking |
 | --- | --- | --- | --- |
-| `h1` | 26 / 32 | Bold | Onboarding, auth and success titles |
-| `h2` | 20 / 26 | Bold | Screen title in the app header, major section headings |
-| `title` | 17 / 24 | SemiBold | Card, modal, section titles; patient/doctor names |
-| `bodyLg` | 16 / 24 | Medium | Button labels, emphasised supporting text |
-| `body` | 15 / 22 | Regular | Default copy, list content, input text |
-| `label` | 13 / 18 | Medium | Form labels, chips, tabs (add `weight="semibold"` for controls) |
-| `caption` | 12 / 17 | Regular | Timestamps, metadata, helper and inline error text |
-| `tab` | 11 / 14 | Medium | Floating tab bar labels only |
+| display | 24 / 30 | 700 | -0.4 |
+| h1 | 20 / 26 | 700 | -0.3 |
+| h2 | 17 / 22 | 600 | -0.2 |
+| h3 (title) | 15 / 20 | 600 | 0 |
+| body | 14 / 20 | 400 | 0 |
+| bodyMedium (label, bodyLg) | 14 / 20 | 500 | 0 |
+| caption | 12 / 16 | 400 | 0 |
+| subtext | 12 / 16 | 500 | 0 |
+| micro (tab) | 11 / 14 | 500 | 0 |
 
-- Use sentence case for headings, labels, and buttons. Reserve uppercase for small section labels.
-- No font size below 11, and nothing carrying medical, appointment or fee information below 12.
-- Body line height stays around 1.45× so long French strings never clip.
-- `ThemedText` sets `includeFontPadding: false` so text centres with icons on Android; do not re-add vertical padding to compensate.
-- Support system font scaling. Do not put text in fixed-height containers that clip larger text. Headers cap scaling with `maxFontSizeMultiplier` rather than truncating content.
+- The reference width is 350 points. Use the theme's `moderateScale` factor of 0.3 with the window's shorter side capped to 320–440 points. Keep the listed line heights.
+- Keep system font scaling enabled up to 1.2×. Reserve micro for small tags and tabs. Keep clinical text at least 12 points.
+- Use named weight assets on Android and keep `includeFontPadding` off. Avoid one-off sizes and compensating padding.
+- Maintain 44×44 minimum touch targets and 48-point single-line fields. Let multiline fields grow.
 
 ### 2a. Motion
 
@@ -162,7 +161,7 @@ Glass clips to its radius (`overflow: 'hidden'`), so shadows go on a wrapper vie
 Create these once and reuse them everywhere:
 
 - `ScreenContainer` — safe areas, screen padding, background, keyboard avoidance, and maximum content width on tablets.
-- `ThemedText` — typography roles and color tones.
+- `AppText` (alias `ThemedText`) — typography roles and color tones.
 - `Button` — primary, secondary, ghost, destructive; default and compact sizes; loading and disabled states.
 - `TextField` — label, input, helper text, error text, focus/error/disabled states.
 - `Card`, list row, empty state, error state, and banner components as they are first needed.
@@ -179,7 +178,7 @@ Do not create a second button, text, card, input, header, or list-row implementa
 
 ## 5. Buttons and inputs
 
-- Button height: minimum 48 (default) and 44 (compact). Radius `pill`. Label uses `body` size, semibold.
+- Button height: minimum 48 (default) and 44 (compact). Use radius `md` and a `bodyMedium` label.
 - Disabled/loading: reduced opacity, repeated presses blocked, spinner inside the button for loading; button width must not jump.
 - Pressed: opacity around 0.85 feedback.
 - Icon buttons: 44 x 44 pressable area, `accessibilityRole="button"`, and a meaningful `accessibilityLabel`.

@@ -4,7 +4,7 @@ import { Platform, Pressable, TextInput, View } from 'react-native';
 import type { StyleProp, TextInputProps, ViewStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { makeStyles, useTheme } from '@/theme';
+import { makeStyles, textScaling, useTheme } from '@/theme';
 
 import { AnimatedIcon } from './AnimatedIcon';
 import { Icon } from './Icon';
@@ -36,6 +36,8 @@ const useStyles = makeStyles((theme) => ({
   input: {
     fontFamily: theme.typography.body.fontFamily,
     fontSize: theme.typography.body.fontSize,
+    fontWeight: theme.typography.body.fontWeight,
+    letterSpacing: theme.typography.body.letterSpacing,
     includeFontPadding: false,
     minHeight: theme.control.inputHeight,
     borderWidth: theme.control.borderWidth,
@@ -46,14 +48,14 @@ const useStyles = makeStyles((theme) => ({
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.border,
   },
-  prominent: { minHeight: theme.control.inputHeight + theme.spacing.xs, borderColor: theme.colors.borderStrong },
+  prominent: { borderColor: theme.colors.borderStrong },
   // Let UITextField centre the font and caret using native single-line metrics.
   bodyLineHeight: { lineHeight: theme.typography.body.lineHeight },
   multiline: { minHeight: 96, textAlignVertical: 'top', paddingTop: theme.spacing.md },
-  search: { minHeight: theme.control.inputHeight + theme.spacing.xs, borderWidth: 1, paddingLeft: theme.spacing.lg + theme.iconSize.lg + theme.spacing.sm },
+  search: { borderWidth: 1, paddingLeft: theme.spacing.lg + theme.iconSize.lg + theme.spacing.sm },
   searchIcon: { left: theme.spacing.lg },
   withLeftIcon: { paddingLeft: theme.spacing.md + theme.iconSize.md + theme.spacing.sm },
-  withToggle: { paddingRight: 48 },
+  withToggle: { paddingRight: theme.control.iconButton + theme.spacing.xs },
   focused: { borderColor: theme.colors.primary },
   invalid: { borderColor: theme.colors.danger, backgroundColor: theme.colors.dangerSurface },
   disabled: { opacity: theme.opacity.disabled },
@@ -112,6 +114,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
             </View>
           ) : null}
           <TextInput
+            {...textScaling}
             ref={ref}
             editable={!disabled}
             multiline={multiline}

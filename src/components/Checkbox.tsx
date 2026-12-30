@@ -20,7 +20,7 @@ const useStyles = makeStyles((theme) => ({
   box: {
     width: 22,
     height: 22,
-    borderRadius: 6,
+    borderRadius: theme.radius.sm,
     borderWidth: theme.control.borderWidth,
     borderColor: theme.colors.borderStrong,
     backgroundColor: theme.colors.surface,

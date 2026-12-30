@@ -1,6 +1,9 @@
+import * as clock from '@/hooks/useClock';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { StyleSheet } from 'react-native';
+import { TAB_BAR_PILL_HEIGHT, TAB_BAR_WRAP_PAD } from '@/constants/layout';
 import { env } from '@/core/config/env';
 import { changeLanguage } from '@/core/i18n';
 import { queryClient } from '@/core/query/queryClient';
@@ -31,6 +34,9 @@ it('follows the Swagger contract from sign-in to prescription', async () => {
 
   try {
     // Sign in, with the second factor.
+    const visitStart = new Date();
+    visitStart.setHours(10, 0, 0, 0);
+    jest.spyOn(clock, 'useClock').mockReturnValue(visitStart);
     const app = await renderApp('/login');
     await fireEvent.changeText(await screen.findByLabelText('Email address'), credentials.email);
     await fireEvent.changeText(screen.getByLabelText('Password'), credentials.password);
@@ -51,32 +57,26 @@ it('follows the Swagger contract from sign-in to prescription', async () => {
     await press('Close');
 
     await press('Book visit');
-    await screen.findByText('Step 1 / 3');
+    await screen.findByText('Who is this appointment for?');
     expect(app.getPathname()).toBe('/book-visit');
     expect(screen.queryByTestId('tab-appointments')).toBeNull();
-    await press('Cancel');
+    await press('Back');
     await waitFor(() => expect(app.getPathname()).toBe('/dashboard'));
     expect(sent('POST ' + root)).toHaveLength(0);
 
     // Book an overbooking slot for a known patient.
     await press('Book visit');
     expect(screen.queryByLabelText(/^Active center,/)).toBeNull();
-    await fireEvent.press(await screen.findByLabelText('Centre patients, Choose patient'));
     await fireEvent.press(await screen.findByText('Example Patient'));
-    await fireEvent.press(await screen.findByLabelText('Service, Select'));
     await fireEvent.press(await screen.findByText('Example service'));
-    expect(screen.getByText('Step 1 / 3')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByText('In person'));
-    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
-    expect(screen.getByText('Step 2 / 3')).toBeOnTheScreen();
-    await fireEvent.press(await screen.findByLabelText('10:00 AM · Overbooking'));
+    expect(screen.getByText('Choose a date and time')).toBeOnTheScreen();
+    await fireEvent.press(await screen.findByLabelText('10:00 · Overbooking'));
     await fireEvent.press(screen.getByLabelText('Payment timing, Not set'));
     await fireEvent.press(await screen.findByText('Before consultation'));
-    await fireEvent.changeText(screen.getByLabelText('Notes'), ' Bring results ');
-    await press('Review appointment');
+    await fireEvent.changeText(screen.getByLabelText('Notes for the centre (optional)'), ' Bring results ');
     // The token expires before the booking is sent: it is refreshed and replayed once.
     backend.expireToken();
-    await press('Book appointment');
+    await press('Confirm appointment');
     expect(await screen.findByText('Appointment saved')).toBeOnTheScreen();
     const booking = {
       patientId,
@@ -99,16 +99,24 @@ it('follows the Swagger contract from sign-in to prescription', async () => {
 
     // Confirm, complete and prescribe.
     await waitFor(() => expect(app.getPathname()).toBe('/appointments'));
+    const fab = await screen.findByTestId('shell-floating-action');
+    expect(fab).toHaveStyle({ position: 'absolute', alignItems: 'flex-end' });
+    const bottom = StyleSheet.flatten(fab.props.style).bottom;
+    expect(bottom).toBeGreaterThanOrEqual(TAB_BAR_PILL_HEIGHT + TAB_BAR_WRAP_PAD * 2);
+    await fireEvent(fab, 'layout', { nativeEvent: { layout: { height: 64 } } });
+    const body = screen.getByTestId('shell-scroll').props.contentContainerStyle;
+    expect(StyleSheet.flatten(body).paddingBottom).toBeGreaterThanOrEqual(bottom + 64);
+    expect(screen.getByRole('button', { name: 'Book an appointment' })).toBeOnTheScreen();
     await press(/Example Patient.*Needs approval/);
     await press('Confirm appointment');
-    await press('Mark completed');
-    await press('Mark completed');
+    await press('Complete visit');
+    await press('Complete visit');
     expect(await screen.findByText('Completed')).toBeOnTheScreen();
     expect(sent('PATCH ' + root + '/' + visitId).map(request => request.body)).toEqual([
       { status: 'confirmed' },
       { status: 'completed' },
     ]);
-    await press('Write a prescription');
+    await press('Write prescription');
     await fireEvent.changeText(await screen.findByLabelText('Medication 1'), 'Example medicine');
     await press('Review prescription');
     await press('Save');

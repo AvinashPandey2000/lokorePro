@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 
-import { makeStyles, useTheme } from '@/theme';
+import { makeStyles, textScaling, useTheme } from '@/theme';
 
 import { ThemedText } from './ThemedText';
 
@@ -19,13 +19,11 @@ export interface MiniBarsProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Room left for the value and label rows above/below each bar. */
-const LABEL_SPACE = 44;
 const MIN_BAR = 4;
 
 const useStyles = makeStyles((theme) => ({
-  row: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
-  col: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 6 },
+  row: { flexDirection: 'row', alignItems: 'flex-end', gap: theme.spacing.sm },
+  col: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: theme.spacing.xs },
   bar: { width: '100%', borderRadius: theme.radius.sm, backgroundColor: theme.colors.surfaceMuted, overflow: 'hidden' },
 }));
 
@@ -33,18 +31,19 @@ const useStyles = makeStyles((theme) => ({
 export function MiniBars({ data, height = 120, highlightIndex, style }: MiniBarsProps) {
   const theme = useTheme();
   const styles = useStyles();
+  const labelSpace = 2 * (theme.typography.caption.lineHeight * textScaling.maxFontSizeMultiplier + theme.spacing.xs);
   const max = Math.max(1, ...data.map((item) => item.value));
   const summary = data.map((item) => `${item.label} ${item.value}`).join(', ');
   return (
-    <View style={[styles.row, { height }, style]} accessible accessibilityRole="image" accessibilityLabel={summary}>
+    <View style={[styles.row, { minHeight: height }, style]} accessible accessibilityRole="image" accessibilityLabel={summary}>
       {data.map((item, index) => {
         const highlighted = index === highlightIndex;
         return (
           <View key={item.label} style={styles.col}>
-            <ThemedText variant="caption" weight="semibold" color="textBody" maxFontSizeMultiplier={1.2}>
+            <ThemedText variant="caption" weight="semibold" color="textBody">
               {item.value}
             </ThemedText>
-            <View style={[styles.bar, { height: Math.max(MIN_BAR, (item.value / max) * (height - LABEL_SPACE)) }]}>
+            <View style={[styles.bar, { height: Math.max(MIN_BAR, (item.value / max) * (height - labelSpace)) }]}>
               {highlighted ? (
                 <LinearGradient testID="minibar-highlight" colors={[theme.colors.brandBright, theme.colors.primary]} style={{ flex: 1 }} />
               ) : null}
@@ -53,7 +52,6 @@ export function MiniBars({ data, height = 120, highlightIndex, style }: MiniBars
               variant="caption"
               weight={highlighted ? 'bold' : 'regular'}
               color={highlighted ? 'primary' : 'textMuted'}
-              maxFontSizeMultiplier={1.2}
             >
               {item.label}
             </ThemedText>

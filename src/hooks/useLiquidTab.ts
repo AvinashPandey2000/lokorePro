@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
-import { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
+import { runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { TAB_MOTION } from '@/constants/tabMotion';
 import { spacing } from '@/theme';
+import { hapticSelection } from '@/utils/haptics';
 
 interface LiquidTabOptions {
   selectedIndex: number;
@@ -27,35 +28,34 @@ export const useLiquidTab = ({ selectedIndex, count, onSelect }: LiquidTabOption
   // Shared values rather than refs: the gesture callbacks read them, and the
   // `.get()/.set()` API keeps this hook compatible with the React Compiler.
   const dragging = useSharedValue(false);
-  const releaseIndex = useSharedValue(selectedIndex);
   const itemWidth = count > 0 ? layout.width / count : 0;
 
   // Route changes and rotation are authoritative: a cancelled or prevented
   // interaction must never leave the lens on a different tab than the screen.
   useEffect(() => {
     dragging.set(false);
-    releaseIndex.set(selectedIndex);
     const center = (selectedIndex + 0.5) * itemWidth;
     leading.set(reducedMotion ? center : withSpring(center, TAB_MOTION.leadingSpring));
     trailing.set(reducedMotion ? center : withSpring(center, TAB_MOTION.trailingSpring));
     touch.set(0);
-  }, [itemWidth, selectedIndex, reducedMotion, leading, trailing, touch, dragging, releaseIndex]);
+  }, [itemWidth, selectedIndex, reducedMotion, leading, trailing, touch, dragging]);
 
   const settle = (index: number) => {
+    'worklet';
     const center = (index + 0.5) * itemWidth;
     leading.set(reducedMotion ? center : withSpring(center, TAB_MOTION.leadingSpring));
     trailing.set(reducedMotion ? center : withSpring(center, TAB_MOTION.trailingSpring));
     touch.set(reducedMotion ? 0 : withSpring(0, TAB_MOTION.touchSpring));
   };
 
-  const select = (index: number) => {
+  const select = (index: number, fromDrag = false) => {
     const accepted = onSelect(index);
-    const settled = accepted ? index : selectedIndex;
-    releaseIndex.set(settled);
-    settle(settled);
+    if (accepted && index !== selectedIndex) void hapticSelection();
+    if (!fromDrag || !accepted) settle(accepted ? index : selectedIndex);
   };
 
   const follow = (x: number) => {
+    'worklet';
     const center = Math.max(itemWidth / 2, Math.min(layout.width - itemWidth / 2, x));
     leading.set(center);
     trailing.set(reducedMotion ? center : withSpring(center, TAB_MOTION.trailingSpring));
@@ -68,25 +68,29 @@ export const useLiquidTab = ({ selectedIndex, count, onSelect }: LiquidTabOption
     .maxPointers(1)
     .activeOffsetX([-spacing.sm, spacing.sm])
     .failOffsetY([-spacing.lg, spacing.lg])
-    // Navigation stays on JS; Reanimated runs the edge springs on the UI thread.
-    .runOnJS(true)
+    // Track the finger on the UI thread. Only a committed release needs JS.
     .onStart((event) => {
+      'worklet';
       dragging.set(true);
-      releaseIndex.set(selectedIndex);
       follow(event.x);
     })
-    .onUpdate((event) => follow(event.x))
+    .onUpdate((event) => {
+      'worklet';
+      follow(event.x);
+    })
     .onEnd((event, success) => {
-      if (!success || event.y < -spacing.sm || event.y > layout.height + spacing.sm) {
-        releaseIndex.set(selectedIndex);
-        return;
-      }
-      select(Math.max(0, Math.min(count - 1, Math.floor(event.x / itemWidth))));
+      'worklet';
+      if (!dragging.get() || !success || event.y < -spacing.sm || event.y > layout.height + spacing.sm) return;
+      const index = Math.max(0, Math.min(count - 1, Math.floor(event.x / itemWidth)));
+      dragging.set(false);
+      settle(index);
+      runOnJS(select)(index, true);
     })
     .onFinalize(() => {
+      'worklet';
       if (dragging.get()) {
         dragging.set(false);
-        settle(releaseIndex.get());
+        settle(selectedIndex);
       }
     });
 

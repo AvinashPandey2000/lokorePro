@@ -33,7 +33,8 @@ export function FluidGrid({ children, phoneCols = 2, tabletCols = 4, style }: Fl
   const { width, fontScale } = useWindowDimensions();
   const readableWidth = width / Math.max(1, fontScale);
   const cols = isTablet ? tabletCols : phoneCols;
-  const itemStyle = styles[readableWidth < 340 ? 1 : readableWidth < 600 && cols > 2 ? 2 : cols];
+  // Keep two columns on compact phones. Reflow when larger text needs extra room.
+  const itemStyle = styles[readableWidth < 320 ? 1 : readableWidth < 600 && cols > 2 ? 2 : cols];
   return (
     <View style={[styles.grid, style]}>
       {Children.map(children, (child) => (child === null || child === false ? null : <View style={itemStyle}>{child}</View>))}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { SkeletonList } from '@/components/Skeleton';
 import { AuthScreen } from '@/components/AuthScreen';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
@@ -64,6 +65,14 @@ export default function RoleDetectScreen() {
     );
   }
 
+  if (identity.isPending) {
+    return (
+      <AuthScreen title={t('mobile.detectHeading')} subtitle={t('auth.detectNote')}>
+        <SkeletonList layout="profile" />
+      </AuthScreen>
+    );
+  }
+
   const id = identity.data;
   const rows: DetectRow[] = id
     ? [
@@ -104,7 +113,7 @@ export default function RoleDetectScreen() {
           </Card>
         ) : null}
         <View style={styles.action}>
-          <Button title={t('mobile.continue')} onPress={() => void enter()} loading={entering || identity.isPending} />
+          <Button title={t('mobile.continue')} onPress={() => void enter()} loading={entering} />
         </View>
       </View>
     </AuthScreen>

@@ -62,7 +62,7 @@ function MockProfileScreen() {
       onBack={() => router.back()}
     >
       {identity ? <ProfileSummary name={identity.userName} subtitle={pick(identity.specialty)} /> : null}
-      <QueryState query={profile}>
+      <QueryState query={profile} layout="profile">
         {(data) => (
           <>
             <Card style={styles.strength}>

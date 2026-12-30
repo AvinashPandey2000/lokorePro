@@ -8,6 +8,7 @@ import { SUPPORTED_LANGUAGES } from '@/core/i18n';
 import { LANGUAGE_META } from '@/core/i18n/languages';
 import { useLocale } from '@/core/i18n/useLocale';
 import { makeStyles, motion, useTheme } from '@/theme';
+import { hapticSelection } from '@/utils/haptics';
 
 const PILL_WIDTH = 48;
 
@@ -65,14 +66,17 @@ export function LanguageToggle({ outlined = false }: { outlined?: boolean }) {
           <PressableScale
             key={code}
             scale="chip"
-            onPress={() => setLang(code)}
+            onPress={() => {
+              if (!active) void hapticSelection();
+              setLang(code);
+            }}
             accessibilityRole="radio"
             accessibilityState={{ checked: active }}
             accessibilityLabel={LANGUAGE_META[code].nativeName}
             hitSlop={{ top: 4, bottom: 4 }}
             style={styles.button}
           >
-            <ThemedText variant="label" weight="bold" color={active ? 'primaryStrong' : 'textBody'} maxFontSizeMultiplier={1.8}>
+            <ThemedText variant="bodyMedium" color={active ? 'primaryStrong' : 'textBody'}>
               {code.toUpperCase()}
             </ThemedText>
           </PressableScale>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { SkeletonList } from '@/components/Skeleton';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { FluidGrid } from '@/components/FluidGrid';
@@ -71,7 +72,8 @@ export function AvailabilitySheet(props: AvailabilitySheetProps) {
 function AvailabilityForm({ onClose, initialKind = 'avail', initialSiteKey }: AvailabilitySheetProps) {
   const styles = useStyles();
   const { t, pick } = useLocale();
-  const sites = useScheduleSites().data ?? [];
+  const siteQuery = useScheduleSites();
+  const sites = siteQuery.data ?? [];
   const addAvailability = useAddAvailability();
   const [kind, setKind] = useState<BlockKind>(initialKind);
   const [mode, setMode] = useState<'weekly' | 'date'>('weekly');
@@ -127,6 +129,7 @@ function AvailabilityForm({ onClose, initialKind = 'avail', initialSiteKey }: Av
         onChange={setKind}
       />
       <ThemedText variant="label">{t('mobile.schedSite')}</ThemedText>
+      {siteQuery.isPending ? <SkeletonList layout="field" /> : null}
       <View style={styles.options}>
         {sites.map(item => (
           <Chip
@@ -173,7 +176,6 @@ function AvailabilityForm({ onClose, initialKind = 'avail', initialSiteKey }: Av
                   variant="caption"
                   weight="bold"
                   color={active ? 'primaryStrong' : 'textBody'}
-                  maxFontSizeMultiplier={1.2}
                 >
                   {pick(weekday.short).slice(0, 2).toUpperCase()}
                 </ThemedText>

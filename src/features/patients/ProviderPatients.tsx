@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { useClock } from '@/hooks/useClock';
+import { SkeletonList } from '@/components/Skeleton';
 import { UnderlineTabs } from '@/components/UnderlineTabs';
 import { birthDateLabel, birthDateValue } from '@/utils/dateOfBirth';
 import { calendarParts, slotLabel } from '@/utils/dateTime';
@@ -26,6 +27,7 @@ import { normalizeSearch, useSearchVisits } from '@/features/dashboard/clinicalS
 import { PageAction, VisitRows } from '@/features/dashboard/components/ClinicalResults';
 import { CenterScope } from '@/features/provider/components/Portal';
 import { useRights } from '@/features/provider/portalHooks';
+import { hapticLight } from '@/utils/haptics';
 
 interface Detail {
   id: string;
@@ -39,7 +41,7 @@ export function ProviderPatients({ detail }: { detail?: Detail }) {
       title={detail ? t('mobile.titlePatient') : t('mobile.titlePatients')}
       onBack={detail ? () => (router.canGoBack() ? router.back() : router.replace('/patients')) : undefined}
     >
-      <CenterScope compact customPlacement={!!detail}>
+      <CenterScope layout={detail ? 'profile' : 'people'} compact customPlacement={!!detail}>
         {(center, _, centers) =>
           detail &&
           (!uuid(detail.id) ||
@@ -58,7 +60,7 @@ function PatientAccess({ center, id }: { center: Center; id?: string }) {
   const rights = useRights(center.associationId);
   const { pick } = useLocale();
   return (
-    <QueryState query={rights}>
+    <QueryState query={rights} layout={id ? 'profile' : 'people'}>
       {data =>
         data.canSeePatientRecords && !rights.isError ? (
           <PatientVisits key={id} center={center} id={id} />
@@ -221,11 +223,13 @@ function PatientVisits({ center, id }: { center: Center; id?: string }) {
             onPress={
               id
                 ? undefined
-                : () =>
+                : () => {
+                    void hapticLight();
                     router.push({
                       pathname: '/patient/[id]',
                       params: { id: patientId, centerId: center.centerId },
-                    })
+                    });
+                  }
             }
           />
         ))}
@@ -235,28 +239,28 @@ function PatientVisits({ center, id }: { center: Center; id?: string }) {
             <VisitRows center={center.centerId} appointments={rows.slice(0, limit)} />
           </>
         ) : null}
-        {visits.isPaused || visits.isError || !patients.length ? (
+        {!patients.length && visits.isFetching && !visits.isPaused && !visits.isError ? (
+          <SkeletonList layout={id ? 'agenda' : 'people'} />
+        ) : visits.isPaused || visits.isError || !patients.length ? (
           <ThemedText color="textMuted" accessibilityLiveRegion="polite">
             {visits.isPaused
               ? t('errors.offlineBanner')
               : visits.isError
                 ? t('errors.actionFailed')
-                : visits.isFetching
-                  ? t('common.loading')
-                  : visits.hasNextPage
-                    ? pick([
-                        'Aucun résultat dans les pages consultées.',
-                        'No matches in the pages searched so far.',
-                      ])
-                    : term
-                      ? t('common.noResults')
-                      : filter === 'next'
-                        ? pick(['Aucun rendez-vous confirmé à venir.', 'No upcoming confirmed appointments.'])
-                        : filter === 'last'
-                          ? pick(['Aucune consultation terminée.', 'No completed visits.'])
-                          : id
-                            ? t('mobile.emptyAppts')
-                            : t('mobile.emptyPatients')}
+                : visits.hasNextPage
+                  ? pick([
+                      'Aucun résultat dans les pages consultées.',
+                      'No matches in the pages searched so far.',
+                    ])
+                  : term
+                    ? t('common.noResults')
+                    : filter === 'next'
+                      ? pick(['Aucun rendez-vous confirmé à venir.', 'No upcoming confirmed appointments.'])
+                      : filter === 'last'
+                        ? pick(['Aucune consultation terminée.', 'No completed visits.'])
+                        : id
+                          ? t('mobile.emptyAppts')
+                          : t('mobile.emptyPatients')}
           </ThemedText>
         ) : null}
         {(id ? rows.length : patients.length) > limit ? (

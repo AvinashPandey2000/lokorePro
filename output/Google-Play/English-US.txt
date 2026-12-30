@@ -1,0 +1,34 @@
+App name
+LOKTORÉ Pro: Doctor Agenda
+
+Short description
+Manage appointments, clinic schedules and prescriptions in one place.
+
+Full description
+LOKTORÉ Pro helps doctors and healthcare professionals manage appointments, working hours and prescriptions across the clinics where they practice.
+
+PLAN YOUR DAY
+See today’s appointments and requests waiting for approval. Select a clinic to view its schedule, then filter visits by date or status.
+
+MANAGE APPOINTMENTS
+Choose a service and an available time to book a visit. Confirm, reschedule or cancel appointments, record a missed visit or mark a consultation as complete.
+
+FIND A VISIT
+Search by patient name or appointment reference. Open a visit to review its details and history before your next consultation.
+
+SET YOUR AVAILABILITY
+Set weekly hours, add time away and choose the services you provide at each clinic.
+
+WRITE AND REVIEW PRESCRIPTIONS
+Open a completed visit to create a prescription. Review the details before saving, then return to the visit to view or update it.
+
+WORK ACROSS CLINICS
+Switch between your affiliated centers, review invitations and check your booking and calendar settings for each location.
+
+GETTING STARTED
+Request a professional account or sign in with an approved account. Access to patient records, scheduling and prescriptions depends on your role and the permissions granted by each center. An internet connection is required.
+
+LOKTORÉ Pro is designed for healthcare professionals. Patients looking to book care should use the LOKTORÉ patient app.
+
+Professional use
+LOKTORÉ Pro is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. Consult a qualified healthcare professional for medical advice, diagnosis or treatment. Clinical decisions remain the responsibility of the treating professional.

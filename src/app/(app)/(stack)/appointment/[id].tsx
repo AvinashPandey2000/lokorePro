@@ -3,9 +3,11 @@ import { View } from 'react-native';
 
 import { env } from '@/core/config/env';
 import { ProviderDetail } from '@/features/appointments/components/ProviderAgenda';
+import { SkeletonList } from '@/components/Skeleton';
 import { Avatar } from '@/components/Avatar';
 import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
+import { FluidGrid } from '@/components/FluidGrid';
 import { Card } from '@/components/Card';
 import { withScreenErrorBoundary } from '@/components/ErrorBoundary';
 import { Icon } from '@/components/Icon';
@@ -53,12 +55,10 @@ const useStyles = makeStyles((theme) => ({
   factIcon: { width: 22 },
   factLabel: { width: 96 },
   factValue: { flex: 1, minWidth: 0, textAlign: 'right' },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
-  grow: { flexGrow: 1, flexBasis: '46%', minWidth: 0 },
   timeline: { marginTop: theme.spacing.sm },
   event: { flexDirection: 'row', gap: theme.spacing.md },
   rail: { width: 14, alignItems: 'center' },
-  dot: { width: 12, height: 12, borderRadius: 6, marginTop: theme.spacing.xs },
+  dot: { width: 12, height: 12, borderRadius: theme.radius.full, marginTop: theme.spacing.xs },
   line: { flex: 1, width: 2, backgroundColor: theme.colors.borderSubtle },
   eventText: { flex: 1, gap: theme.spacing.xs, paddingBottom: theme.spacing.lg },
 }));
@@ -82,7 +82,7 @@ function AppointmentDetailScreen() {
 
   return (
     <AppShellScreen title={t('mobile.titleApptDetail')} onBack={() => router.back()}>
-      <QueryState query={appointment}>
+      <QueryState query={appointment} layout="details">
         {(appt) => {
           const status = APPOINTMENT_STATUS[appt.st];
           const type = APPOINTMENT_TYPE[appt.type];
@@ -122,33 +122,28 @@ function AppointmentDetailScreen() {
                   </View>
                 ))}
               </Card>
-              <View style={styles.actions}>
+              <FluidGrid tabletCols={2}>
                 {appt.st === 'pending' ? (
-                  <View style={styles.grow}>
-                    <Button title={t('mobile.confirm')} disabled={busy} loading={updateStatus.isPending} onPress={() => setStatus('confirmed', t('mobile.apptConfirmed'))} />
-                  </View>
+                  <Button paired title={t('mobile.confirm')} disabled={busy} loading={updateStatus.isPending} onPress={() => setStatus('confirmed', t('mobile.apptConfirmed'))} />
                 ) : null}
                 {appt.st === 'confirmed' ? (
-                  <View style={styles.grow}>
-                    <Button
-                      title={t('mobile.startConsult')}
-                      disabled={busy}
-                      loading={startConsult.isPending}
-                      onPress={() =>
-                        startConsult.mutate(appt.id, {
-                          onSuccess: () => showToast({ tone: 'success', title: t('mobile.consultStarted', { name: appt.name }) }),
-                          onError: fail,
-                        })
-                      }
-                    />
-                  </View>
+                  <Button
+                    paired
+                    title={t('mobile.startConsult')}
+                    disabled={busy}
+                    loading={startConsult.isPending}
+                    onPress={() =>
+                      startConsult.mutate(appt.id, {
+                        onSuccess: () => showToast({ tone: 'success', title: t('mobile.consultStarted', { name: appt.name }) }),
+                        onError: fail,
+                      })
+                    }
+                  />
                 ) : null}
                 {patient ? (
-                  <View style={styles.grow}>
-                    <Button title={t('mobile.openFile')} variant="secondary" onPress={() => router.push({ pathname: '/patient/[id]', params: { id: patient.id } })} />
-                  </View>
+                  <Button paired title={t('mobile.openFile')} variant="secondary" onPress={() => router.push({ pathname: '/patient/[id]', params: { id: patient.id } })} />
                 ) : null}
-              </View>
+              </FluidGrid>
               {appt.st !== 'cancelled' ? (
                 <Button
                   title={t('mobile.writeRx')}
@@ -159,7 +154,7 @@ function AppointmentDetailScreen() {
               <Card reveal={1}>
                 <ThemedText variant="title">{t('mobile.timeline')}</ThemedText>
                 <View style={styles.timeline}>
-                  {events.map((event, index) => (
+                  {timeline.isPending ? <SkeletonList layout="field" /> : events.map((event, index) => (
                     <View key={event.at} style={styles.event}>
                       <View style={styles.rail}>
                         <View style={[styles.dot, { backgroundColor: theme.colors[TIMELINE_DOT[event.tone]] }]} />
@@ -176,25 +171,23 @@ function AppointmentDetailScreen() {
                 </View>
               </Card>
               {isActionable(appt.st) ? (
-                <View style={styles.actions}>
-                  <View style={styles.grow}>
-                    <Button
-                      title={t('mobile.reschedule')}
-                      variant="secondary"
-                      disabled={busy}
-                      loading={reschedule.isPending}
-                      onPress={() => reschedule.mutate(appt.id, { onSuccess: () => showToast({ tone: 'success', title: t('mobile.apptRescheduled') }), onError: fail })}
-                    />
-                  </View>
-                  <View style={styles.grow}>
-                    <Button
-                      title={t('mobile.cancel')}
-                      variant="dangerSoft"
-                      disabled={busy}
-                      onPress={() => setStatus('cancelled', t('mobile.apptCancelled'))}
-                    />
-                  </View>
-                </View>
+                <FluidGrid tabletCols={2}>
+                  <Button
+                    paired
+                    title={t('mobile.reschedule')}
+                    variant="secondary"
+                    disabled={busy}
+                    loading={reschedule.isPending}
+                    onPress={() => reschedule.mutate(appt.id, { onSuccess: () => showToast({ tone: 'success', title: t('mobile.apptRescheduled') }), onError: fail })}
+                  />
+                  <Button
+                    paired
+                    title={t('mobile.cancel')}
+                    variant="dangerSoft"
+                    disabled={busy}
+                    onPress={() => setStatus('cancelled', t('mobile.apptCancelled'))}
+                  />
+                </FluidGrid>
               ) : null}
             </>
           );

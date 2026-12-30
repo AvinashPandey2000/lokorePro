@@ -20,7 +20,7 @@ export interface ImageCarouselProps {
 const useStyles = makeStyles((theme) => ({
   slide: { overflow: 'hidden', borderRadius: theme.radius.lg },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: theme.spacing.xs, marginTop: theme.spacing.sm },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.border },
+  dot: { width: 8, height: 8, borderRadius: theme.radius.full, backgroundColor: theme.colors.border },
   dotActive: { width: 20, backgroundColor: theme.colors.primary },
 }));
 

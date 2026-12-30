@@ -42,7 +42,7 @@ function MockPatients() {
         returnKeyType="search"
       />
       <MetaText icon="info">{t('mobile.patientsNotice')}</MetaText>
-      <QueryState query={patients}>
+      <QueryState query={patients} layout="people">
         {data => {
           const rows = filterPatients(data, debouncedQuery, patient => pick(patient.reason));
           return (

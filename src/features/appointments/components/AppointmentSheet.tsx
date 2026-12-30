@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
+import { FluidGrid } from '@/components/FluidGrid';
 import type { IconName } from '@/components/Icon';
 import { Icon } from '@/components/Icon';
 import { MetaText } from '@/components/MetaText';
@@ -21,8 +22,6 @@ import type { Appointment } from '../model';
 const useStyles = makeStyles((theme) => ({
   head: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
   headText: { flex: 1, minWidth: 0, gap: theme.spacing.xs },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
-  grow: { flexGrow: 1, flexBasis: '46%', minWidth: 0 },
   fact: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -98,51 +97,48 @@ export function AppointmentSheet({ appointment, onClose }: AppointmentSheetProps
           </View>
         ))}
       </View>
-      <View style={styles.actions}>
+      <FluidGrid tabletCols={2}>
         {appointment.st === 'pending' ? (
-          <View style={styles.grow}>
-            <Button
-              title={t('mobile.accept')}
-              loading={updateStatus.isPending}
-              disabled={busy}
-              onPress={() =>
-                updateStatus.mutate(
-                  { id: appointment.id, status: 'confirmed' },
-                  { onSuccess: () => finish(t('mobile.apptConfirmed')), onError: fail },
-                )
-              }
-            />
-          </View>
+          <Button
+            paired
+            title={t('mobile.accept')}
+            loading={updateStatus.isPending}
+            disabled={busy}
+            onPress={() =>
+              updateStatus.mutate(
+                { id: appointment.id, status: 'confirmed' },
+                { onSuccess: () => finish(t('mobile.apptConfirmed')), onError: fail },
+              )
+            }
+          />
         ) : null}
         {appointment.st === 'confirmed' ? (
-          <View style={styles.grow}>
-            <Button
-              title={t('mobile.startConsult')}
-              loading={startConsult.isPending}
-              disabled={busy}
-              onPress={() =>
-                startConsult.mutate(appointment.id, {
-                  onSuccess: () => finish(t('mobile.consultStarted', { name: appointment.name })),
-                  onError: fail,
-                })
-              }
-            />
-          </View>
+          <Button
+            paired
+            title={t('mobile.startConsult')}
+            loading={startConsult.isPending}
+            disabled={busy}
+            onPress={() =>
+              startConsult.mutate(appointment.id, {
+                onSuccess: () => finish(t('mobile.consultStarted', { name: appointment.name })),
+                onError: fail,
+              })
+            }
+          />
         ) : null}
         {isActionable(appointment.st) ? (
-          <View style={styles.grow}>
-            <Button
-              title={t('mobile.reschedule')}
-              variant="secondary"
-              loading={reschedule.isPending}
-              disabled={busy}
-              onPress={() =>
-                reschedule.mutate(appointment.id, { onSuccess: () => finish(t('mobile.apptRescheduled')), onError: fail })
-              }
-            />
-          </View>
+          <Button
+            paired
+            title={t('mobile.reschedule')}
+            variant="secondary"
+            loading={reschedule.isPending}
+            disabled={busy}
+            onPress={() =>
+              reschedule.mutate(appointment.id, { onSuccess: () => finish(t('mobile.apptRescheduled')), onError: fail })
+            }
+          />
         ) : null}
-      </View>
+      </FluidGrid>
       <Button
         title={t('mobile.openDetail')}
         variant="secondary"

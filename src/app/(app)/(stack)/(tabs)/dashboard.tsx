@@ -32,6 +32,7 @@ import { findPatientByName } from '@/features/patients/model';
 import { AvailabilitySheet } from '@/features/schedule/components/AvailabilitySheet';
 import { makeStyles, useTheme } from '@/theme';
 import type { ColorRole } from '@/theme';
+import { hapticLight } from '@/utils/haptics';
 
 const ATTENTION_TONE: Record<'error' | 'warning' | 'info', { bg: ColorRole; fg: ColorRole }> = {
   error: { bg: 'dangerSurface', fg: 'danger' },
@@ -40,8 +41,6 @@ const ATTENTION_TONE: Record<'error' | 'warning' | 'info', { bg: ColorRole; fg: 
 };
 
 const useStyles = makeStyles((theme) => ({
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
-  action: { flexGrow: 1, flexBasis: '46%', minWidth: 0 },
   count: { width: 36, height: 36, borderRadius: theme.radius.md, alignItems: 'center', justifyContent: 'center' },
   nextCard: { gap: theme.spacing.md },
   nextRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
@@ -74,7 +73,10 @@ function MockDashboardScreen() {
   const nextPatient = next ? findPatientByName(patients, next.name) : undefined;
   const open = (target: string) => {
     const href = hrefForTarget(target);
-    if (href) router.push(href);
+    if (href) {
+      void hapticLight();
+      router.push(href);
+    }
   };
 
   return (
@@ -89,15 +91,11 @@ function MockDashboardScreen() {
       }
     >
       <HomeSearch mock={{ patients: patients ?? [], appointments: appointments.data ?? [] }} />
-      <View style={styles.actions}>
-        <View style={styles.action}>
-          <Button title={t('mobile.blockCta')} variant="secondary" iconLeft="clockPlus" onPress={() => setAvailabilityOpen(true)} />
-        </View>
-        <View style={styles.action}>
-          <Button title={t('mobile.dashOpenAgenda')} iconLeft="calendarWeek" onPress={() => router.navigate('/schedule')} />
-        </View>
-      </View>
-      <QueryState query={summary}>
+      <FluidGrid tabletCols={2}>
+        <Button paired hapticType="light" title={t('mobile.blockCta')} variant="secondary" iconLeft="clockPlus" onPress={() => setAvailabilityOpen(true)} />
+        <Button paired hapticType="light" title={t('mobile.dashOpenAgenda')} iconLeft="calendarWeek" onPress={() => router.navigate('/schedule')} />
+      </FluidGrid>
+      <QueryState query={summary} layout="dashboard">
         {(data) => (
           <>
             <FluidGrid>
@@ -157,34 +155,32 @@ function MockDashboardScreen() {
             </View>
             <Badge label={t('mobile.inWaiting')} tone="info" icon="seat" />
           </View>
-          <View style={styles.actions}>
-            <View style={styles.action}>
-              <Button
-                title={t('mobile.dashNextCta')}
-                loading={startConsult.isPending}
-                onPress={() =>
-                  startConsult.mutate(next.id, {
-                    onSuccess: () => showToast({ tone: 'success', title: t('mobile.consultStarted', { name: next.name }) }),
-                    onError: () => showToast({ tone: 'danger', title: t('errors.actionFailed') }),
-                  })
-                }
-              />
-            </View>
+          <FluidGrid tabletCols={2}>
+            <Button
+              paired
+              title={t('mobile.dashNextCta')}
+              loading={startConsult.isPending}
+              onPress={() =>
+                startConsult.mutate(next.id, {
+                  onSuccess: () => showToast({ tone: 'success', title: t('mobile.consultStarted', { name: next.name }) }),
+                  onError: () => showToast({ tone: 'danger', title: t('errors.actionFailed') }),
+                })
+              }
+            />
             {nextPatient ? (
-              <View style={styles.action}>
-                <Button
-                  title={t('mobile.openFile')}
-                  variant="secondary"
-                  onPress={() => router.push({ pathname: '/patient/[id]', params: { id: nextPatient.id } })}
-                />
-              </View>
+              <Button
+                paired
+                title={t('mobile.openFile')}
+                variant="secondary"
+                onPress={() => router.push({ pathname: '/patient/[id]', params: { id: nextPatient.id } })}
+              />
             ) : null}
-          </View>
+          </FluidGrid>
         </Card>
       ) : null}
       <Card elevated reveal={6}>
         <SectionHeader title={t('mobile.dashTodaySchedule')} actionLabel={t('mobile.seeAll')} onActionPress={() => router.navigate('/appointments')} />
-        <QueryState query={appointments} skeleton={null}>
+        <QueryState query={appointments} layout="agenda">
           {() =>
             today.map((appt, index) => (
               <ListRow

@@ -15,6 +15,7 @@ import { useLocale } from '@/core/i18n/useLocale';
 import { selectIsSignedIn, useAppSelector } from '@/core/store/hooks';
 import { useIsOnline } from '@/hooks/useIsOnline';
 import { makeStyles, useTheme } from '@/theme';
+import { hapticSelection, saveFeedback } from '@/utils/haptics';
 
 import { permissions } from '../api/portal';
 import type { Rights } from '../api/portal';
@@ -134,7 +135,7 @@ function SettingsForm({ scope, id, title, extra }: Props) {
           disabled={!online || !dirty}
           loading={save.isPending}
           onPress={() => {
-            if (online && dirty && !save.isPending) save.mutate(changes, { onSuccess: () => setDraft({}) });
+            if (online && dirty && !save.isPending) save.mutate(changes, saveFeedback(() => setDraft({})));
           }}
         />
       </View>
@@ -146,7 +147,7 @@ function SettingsForm({ scope, id, title, extra }: Props) {
       footer={footer}
       extra={extra}
     >
-      <QueryState query={rights}>
+      <QueryState query={rights} layout="settings">
         {data => (
           <>
             <ThemedText color="textMuted">
@@ -181,6 +182,7 @@ function SettingsForm({ scope, id, title, extra }: Props) {
                         accessibilityState={{ checked, disabled: save.isPending }}
                         disabled={save.isPending}
                         onPress={() => {
+                          void hapticSelection();
                           save.reset();
                           setDraft(current => {
                             const next = { ...current };

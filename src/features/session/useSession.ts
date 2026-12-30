@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 
 import { useAppDispatch } from '@/core/store/hooks';
 import type { SignOutReason } from '@/core/store/sessionSlice';
+import { hapticSuccess } from '@/utils/haptics';
 
 import { signIn, signOut } from './sessionService';
 import type { SignInInput } from './sessionService';
@@ -13,7 +14,10 @@ export const useSession = () => {
   const queryClient = useQueryClient();
 
   const handleSignIn = useCallback(
-    (input: SignInInput) => signIn({ dispatch, queryClient }, input),
+    async (input: SignInInput) => {
+      await signIn({ dispatch, queryClient }, input);
+      void hapticSuccess();
+    },
     [dispatch, queryClient],
   );
   const handleSignOut = useCallback(

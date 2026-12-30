@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { SkeletonList } from '@/components/Skeleton';
 import { badgeColors } from '@/components/Badge';
 import { Card } from '@/components/Card';
 import { DateField } from '@/components/DateField';
@@ -80,7 +81,6 @@ const useStyles = makeStyles((theme) => ({
     alignSelf: 'flex-start',
   },
   dateTileToday: { backgroundColor: theme.colors.primary },
-  weekday: { letterSpacing: 0.5 },
   dayBody: { flex: 1, minWidth: 0, gap: theme.spacing.sm, justifyContent: 'center' },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
   tag: {
@@ -208,7 +208,7 @@ function MockScheduleScreen() {
           <TextLink label={t('schedule.today')} onPress={() => setSelectedDate(new Date())} />
         ) : null}
       </View>
-      {sites.data ? (
+      {sites.isPending ? <SkeletonList layout="field" /> : sites.data ? (
         <Segmented
           options={sites.data.map((item, index) => ({ key: String(index), label: item.label }))}
           value={String(siteIndex)}
@@ -216,13 +216,15 @@ function MockScheduleScreen() {
           accessibilityLabel={t('mobile.schedSite')}
         />
       ) : null}
-      <FluidGrid>
-        <ScheduleStat icon="clock" value={`${stats.availHrs} h`} label={t('mobile.schedAvailHours')} />
-        <ScheduleStat icon="calendar" value={String(stats.booked)} label={t('mobile.schedBooked')} />
-        <ScheduleStat icon="plus" value={String(stats.openSlots)} label={t('mobile.schedOpenSlots')} />
-        <ScheduleStat icon="chartLine" value={`${stats.utilization}%`} label={t('mobile.schedUtilization')} />
-      </FluidGrid>
-      <QueryState query={blocksQuery}>
+      {blocksQuery.isPending || (currentWeek && appointments.isPending) ? <SkeletonList layout="stats" /> : (
+        <FluidGrid>
+          <ScheduleStat icon="clock" value={`${stats.availHrs} h`} label={t('mobile.schedAvailHours')} />
+          <ScheduleStat icon="calendar" value={String(stats.booked)} label={t('mobile.schedBooked')} />
+          <ScheduleStat icon="plus" value={String(stats.openSlots)} label={t('mobile.schedOpenSlots')} />
+          <ScheduleStat icon="chartLine" value={`${stats.utilization}%`} label={t('mobile.schedUtilization')} />
+        </FluidGrid>
+      )}
+      <QueryState query={blocksQuery} layout="schedule">
         {(data) => (
           <View testID="schedule-day-list">
           <Card elevated style={styles.days}>
@@ -248,7 +250,7 @@ function MockScheduleScreen() {
                     .join(', ')}
                 >
                   <View style={[styles.dateTile, isToday && styles.dateTileToday]}>
-                    <ThemedText variant="tab" weight="semibold" color={isToday ? 'primaryText' : 'text'} style={styles.weekday}>
+                    <ThemedText variant="subtext" weight="semibold" color={isToday ? 'primaryText' : 'text'}>
                       {pick(day.short).toUpperCase()}
                     </ThemedText>
                     <ThemedText variant="title" weight="bold" color={isToday ? 'primaryText' : 'text'}>

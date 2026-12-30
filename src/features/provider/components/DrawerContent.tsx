@@ -5,6 +5,7 @@ import { getDrawerStatusFromState, type DrawerContentComponentProps } from 'expo
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { SkeletonList } from '@/components/Skeleton';
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
 import { IconButton } from '@/components/IconButton';
@@ -16,6 +17,7 @@ import { hrefForTarget } from '@/core/notifications/notificationTarget';
 import { useInvitations } from '@/features/invitations/hooks';
 import { useSession } from '@/features/session/useSession';
 import { avatarSize, iconSize, makeStyles, useTheme } from '@/theme';
+import { hapticLight } from '@/utils/haptics';
 
 import { useProviderIdentity } from '../hooks';
 import { DRAWER_MENU, menuBadge } from '../menu';
@@ -49,7 +51,7 @@ const useStyles = makeStyles(theme => ({
     flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md,
     marginTop: theme.spacing.lg, marginBottom: theme.spacing.xs, paddingHorizontal: theme.spacing.sm,
   },
-  groupLabel: { letterSpacing: 1, flexShrink: 1 },
+  groupLabel: { flexShrink: 1 },
   rule: { flex: 1, height: 1, backgroundColor: theme.colors.borderSubtle },
   item: {
     flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md,
@@ -86,14 +88,17 @@ export function DrawerContent({ navigation, state }: DrawerContentComponentProps
   const { t, pick } = useLocale();
   const { signOut } = useSession();
   const pathname = usePathname();
-  const identity = useProviderIdentity().data;
+  const { data: identity, isPending: loadingIdentity } = useProviderIdentity();
   const invitations = useInvitations().data;
   const liveCounts: Partial<Record<string, number>> = invitations ? { Invitations: invitations.incoming.length } : {};
   const close = () => navigation.closeDrawer();
   const go = (target: string) => {
     close();
     const href = hrefForTarget(target);
-    if (href) router.navigate(href);
+    if (href) {
+      if (href !== pathname) void hapticLight();
+      router.navigate(href);
+    }
   };
   const name = identity?.userName || t('mobile.titleProfile');
   const profileLabel = pick(['Voir le profil', 'View profile']);
@@ -127,7 +132,9 @@ export function DrawerContent({ navigation, state }: DrawerContentComponentProps
               <Avatar name={name} initials={identity.initials} size={avatarSize.md} />
             ) : <Icon name="doctor" size={iconSize.xl} color="onBrand" />}
             <View style={styles.identityText}>
-              <ThemedText variant="title" weight="bold" color="onBrand">{name}</ThemedText>
+              {loadingIdentity ? <SkeletonList layout="line" /> : (
+                <ThemedText variant="title" color="onBrand">{name}</ThemedText>
+              )}
               <ThemedText variant="label" color="onBrandMuted">
                 {identity ? [pick(identity.specialty), identity.orgLabel].filter(Boolean).join(' · ') : profileLabel}
               </ThemedText>

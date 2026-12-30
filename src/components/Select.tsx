@@ -4,6 +4,7 @@ import { FlatList, Pressable, View } from 'react-native';
 
 import { useLocale } from '@/core/i18n/useLocale';
 import { makeStyles } from '@/theme';
+import { hapticSelection } from '@/utils/haptics';
 
 import { Button } from './Button';
 import { Icon } from './Icon';
@@ -53,6 +54,7 @@ const useStyles = makeStyles((theme) => ({
 
 interface OptionListProps<V extends string> {
   options: readonly SelectOption<V>[];
+  inline?: boolean;
   onEndReached?: () => void;
   listFooter?: ReactNode;
   isSelected: (value: V) => boolean;
@@ -61,11 +63,49 @@ interface OptionListProps<V extends string> {
   filter?: boolean;
 }
 
-export function OptionList<V extends string>({ options, isSelected, onToggle, searchable, filter, onEndReached, listFooter }: OptionListProps<V>) {
+export function OptionList<V extends string>({ options, isSelected, onToggle, searchable, filter, onEndReached, listFooter, inline }: OptionListProps<V>) {
   const styles = useStyles();
   const { t } = useLocale();
   const [query, setQuery] = useState('');
   const visible = useMemo(() => filterOptions(options, query), [options, query]);
+  const renderOption = (item: SelectOption<V>) => {
+    const selected = isSelected(item.value);
+    return (
+      <Pressable
+        key={item.value}
+        onPress={() => onToggle(item.value)}
+        accessibilityRole="button"
+        accessibilityLabel={item.detail ? [item.title ?? item.label, item.detail].join(', ') : item.label}
+        accessibilityState={{ selected }}
+        style={[styles.row, filter && styles.filterRow, !!item.detail && styles.detailRow, filter && selected && styles.selected]}
+      >
+        {item.leading}
+        {item.detail ? (
+          <View style={styles.details}>
+            <ThemedText weight="semibold" color={selected ? 'primaryStrong' : 'text'}>
+              {item.title ?? item.label}
+            </ThemedText>
+            <ThemedText variant="label" color="textMuted">{item.detail}</ThemedText>
+          </View>
+        ) : (
+          <ThemedText
+            style={styles.rowLabel}
+            weight={filter && selected ? 'semibold' : 'regular'}
+            color={filter && selected ? 'primaryStrong' : 'text'}
+          >
+            {item.label}
+          </ThemedText>
+        )}
+        {inline ? (
+          <Icon name={selected ? 'radioOn' : 'circle'} color={selected ? 'primary' : 'textMuted'} />
+        ) : selected ? (
+          <Icon name="check" size={18} color="primary" />
+        ) : null}
+      </Pressable>
+    );
+  };
+  // Short lists can live directly inside the screen's scroll view.
+  if (inline) return <View style={styles.options}>{options.map(renderOption)}</View>;
   return (
     <View style={styles.options}>
       {searchable ? (
@@ -91,37 +131,7 @@ export function OptionList<V extends string>({ options, isSelected, onToggle, se
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         style={filter ? styles.filterList : styles.list}
-        renderItem={({ item }) => {
-          const selected = isSelected(item.value);
-          return (
-            <Pressable
-              onPress={() => onToggle(item.value)}
-              accessibilityRole="button"
-              accessibilityLabel={item.detail ? [item.title ?? item.label, item.detail].join(', ') : item.label}
-              accessibilityState={{ selected }}
-              style={[styles.row, filter && styles.filterRow, !!item.detail && styles.detailRow, filter && selected && styles.selected]}
-            >
-              {item.leading}
-              {item.detail ? (
-                <View style={styles.details}>
-                  <ThemedText weight="semibold" color={selected ? 'primaryStrong' : 'text'}>
-                    {item.title ?? item.label}
-                  </ThemedText>
-                  <ThemedText variant="label" color="textMuted">{item.detail}</ThemedText>
-                </View>
-              ) : (
-                <ThemedText
-                  style={styles.rowLabel}
-                  weight={filter && selected ? 'semibold' : 'regular'}
-                  color={filter && selected ? 'primaryStrong' : 'text'}
-                >
-                  {item.label}
-                </ThemedText>
-              )}
-              {selected ? <Icon name="check" size={18} color="primary" /> : null}
-            </Pressable>
-          );
-        }}
+        renderItem={({ item }) => renderOption(item)}
       />
     </View>
   );
@@ -131,6 +141,7 @@ export interface SelectProps<V extends string> {
   label: string;
   filter?: PickerFieldProps['filter'];
   highlightSelection?: boolean;
+  inline?: boolean;
   disabled?: boolean;
   placeholder: string;
   options: readonly SelectOption<V>[];
@@ -141,9 +152,25 @@ export interface SelectProps<V extends string> {
   error?: string | null;
 }
 
-export function Select<V extends string>({ label, filter, highlightSelection, disabled, placeholder, leading, options, value, onChange, searchable = true, error }: SelectProps<V>) {
+export function Select<V extends string>({ label, filter, highlightSelection, inline, disabled, placeholder, leading, options, value, onChange, searchable = true, error }: SelectProps<V>) {
   const { t } = useLocale();
   const [open, setOpen] = useState(false);
+  const choose = (next: V) => {
+    if (next !== value) void hapticSelection();
+    onChange(next);
+  };
+  if (inline && !disabled && !searchable && !error) {
+    return (
+      <OptionList
+        inline
+        filter
+        options={options}
+        searchable={false}
+        isSelected={candidate => candidate === value}
+        onToggle={choose}
+      />
+    );
+  }
   const selected = options.find((option) => option.value === value);
   return (
     <>
@@ -166,7 +193,7 @@ export function Select<V extends string>({ label, filter, highlightSelection, di
           searchable={searchable}
           isSelected={(candidate) => candidate === value}
           onToggle={(next) => {
-            onChange(next);
+            choose(next);
             setOpen(false);
           }}
         />

@@ -51,7 +51,7 @@ const useStyles = makeStyles((theme) => ({
     right: 9,
     width: 8,
     height: 8,
-    borderRadius: 4,
+    borderRadius: theme.radius.full,
     backgroundColor: theme.colors.primary,
     borderWidth: 1.5,
     borderColor: theme.colors.card,
@@ -61,7 +61,7 @@ const useStyles = makeStyles((theme) => ({
     top: -theme.spacing.sm,
     right: -theme.spacing.xs,
     minWidth: 20,
-    height: 20,
+    minHeight: 20,
     paddingHorizontal: theme.spacing.xs,
     borderRadius: theme.radius.pill,
     borderWidth: 2,
@@ -115,7 +115,7 @@ export function IconButton({
       {dot ? <View style={styles.dot} /> : null}
       {badge > 0 ? (
         <View style={styles.badge} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          <ThemedText variant="tab" weight="bold" color="primaryText" maxFontSizeMultiplier={1}>
+          <ThemedText variant="micro" color="primaryText">
             {badge > 99 ? '99+' : badge}
           </ThemedText>
         </View>

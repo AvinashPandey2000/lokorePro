@@ -37,7 +37,7 @@ const useStyles = makeStyles((theme) => ({
     gap: theme.spacing.xs,
     paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.xs,
-    borderRadius: theme.radius.pill,
+    borderRadius: theme.radius.sm,
   },
 }));
 
@@ -49,7 +49,7 @@ export function Badge({ label, tone = 'neutral', icon, style }: BadgeProps) {
   return (
     <View style={[styles.base, { backgroundColor: theme.colors[bg] }, style]}>
       {icon ? <Icon name={icon} size={iconSize.xs} color={fg} /> : null}
-      <ThemedText variant="caption" weight="semibold" color={fg} style={styles.text}>
+      <ThemedText variant="subtext" color={fg} style={styles.text}>
         {label}
       </ThemedText>
     </View>

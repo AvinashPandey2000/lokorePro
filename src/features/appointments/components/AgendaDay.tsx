@@ -17,10 +17,12 @@ const useStyles = makeStyles(theme => ({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: theme.colors.brandDeep,
-    borderRadius: theme.radius.lg,
-    padding: theme.spacing.sm,
+    borderRadius: theme.radius.md,
+    paddingHorizontal: theme.spacing.xs,
   },
+  embedded: { borderWidth: 0 },
   light: {
+    borderRadius: theme.radius.lg,
     backgroundColor: theme.colors.card,
     borderWidth: 1,
     borderColor: theme.colors.border,
@@ -33,6 +35,14 @@ const useStyles = makeStyles(theme => ({
     minHeight: theme.control.iconButton,
     paddingVertical: theme.spacing.xs,
   },
+  inlineDate: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignContent: 'center',
+    columnGap: theme.spacing.sm,
+  },
+  // Balance the Today shortcut on the right so the label stays midway between the arrows.
+  withShortcut: { paddingLeft: theme.control.iconButton },
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
   text: { flexShrink: 1 },
 }));
@@ -51,14 +61,17 @@ export function AgendaDay({
   date,
   onChange,
   future = false,
+  embedded = false,
 }: {
   future?: boolean;
+  embedded?: boolean;
   date: string;
   onChange: (day: string) => void;
 }) {
   const { pick } = useLocale();
   const styles = useStyles();
   const current = today();
+  const showToday = !future && date !== current;
   const foreground = future ? 'primaryStrong' : 'onBrand';
   const previous = adjacentDay(date, -1);
   const next = adjacentDay(date, 1);
@@ -75,7 +88,7 @@ export function AgendaDay({
   const display = day.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
   const label = pick(['Date du rendez-vous', 'Appointment date']);
   return (
-    <View style={[styles.bar, future && styles.light]}>
+    <View style={[styles.bar, future && styles.light, embedded && styles.embedded]}>
       <IconButton
         icon="chevronLeft"
         variant="plain"
@@ -94,20 +107,20 @@ export function AgendaDay({
         onChange={onChange}
         renderTrigger={(open, expanded) => (
           <PressableScale
-            style={styles.date}
+            style={[styles.date, !future && styles.inlineDate, showToday && styles.withShortcut]}
             accessibilityRole="button"
             accessibilityState={{ expanded }}
             accessibilityLabel={[label, title, display].join(', ')}
             onPress={open}
           >
             <View style={styles.row}>
-              <Icon name="calendar" color={foreground} size={iconSize.md} />
-              <ThemedText variant="title" style={styles.text} color={foreground} align="center">
+              <Icon name="calendar" color={foreground} size={future ? iconSize.md : iconSize.sm} />
+              <ThemedText variant={future ? 'title' : 'bodyMedium'} style={styles.text} color={foreground} align="center">
                 {title}
               </ThemedText>
             </View>
             <ThemedText
-              variant="label"
+              variant={future ? 'label' : 'caption'}
               color={future ? 'textBody' : 'onBrandMuted'}
               align="center"
               accessibilityLiveRegion="polite"
@@ -117,6 +130,15 @@ export function AgendaDay({
           </PressableScale>
         )}
       />
+      {showToday ? (
+        <IconButton
+          icon="calendarCheck"
+          variant="plain"
+          color={foreground}
+          accessibilityLabel={pick(['Aujourd’hui', 'Today'])}
+          onPress={() => onChange(current)}
+        />
+      ) : null}
       <IconButton
         icon="chevronRight"
         variant="plain"

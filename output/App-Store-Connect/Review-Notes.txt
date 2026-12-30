@@ -1,0 +1,10 @@
+LOKTORÉ Pro is for healthcare professionals working with participating healthcare centers. The reviewer account supplied in the sign-in fields is an approved professional account with synthetic records. Please sign in directly instead of submitting a new registration request.
+
+1. On Home, use the active center selector to switch between the two demo centers. Select the center with scheduled visits.
+2. Open Appointment to review the day’s visits and filter by status. Open a visit to see its details.
+3. Under Schedule, review weekly hours, absences and services.
+4. Open Prescriptions from Home and select a completed visit to review its prescription.
+5. Under More, open My Centers and Settings to review center-specific permissions.
+6. To review the other language, use the language control in More.
+
+Features depend on the professional’s permissions at the selected center. The app requires an internet connection. Please use only the supplied demonstration records.

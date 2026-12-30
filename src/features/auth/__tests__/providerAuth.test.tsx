@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
@@ -73,9 +74,12 @@ it.each(['MFA_REQUIRED', 'MFA_SETUP_REQUIRED'])('signs in only after %s succeeds
   expect(screen.getByTestId('language-glass')).toBeOnTheScreen();
   expect(screen.queryByLabelText('Email address')).toBeNull();
   expect(context.store.getState().session.status).not.toBe('signedIn');
+  expect(Haptics.notificationAsync).not.toHaveBeenCalled();
   await fireEvent.changeText(otp, '123456');
   await fireEvent.press(screen.getByText('Verify & Continue'));
   await waitFor(() => expect(context.store.getState().session.status).toBe('signedIn'));
+  expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1);
+  expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Success);
   expect(post).toHaveBeenLastCalledWith('/loktore-identity/api/v1/auth/login', {
     email,
     password,
@@ -185,6 +189,7 @@ it('preserves plus addressing and password punctuation when the login screen rec
   await fireEvent.changeText(screen.getByLabelText(/^Password/), pass);
   await fireEvent.press(screen.getByText('Sign in'));
   expect(await screen.findByText(/Email or password rejected/)).toBeTruthy();
+  expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Error);
   expect(post).toHaveBeenCalledTimes(1);
   expect(post).toHaveBeenCalledWith('/loktore-identity/api/v1/auth/login', { email: address, password: pass });
   expect(context.store.getState().session.status).not.toBe('signedIn');

@@ -5,6 +5,7 @@ import ResetPasswordScreen from '@/app/(auth)/reset-password';
 import WelcomeScreen from '@/app/(intro)/welcome';
 import * as toast from '@/core/feedback/toast';
 import { changeLanguage } from '@/core/i18n';
+import { lightTheme } from '@/theme';
 import { createTestContext, makeWrapper } from '@/test-utils/providers';
 
 import { AuthFlowProvider } from '../authFlow';
@@ -103,6 +104,8 @@ describe('auth screens', () => {
 
   it('shows the reset password rule until a validation error replaces it', async () => {
     await renderScreen(<ResetPasswordScreen />);
+    expect(screen.getByTestId('auth-body')).toHaveStyle({ backgroundColor: lightTheme.colors.background });
+    expect(screen.getByTestId('shell-header')).toHaveStyle({ backgroundColor: lightTheme.colors.primary });
     expect(screen.getByText('Use at least 8 characters, with letters and numbers')).toBeOnTheScreen();
     expect(screen.getByTestId('password-strength')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Reset Password' }));

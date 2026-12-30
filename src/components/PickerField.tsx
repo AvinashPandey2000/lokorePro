@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Keyboard, Pressable, View } from 'react-native';
 
-import { makeStyles, useTheme } from '@/theme';
+import { iconSize, makeStyles, useTheme } from '@/theme';
 
 import { badgeColors } from './Badge';
 import type { BadgeTone } from './Badge';
@@ -40,12 +40,13 @@ const useStyles = makeStyles(theme => ({
   },
   withLeading: {
     paddingLeft: theme.spacing.md,
-    minHeight: theme.control.inputHeight + theme.spacing.xs,
     borderColor: theme.colors.borderStrong,
   },
   filter: {
-    minHeight: theme.control.buttonHeight,
-    paddingHorizontal: theme.spacing.lg,
+    minHeight: theme.control.buttonHeightCompact,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs,
+    gap: theme.spacing.xs,
     borderWidth: 1,
     borderRadius: theme.radius.pill,
     borderColor: theme.colors.borderStrong,
@@ -100,13 +101,14 @@ export function PickerField({
       >
         {leading}
         <ThemedText
+          variant={filter ? 'subtext' : 'body'}
           weight={filter ? 'semibold' : 'regular'}
           color={filter ? foreground : display ? 'text' : 'textSubtle'}
           style={styles.value}
         >
           {display || placeholder}
         </ThemedText>
-        <Icon name={icon} size={20} color={filter ? foreground : 'primary'} />
+        <Icon name={icon} size={filter ? iconSize.sm : iconSize.md} color={filter ? foreground : 'primary'} />
       </Pressable>
       {error ? (
         <ThemedText variant="caption" color="danger" weight="medium" accessibilityRole="alert">

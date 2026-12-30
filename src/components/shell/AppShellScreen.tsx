@@ -1,6 +1,7 @@
 import { DrawerActions } from 'expo-router/react-navigation';
 import { router, useIsFocused, useNavigation } from 'expo-router';
 import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
+import { useState } from 'react';
 import type { ReactNode, Ref } from 'react';
 import { View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
@@ -12,6 +13,7 @@ import { useLocale } from '@/core/i18n/useLocale';
 import { useUnreadCount } from '@/features/notifications/hooks';
 import { useIsTablet } from '@/hooks/useIsTablet';
 import { makeStyles } from '@/theme';
+import { hapticLight } from '@/utils/haptics';
 
 import { AppHeader } from '../AppHeader';
 import { useTabBarClearance } from './LiquidTabBar';
@@ -26,9 +28,12 @@ export interface AppShellScreenProps {
   /** Pushed screens get a back button instead of the drawer menu. */
   onBack?: () => void;
   hideBell?: boolean;
+  header?: ReactNode;
   chrome?: ReactNode;
   /** Fixed action area inside the screen safe area and tablet column. */
   footer?: ReactNode;
+  /** Floats above the tab bar, with scroll clearance for the last row. */
+  floatingAction?: ReactNode;
   scrollRef?: Ref<KeyboardAwareScrollViewRef>;
   scrollable?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
@@ -39,10 +44,16 @@ export interface AppShellScreenProps {
 
 const useStyles = makeStyles((theme) => ({
   root: { flex: 1, backgroundColor: theme.colors.background },
-  headerBand: { backgroundColor: theme.colors.card, borderBottomWidth: 1, borderBottomColor: theme.colors.borderSubtle },
   column: { width: '100%', alignSelf: 'center' },
   columnTablet: { maxWidth: TABLET_CONTENT_MAX },
   fill: { flex: 1 },
+  floating: {
+    position: 'absolute',
+    left: theme.spacing.lg,
+    right: theme.spacing.lg,
+    alignItems: 'flex-end',
+    marginBottom: theme.spacing.sm,
+  },
   body: { padding: theme.spacing.lg, gap: theme.spacing.lg, paddingBottom: theme.spacing.xl },
 }));
 
@@ -51,8 +62,10 @@ export function AppShellScreen({
   subtitle,
   onBack,
   hideBell = false,
+  header,
   chrome,
   footer,
+  floatingAction,
   scrollRef,
   scrollable = true,
   contentStyle,
@@ -68,26 +81,33 @@ export function AppShellScreen({
   const tabClearance = useTabBarClearance();
   const isTabScreen = !onBack;
   const column = [styles.column, isTablet && styles.columnTablet];
-  const tabInset = isTabScreen ? { paddingBottom: tabClearance + styles.body.paddingBottom } : undefined;
+  const [actionHeight, setActionHeight] = useState(0);
+  const bottom = isTabScreen ? tabClearance : 0;
+  const placement = { bottom };
+  const tabInset = isTabScreen || floatingAction
+    ? { paddingBottom: bottom + styles.body.paddingBottom + (floatingAction ? actionHeight : 0) }
+    : undefined;
   const bodyStyle = [styles.body, contentStyle, tabInset];
 
   return (
     <View style={styles.root} accessibilityElementsHidden={!focused} importantForAccessibility={focused ? 'auto' : 'no-hide-descendants'}>
-      <SafeAreaView testID="shell-header" style={styles.headerBand} edges={['top', 'left', 'right']}>
-        <View style={column}>
-          <AppHeader
-            title={title}
-            subtitle={subtitle}
-            onBack={onBack}
-            onMenu={() => navigation.dispatch(DrawerActions.openDrawer())}
-            onBell={hideBell ? undefined : () => router.push('/notifications')}
-            unread={unread}
-            backLabel={t('common.back')}
-            menuLabel={t('mobile.openMenu')}
-            bellLabel={t('mobile.titleNotifs')}
-          />
-        </View>
-      </SafeAreaView>
+      {header ?? <AppHeader
+        title={title}
+        subtitle={subtitle}
+        onBack={onBack}
+        onMenu={() => {
+          void hapticLight();
+          navigation.dispatch(DrawerActions.openDrawer());
+        }}
+        onBell={hideBell ? undefined : () => {
+          void hapticLight();
+          router.push('/notifications');
+        }}
+        unread={unread}
+        backLabel={t('common.back')}
+        menuLabel={t('mobile.openMenu')}
+        bellLabel={t('mobile.titleNotifs')}
+      />}
       <SafeAreaView style={styles.fill} edges={isTabScreen ? ['left', 'right'] : ['left', 'right', 'bottom']}>
         <View style={[column, styles.fill]}>
           {chrome}
@@ -106,6 +126,16 @@ export function AppShellScreen({
             <View style={[styles.fill, bodyStyle]}>{children}</View>
           )}
           {footer}
+          {floatingAction ? (
+            <View
+              testID="shell-floating-action"
+              style={[styles.floating, placement]}
+              pointerEvents="box-none"
+              onLayout={event => setActionHeight(event.nativeEvent.layout.height)}
+            >
+              {floatingAction}
+            </View>
+          ) : null}
         </View>
       </SafeAreaView>
       {overlay}

@@ -1,3 +1,4 @@
+import { selectionAsync } from 'expo-haptics';
 import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { AccessibilityInfo, Text } from 'react-native';
@@ -9,7 +10,7 @@ import { LanguageToggle } from '@/features/provider/components/LanguageToggle';
 import { useIncreaseCount } from '@/hooks/useIncreaseCount';
 import { useReduceTransparency } from '@/hooks/useReduceTransparency';
 import { createTestContext, makeWrapper } from '@/test-utils/providers';
-import { avatarSize, iconSize, motion, typography } from '@/theme';
+import { avatarSize, createTypography, iconSize, motion } from '@/theme';
 
 import { AnimatedIcon } from '../AnimatedIcon';
 import { Avatar } from '../Avatar';
@@ -31,6 +32,7 @@ beforeAll(async () => {
 });
 
 describe('design tokens', () => {
+  const typography = createTypography(350);
   it('keeps every text role at or above the 11pt floor, and information roles at 12+', () => {
     for (const role of Object.values(typography)) expect(role.fontSize).toBeGreaterThanOrEqual(11);
     expect(typography.caption.fontSize).toBeGreaterThanOrEqual(12);
@@ -43,8 +45,8 @@ describe('design tokens', () => {
     }
   });
 
-  it('orders the heading scale from h1 down to caption', () => {
-    const order = [typography.h1, typography.h2, typography.title, typography.body, typography.label, typography.caption];
+  it('orders the type scale from display down to micro', () => {
+    const order = [typography.display, typography.h1, typography.h2, typography.h3, typography.body, typography.caption, typography.micro];
     for (let index = 1; index < order.length; index += 1) {
       expect(order[index - 1]?.fontSize ?? 0).toBeGreaterThan(order[index]?.fontSize ?? 0);
     }
@@ -73,9 +75,9 @@ describe('PressableScale', () => {
     );
     const button = screen.getByRole('button', { name: 'Go' });
     await fireEvent(button, 'pressIn');
-    expect(style).toHaveBeenLastCalledWith({ pressed: true });
+    expect(style).toHaveBeenLastCalledWith({ pressed: true, hovered: false });
     await fireEvent(button, 'pressOut');
-    expect(style).toHaveBeenLastCalledWith({ pressed: false });
+    expect(style).toHaveBeenLastCalledWith({ pressed: false, hovered: false });
     await fireEvent.press(button);
     expect(onPress).toHaveBeenCalledTimes(1);
   });
@@ -238,7 +240,9 @@ describe('language flags', () => {
     expect(screen.getByTestId('language-thumb').props.pointerEvents).toBe('none');
     expect(screen.getByTestId('language-thumb')).toHaveStyle({ transform: [{ translateX: 48 }] });
     const french = screen.getByRole('radio', { name: 'Français' });
+    jest.mocked(selectionAsync).mockClear();
     await fireEvent.press(french);
+    expect(selectionAsync).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Français' })).toBeChecked());
     expect(screen.getByRole('radio', { name: 'English' })).not.toBeChecked();
     expect(screen.getByTestId('language-thumb')).toHaveStyle({ transform: [{ translateX: 0 }] });
@@ -263,7 +267,11 @@ describe('selection controls', () => {
     );
     await fireEvent(screen.getByLabelText('Sign-in method'), 'layout', { nativeEvent: { layout: { width: 300, height: 52, x: 0, y: 0 } } });
     expect(screen.getByRole('tab', { name: 'Email' })).toBeSelected();
+    jest.mocked(selectionAsync).mockClear();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Email' }));
+    expect(selectionAsync).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('tab', { name: 'Phone' }));
+    expect(selectionAsync).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith('phone');
   });
 
@@ -282,7 +290,11 @@ describe('selection controls', () => {
     const week = screen.getByRole('tab', { name: /Week/ });
     await fireEvent(week, 'layout', { nativeEvent: { layout: { width: 90, height: 44, x: 80, y: 0 } } });
     expect(week).toBeSelected();
+    jest.mocked(selectionAsync).mockClear();
+    await fireEvent.press(week);
+    expect(selectionAsync).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('tab', { name: 'List' }));
+    expect(selectionAsync).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith('list');
   });
 

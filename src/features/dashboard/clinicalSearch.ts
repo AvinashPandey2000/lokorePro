@@ -22,6 +22,7 @@ export type SearchVisit = Pick<
   | 'id'
   | 'patientId'
   | 'patientName'
+  | 'patientDateOfBirth'
   | 'familyMemberId'
   | 'familyMemberName'
   | 'appointmentDate'
@@ -98,6 +99,7 @@ export function useSearchVisits(center: string, patientId?: string, dateFrom?: s
         id: v.id,
         patientId: v.patientId,
         patientName: v.patientName,
+        patientDateOfBirth: v.patientDateOfBirth,
         familyMemberId: v.familyMemberId,
         familyMemberName: v.familyMemberName,
         reference: v.reference,

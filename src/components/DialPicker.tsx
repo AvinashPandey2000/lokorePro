@@ -7,7 +7,7 @@ import { useLocale } from '@/core/i18n/useLocale';
 import { DIAL_COUNTRIES } from '@/data/countries';
 import type { DialCountry } from '@/data/countries';
 import { useIsTablet } from '@/hooks/useIsTablet';
-import { iconSize, makeStyles, useTheme } from '@/theme';
+import { iconSize, makeStyles, textScaling, useTheme } from '@/theme';
 
 import { Flag } from './Flag';
 import { Icon } from './Icon';
@@ -56,7 +56,7 @@ const useStyles = makeStyles((theme) => ({
     alignSelf: 'center',
     width: 38,
     height: 4,
-    borderRadius: 2,
+    borderRadius: theme.radius.full,
     backgroundColor: theme.colors.border,
     marginBottom: theme.spacing.md,
   },
@@ -126,6 +126,7 @@ export function DialPicker({ value, onChange }: DialPickerProps) {
             <View style={styles.search}>
               <Icon name="search" size={18} color="textSubtle" />
               <TextInput
+                {...textScaling}
                 value={query}
                 onChangeText={setQuery}
                 placeholder={t('auth.searchCountry')}

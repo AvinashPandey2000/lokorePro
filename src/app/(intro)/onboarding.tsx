@@ -42,7 +42,7 @@ const useStyles = makeStyles((theme) => ({
     flexGrow: 1,
     justifyContent: 'center',
     gap: theme.spacing.xxl,
-    paddingHorizontal: theme.spacing.xl,
+    paddingHorizontal: theme.spacing['2xl'],
     paddingVertical: theme.spacing.lg,
   },
   footer: {
@@ -94,7 +94,7 @@ export default function OnboardingScreen() {
   const pageWidth = Math.min(width, AUTH_CONTENT_MAX);
   const listRef = useRef<FlatList<(typeof SLIDES)[number]>>(null);
   const [index, setIndex] = useState(0);
-  const illustrationHeight = Math.min(Math.max(96, height * 0.34 / Math.max(1, fontScale)), (pageWidth - theme.spacing.xl * 2) * 2 / 3);
+  const illustrationHeight = Math.min(Math.max(96, height * 0.34 / Math.max(1, fontScale)), (pageWidth - theme.spacing['2xl'] * 2) * 2 / 3);
   const onScroll = useAnimatedScrollHandler((event) => {
     progress.value = event.contentOffset.x / pageWidth;
   });

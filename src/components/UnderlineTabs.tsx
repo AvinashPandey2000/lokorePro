@@ -2,6 +2,7 @@ import { Pressable, View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 
 import { makeStyles } from '@/theme';
+import { hapticSelection } from '@/utils/haptics';
 
 import { ThemedText } from './ThemedText';
 
@@ -52,7 +53,10 @@ export function UnderlineTabs<K extends string>({ tabs, value, onChange, style }
         return (
           <Pressable
             key={tab.key}
-            onPress={() => onChange(tab.key)}
+            onPress={() => {
+              if (!active) void hapticSelection();
+              onChange(tab.key);
+            }}
             accessibilityRole="tab"
             accessibilityLabel={label}
             accessibilityState={{ selected: active }}

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { ErrorState } from './ErrorState';
-import { SkeletonList } from './Skeleton';
+import { SkeletonList, type SkeletonLayout } from './Skeleton';
 
 interface QueryLike<T> {
   data: T | undefined;
@@ -15,6 +15,7 @@ interface QueryLike<T> {
 export interface QueryStateProps<T> {
   query: QueryLike<T>;
   children: (data: T) => ReactNode;
+  layout?: SkeletonLayout;
   skeleton?: ReactNode;
 }
 
@@ -23,12 +24,12 @@ export interface QueryStateProps<T> {
  * §6/§8): skeleton on the first load, full error state with Retry when nothing
  * is cached, and cached content kept visible during background refetches.
  */
-export function QueryState<T>({ query, children, skeleton }: QueryStateProps<T>) {
+export function QueryState<T>({ query, children, skeleton, layout }: QueryStateProps<T>) {
   if (query.data !== undefined) {
     return <>{children(query.data)}</>;
   }
   if (query.isError) {
     return <ErrorState error={query.error} onRetry={() => void query.refetch()} retrying={query.isFetching} />;
   }
-  return <>{skeleton ?? <SkeletonList />}</>;
+  return <>{skeleton ?? <SkeletonList layout={layout} />}</>;
 }

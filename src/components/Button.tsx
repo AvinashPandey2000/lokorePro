@@ -7,9 +7,10 @@ import type { ColorRole } from '@/theme';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { PressableScale } from './PressableScale';
-import { ThemedText } from './ThemedText';
+import { TactilePressable, type TactilePressableProps } from './TactilePressable';
+import { AppText } from './AppText';
 
-// The one button (DESIGN_RULES §5): pill radius, 50pt default / 44pt compact,
+// The one button (DESIGN_RULES §5): medium radius, 48pt default / 44pt compact,
 // spinner inside while loading (width does not jump), presses blocked while
 // busy, spring scale + 0.85 opacity pressed feedback.
 
@@ -18,6 +19,7 @@ export type ButtonSize = 'default' | 'compact';
 
 export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> {
   title: string;
+  hapticType?: TactilePressableProps['hapticType'];
   variant?: ButtonVariant;
   size?: ButtonSize;
   loading?: boolean;
@@ -25,6 +27,8 @@ export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> 
   iconRight?: IconName;
   /** Stretch to the parent's width (forms). Defaults to true. */
   fullWidth?: boolean;
+  /** Share row height with an adjacent action, leaving room for translated labels. */
+  paired?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -33,7 +37,7 @@ const useStyles = makeStyles((theme) => ({
     minHeight: theme.control.buttonHeight,
     paddingHorizontal: theme.spacing.xl,
     paddingVertical: theme.spacing.sm,
-    borderRadius: theme.radius.pill,
+    borderRadius: theme.radius.md,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: theme.control.borderWidth,
@@ -43,6 +47,7 @@ const useStyles = makeStyles((theme) => ({
     paddingHorizontal: theme.spacing.lg,
   },
   fullWidth: { alignSelf: 'stretch' },
+  paired: { flexGrow: 1, paddingHorizontal: theme.spacing.sm },
   primary: {
     backgroundColor: theme.colors.primary,
     borderColor: theme.colors.primary,
@@ -72,6 +77,7 @@ const LABEL_COLOR: Record<ButtonVariant, ColorRole> = {
 
 export function Button({
   title,
+  hapticType,
   variant = 'primary',
   size = 'default',
   loading = false,
@@ -79,6 +85,7 @@ export function Button({
   iconLeft,
   iconRight,
   fullWidth = true,
+  paired = false,
   style,
   onPress,
   accessibilityLabel,
@@ -86,12 +93,13 @@ export function Button({
 }: ButtonProps) {
   const theme = useTheme();
   const styles = useStyles();
+  const Surface = hapticType ? TactilePressable : PressableScale;
   const isDisabled = !!disabled || loading;
   const labelColor = variant === 'destructive' ? 'onBrand' : LABEL_COLOR[variant];
 
   return (
-    <PressableScale
-      scale="button"
+    <Surface
+      {...(hapticType && { hapticType })}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
@@ -101,6 +109,7 @@ export function Button({
         styles.base,
         size === 'compact' && styles.compact,
         fullWidth && styles.fullWidth,
+        paired && styles.paired,
         styles[variant],
         pressed && !isDisabled && styles.pressed,
         isDisabled && !loading && styles.disabled,
@@ -113,14 +122,14 @@ export function Button({
           the spinner, which crashes with "child already has a parent". */}
       <View collapsable={false} style={[styles.content, loading && styles.hidden]}>
         {iconLeft ? <Icon name={iconLeft} size={theme.iconSize.md} color={labelColor} /> : null}
-        <ThemedText variant="bodyLg" weight="semibold" color={labelColor} align="center" style={styles.label}>
+        <AppText variant="bodyMedium" color={labelColor} align="center" style={styles.label}>
           {title}
-        </ThemedText>
+        </AppText>
         {iconRight ? <Icon name={iconRight} size={theme.iconSize.md} color={labelColor} /> : null}
       </View>
       {loading ? (
         <ActivityIndicator style={styles.spinner} color={theme.colors[labelColor]} size="small" />
       ) : null}
-    </PressableScale>
+    </Surface>
   );
 }

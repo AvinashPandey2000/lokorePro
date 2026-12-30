@@ -1,6 +1,8 @@
+import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import * as ScreenCapture from 'expo-screen-capture';
 import { Platform, StyleSheet } from 'react-native';
 
 import { TAB_BAR_PILL_HEIGHT, TAB_BAR_WRAP_PAD } from '@/constants/layout';
@@ -40,6 +42,34 @@ describe('signed-in app', () => {
     await setStoredApiToken('test-token');
   });
 
+  it.each(['ios', 'android'] as const)('leaves capture and app previews unrestricted on %s', async platform => {
+    jest.clearAllMocks();
+    const os = jest.replaceProperty(Platform, 'OS', platform);
+    try {
+      await renderApp('/dashboard');
+      expect(await screen.findByText(/Needs your attention/)).toBeOnTheScreen();
+      expect(ScreenCapture.allowScreenCaptureAsync).toHaveBeenCalledWith('doctor-session');
+      expect(ScreenCapture.disableAppSwitcherProtectionAsync).toHaveBeenCalledTimes(platform === 'ios' ? 1 : 0);
+      expect(ScreenCapture.usePreventScreenCapture).not.toHaveBeenCalled();
+      expect(ScreenCapture.preventScreenCaptureAsync).not.toHaveBeenCalled();
+      expect(ScreenCapture.enableAppSwitcherProtectionAsync).not.toHaveBeenCalled();
+    } finally {
+      os.restore();
+    }
+  });
+
+  it('still opens the dashboard if the OS cannot restore capture settings', async () => {
+    const os = jest.replaceProperty(Platform, 'OS', 'ios');
+    try {
+      jest.mocked(ScreenCapture.allowScreenCaptureAsync).mockRejectedValueOnce(new Error('Unavailable'));
+      jest.mocked(ScreenCapture.disableAppSwitcherProtectionAsync).mockRejectedValueOnce(new Error('Unavailable'));
+      await renderApp('/dashboard');
+      expect(await screen.findByText(/Needs your attention/)).toBeOnTheScreen();
+    } finally {
+      os.restore();
+    }
+  });
+
   it.each(SCREENS)('renders %s', async (path, expectedText) => {
     const app = await renderApp(path);
     await waitFor(() => expect(app.getPathname()).toBe(path));
@@ -60,7 +90,23 @@ describe('signed-in app', () => {
     expect(await screen.findByText('Fatou Diallo')).toBeOnTheScreen();
   });
 
+  it.each([
+    ['Invitations received', '/invitations'],
+    ['Notifications', '/notifications'],
+  ])('keeps session restore silent and gives one light tap for %s', async (label, route) => {
+    jest.clearAllMocks();
+    const app = await renderApp('/dashboard');
+    const action = await screen.findByRole('button', { name: new RegExp('^' + label) });
+    expect(Haptics.notificationAsync).not.toHaveBeenCalled();
+    expect(Haptics.impactAsync).not.toHaveBeenCalled();
+    await fireEvent.press(action);
+    await waitFor(() => expect(app.getPathname()).toBe(route));
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+    expect(Haptics.impactAsync).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Light);
+  });
+
   it('uses the iOS tab controller and responds to native tab selection', async () => {
+    jest.mocked(Haptics.selectionAsync).mockClear();
     const app = await renderApp('/dashboard');
     let host = (await screen.findByTestId('shell-header')).parent;
     while (host && !host.props.onTabSelected) host = host.parent;
@@ -71,10 +117,23 @@ describe('signed-in app', () => {
     const items = host.children.filter(child => typeof child !== 'string');
     expect(items.map(item => item.props.title)).toEqual(['Home', 'Appointment', 'Schedule', 'Patients', 'More']);
     const target = items.find(item => item.props.title === 'Patients');
+    const selectedScreenKey = target?.props.screenKey;
+    await fireEvent(host, 'tabSelectionPrevented', {
+      nativeEvent: { preventedScreenKey: selectedScreenKey, provenance: 0 },
+    });
     await fireEvent(host, 'tabSelected', {
-      nativeEvent: { selectedScreenKey: target?.props.screenKey, provenance: 1, actionOrigin: 'user' },
+      nativeEvent: { selectedScreenKey, provenance: 1, actionOrigin: 'programmatic-js' },
+    });
+    expect(Haptics.selectionAsync).not.toHaveBeenCalled();
+    await fireEvent(host, 'tabSelected', {
+      nativeEvent: { selectedScreenKey, provenance: 2, actionOrigin: 'user' },
     });
     await waitFor(() => expect(app.getPathname()).toBe('/patients'));
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
+    await fireEvent(host, 'tabSelected', {
+      nativeEvent: { selectedScreenKey, provenance: 3, actionOrigin: 'user' },
+    });
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
   });
 
   it.each(['/dashboard', '/appointments', '/patients', '/schedule', '/more'])(
@@ -84,7 +143,7 @@ describe('signed-in app', () => {
       const app = await renderApp(path);
       await waitFor(() => expect(app.getPathname()).toBe(path));
       const header = await screen.findByTestId('shell-header');
-      expect([lightTheme.colors.card, darkTheme.colors.card]).toContain(StyleSheet.flatten(header.props.style).backgroundColor);
+      expect([lightTheme.colors.primary, darkTheme.colors.brandDeep]).toContain(StyleSheet.flatten(header.props.style).backgroundColor);
       expect(screen.getByTestId('tab-overlay')).toHaveStyle({ position: 'absolute', backgroundColor: 'transparent' });
       const scroll = screen.getByTestId('shell-scroll');
       expect(StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom)

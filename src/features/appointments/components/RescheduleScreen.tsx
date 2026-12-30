@@ -15,6 +15,7 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { AppShellScreen } from '@/components/shell/AppShellScreen';
 import { ThemedText } from '@/components/ThemedText';
 import { useLocale } from '@/core/i18n/useLocale';
+import { hapticError, hapticSuccess } from '@/utils/haptics';
 import { useIsOnline } from '@/hooks/useIsOnline';
 import { avatarSize, iconSize, makeStyles } from '@/theme';
 import { birthDateLabel } from '@/utils/dateOfBirth';
@@ -124,7 +125,9 @@ export function RescheduleScreen({ original, center, onClose }: Props) {
         },
       },
       {
+        onSuccess: () => { void hapticSuccess(); },
         onError: () => {
+          void hapticError();
           setTime('');
           setReview(false);
         },
@@ -141,7 +144,7 @@ export function RescheduleScreen({ original, center, onClose }: Props) {
     );
 
   const buttons = (
-    <View style={readable < 340 ? shared.compact : shared.filterRow}>
+    <View style={readable < 320 ? shared.compact : shared.filterRow}>
       <Button
         variant="ghost"
         size="compact"
@@ -150,7 +153,7 @@ export function RescheduleScreen({ original, center, onClose }: Props) {
         title={review ? t('common.back') : t('common.cancel')}
         onPress={back}
       />
-      <View style={readable >= 340 && shared.flex}>
+      <View style={readable >= 320 && shared.flex}>
         <Button
           title={
             review
@@ -253,7 +256,7 @@ export function RescheduleScreen({ original, center, onClose }: Props) {
           ) : null}
         </Card>
       ) : (
-        <QueryState query={catalog}>
+        <QueryState query={catalog} layout="choices">
           {data =>
             !service || !data.modes.length ? (
               <Banner
@@ -280,7 +283,7 @@ export function RescheduleScreen({ original, center, onClose }: Props) {
                         style={[
                           shared.option,
                           styles.mode,
-                          readable < 360 && styles.wide,
+                          readable < 340 && styles.wide,
                           item === mode && shared.selectedOption,
                         ]}
                       >

@@ -54,7 +54,7 @@ export function ProviderRegistration() {
   return (
     <RegistrationScreen step={2} title={t('auth.profileHeading')}>
       <View style={styles.form}>
-        <QueryState query={countries}>
+        <QueryState query={countries} layout="field">
           {rows =>
             rows.length ? (
               <Select
@@ -74,7 +74,7 @@ export function ProviderRegistration() {
           }
         </QueryState>
         {country ? (
-          <QueryState query={types}>
+          <QueryState query={types} layout="field">
             {rows =>
               rows.length ? (
                 <Select

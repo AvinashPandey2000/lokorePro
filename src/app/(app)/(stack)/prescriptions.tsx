@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
+import { SkeletonList } from '@/components/Skeleton';
 import { Badge } from '@/components/Badge';
 import { Banner } from '@/components/Banner';
 import { Button } from '@/components/Button';
@@ -77,7 +78,7 @@ function MockPrescriptionsScreen() {
         }
       />
       <Banner tone="info" message={t('mobile.rxNotice')} />
-      {kpis.data ? (
+      {kpis.isPending ? <SkeletonList layout="stats" /> : kpis.data ? (
         <FluidGrid>
           {kpis.data.map((kpi, index) => (
             <Card key={kpi.label[1]} reveal={index} padded={false}>
@@ -117,7 +118,7 @@ function MockPrescriptionsScreen() {
           />
         ))}
       </ScrollView>
-      <QueryState query={prescriptions}>
+      <QueryState query={prescriptions} layout="agenda">
         {(data) => {
           const rows = filterPrescriptions(data, { filter, query: debouncedQuery });
           return (

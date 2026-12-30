@@ -18,6 +18,7 @@ import { LanguageToggle } from '@/features/provider/components/LanguageToggle';
 import { useIsOnline } from '@/hooks/useIsOnline';
 import { makeStyles } from '@/theme';
 import { normalizeEmail, validateEmail } from '@/utils/validators';
+import { hapticError } from '@/utils/haptics';
 
 import { useProviderLogin, useSetupMfa } from '../hooks';
 import { AuthFooterLink } from './AuthFooterLink';
@@ -88,15 +89,24 @@ export function ProviderLogin() {
           submitting.current = false;
         },
         onError: error => {
-          if (!isAppError(error)) return;
+          if (!isAppError(error)) {
+            void hapticError();
+            return;
+          }
           if (error.code === 'MFA_SETUP_REQUIRED' && !challenge) {
             login.reset();
-            setup.mutate(credentials, { onSuccess: () => setStep('setup') });
+            setup.mutate(credentials, {
+              onSuccess: () => setStep('setup'),
+              onError: () => { void hapticError(); },
+            });
           } else if (error.code === 'MFA_REQUIRED') {
             setup.reset();
             setStep('verify');
             edit({ code: '' });
             if (!challenge) login.reset();
+            else void hapticError();
+          } else {
+            void hapticError();
           }
         },
       },

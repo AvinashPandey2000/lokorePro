@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { type SkeletonLayout } from '@/components/Skeleton';
 import { ThemedText } from '@/components/ThemedText';
 import { makeStyles } from '@/theme';
 import { View, useWindowDimensions } from 'react-native';
@@ -25,10 +26,12 @@ import type { Center } from '@/features/appointments/api/providerService';
 import { useActiveCenter, usePortalProfile } from '../portalHooks';
 
 export function CenterScope({
+  layout,
   children,
   compact,
   customPlacement = false,
 }: {
+  layout: SkeletonLayout;
   children: (
     center: Center,
     picker: ReactNode,
@@ -43,7 +46,7 @@ export function CenterScope({
     <CenterSwitcher compact={compact} active={active} centers={centers.data ?? []} select={select} />
   ) : null;
   return (
-    <QueryState query={centers}>
+    <QueryState query={centers} layout={layout}>
       {rows =>
         active ? (
           <>
@@ -67,7 +70,7 @@ function CenterStatus({ icon, title, value }: { icon: 'eye' | 'users'; title: st
       : value
         ? pick(['Activé', 'Enabled'])
         : pick(['Désactivé', 'Disabled']);
-  if (width / Math.max(1, fontScale) < 375) return <InfoRow icon={icon} label={title} value={label} />;
+  if (width / Math.max(1, fontScale) < 340) return <InfoRow icon={icon} label={title} value={label} />;
   return (
     <ListRow
       leading={<IconTile icon={icon} />}
@@ -91,7 +94,7 @@ export function PortalCenters() {
           <CenterStats center={center} select={select} />
           <Card>
             <SectionHeader title={pick(['Informations du centre', 'Center information'])} />
-            <QueryState query={profile}>
+            <QueryState query={profile} layout="details">
               {data => {
                 const association = data.associations.find(
                   row => row.id === center.associationId && row.centerId === center.centerId,
@@ -193,7 +196,7 @@ export function PortalProfile() {
   const { country, profession } = usePracticeLabels(profile);
   return (
     <AppShellScreen title={t('mobile.titleProfile')} onBack={() => router.back()}>
-      <QueryState query={profile}>
+      <QueryState query={profile} layout="profile">
         {data => (
           <>
             <ProfileSummary

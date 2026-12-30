@@ -44,7 +44,7 @@ const useStyles = makeStyles((theme) => ({
     alignSelf: 'center',
     width: 38,
     height: 4,
-    borderRadius: 2,
+    borderRadius: theme.radius.full,
     marginTop: theme.spacing.sm,
     backgroundColor: theme.colors.border,
   },
@@ -83,7 +83,7 @@ export function Sheet({ visible, onClose, title, closeLabel, children, contentSt
       >
         {isTablet ? null : <View style={styles.grabber} />}
         <View style={styles.header}>
-          <ThemedText variant="title" accessibilityRole="header" style={styles.title}>
+          <ThemedText variant="h2" accessibilityRole="header" style={styles.title}>
             {title}
           </ThemedText>
           <IconButton icon="close" color="textMuted" accessibilityLabel={closeLabel} onPress={onClose} />

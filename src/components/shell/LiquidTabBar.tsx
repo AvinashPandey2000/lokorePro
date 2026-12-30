@@ -1,5 +1,5 @@
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -28,7 +28,10 @@ export const TAB_ICONS: Record<string, IconName> = {
 /** Vertical space tab screens reserve so their last row clears the pill. */
 export const useTabBarClearance = (): number => {
   const insets = useSafeAreaInsets();
-  return TAB_BAR_PILL_HEIGHT + TAB_BAR_WRAP_PAD * 2 + insets.bottom;
+  const bar = TAB_BAR_PILL_HEIGHT + TAB_BAR_WRAP_PAD * 2;
+  // UIKit reports the native tab bar as part of the screen inset.
+  if (Platform.OS === 'ios' && insets.bottom >= TAB_BAR_PILL_HEIGHT) return Math.max(bar, insets.bottom);
+  return bar + insets.bottom;
 };
 
 const useStyles = makeStyles((theme) => ({
@@ -104,13 +107,12 @@ export function LiquidTabBar({ state, descriptors, navigation }: BottomTabBarPro
                         <AnimatedIcon animation="pop" trigger={focused} name={icon} filled={focused} size={24} color={color} />
                       </View>
                       <ThemedText
-                        variant="tab"
+                        variant="micro"
                         weight="semibold"
                         color={color}
                         numberOfLines={1}
                         adjustsFontSizeToFit
-                        minimumFontScale={0.8}
-                        maxFontSizeMultiplier={1.3}
+                        minimumFontScale={10 / 11}
                         importantForAccessibility="no"
                       >
                         {label}

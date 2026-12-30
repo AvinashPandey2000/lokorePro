@@ -1,9 +1,10 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import { Stack, useSegments } from 'expo-router';
+import * as ScreenCapture from 'expo-screen-capture';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Provider as ReduxProvider } from 'react-redux';
@@ -12,6 +13,7 @@ import { PersistGate } from 'redux-persist/integration/react';
 import { RootErrorBoundary } from '@/components/ErrorBoundary';
 import { ToastHost } from '@/components/ToastHost';
 import { changeLanguage } from '@/core/i18n';
+import { logger } from '@/core/logging/logger';
 import { initCrashReporting } from '@/core/logging/crashReporting';
 // Also registers the headless background-notification task at module scope,
 // which must happen even when JS boots without rendering (app killed).
@@ -40,6 +42,7 @@ export const unstable_settings = {
 
 function AppNavigator() {
   const theme = useTheme();
+  const segments = useSegments();
   const dispatch = useAppDispatch();
   const status = useAppSelector(selectSessionStatus);
   const signedIn = useAppSelector(selectIsSignedIn);
@@ -52,6 +55,19 @@ function AppNavigator() {
   });
 
   useEffect(() => wireQueryLifecycle(), []);
+
+  useEffect(() => {
+    if (Platform.OS !== 'ios' && Platform.OS !== 'android') return;
+    // Release the previous session guard if a JS update retained the native window.
+    void ScreenCapture.allowScreenCaptureAsync('doctor-session').catch(() => {
+      logger.warn('Could not restore screen capture');
+    });
+    if (Platform.OS === 'ios') {
+      void ScreenCapture.disableAppSwitcherProtectionAsync().catch(() => {
+        logger.warn('Could not restore app previews');
+      });
+    }
+  }, []);
 
   useEffect(() => {
     void restoreSession({ dispatch });
@@ -67,7 +83,7 @@ function AppNavigator() {
 
   return (
     <View style={[styles.fill, { backgroundColor: theme.colors.background }]} onTouchStart={registerActivity}>
-      <StatusBar style={theme.dark ? 'light' : 'dark'} />
+      <StatusBar style={theme.dark || signedIn || segments[0] === '(auth)' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background } }}>
         <Stack.Screen name="index" />
         <Stack.Protected guard={!signedIn}>

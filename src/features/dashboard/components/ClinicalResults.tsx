@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
+import { SkeletonList } from '@/components/Skeleton';
 import { Button } from '@/components/Button';
 import { IconTile } from '@/components/IconTile';
 import { ListRow } from '@/components/ListRow';
@@ -12,6 +13,7 @@ import { useAccount } from '@/features/invitations/managementHooks';
 import { slotLabel } from '@/utils/dateTime';
 import type { SearchVisit } from '../clinicalSearch';
 import { birthDateLabel } from '@/utils/dateOfBirth';
+import { hapticLight } from '@/utils/haptics';
 
 import { findMatches, useSearchDirectory, useSearchVisits } from '../clinicalSearch';
 
@@ -119,16 +121,16 @@ export function ClinicalResults({ center, term, upcoming, day, time, close }: Pr
       ) : null}
       <VisitRows appointments={appointments.slice(0, shown)} center={center} close={close} />
       {paused ? <ThemedText color="textMuted">{t('errors.offlineBanner')}</ThemedText> : null}
-      {empty && !failed && !paused ? (
+      {empty && !failed && !paused && busy ? (
+        <SkeletonList layout={upcoming || selected ? 'agenda' : 'people'} />
+      ) : empty && !failed && !paused ? (
         <ThemedText color="textMuted" accessibilityLiveRegion="polite">
-          {busy
-            ? t('common.loading')
-            : more
-              ? pick([
-                  'Aucun résultat dans les pages consultées.',
-                  'No matches in the pages searched so far.',
-                ])
-              : t('common.noResults')}
+          {more
+            ? pick([
+                'Aucun résultat dans les pages consultées.',
+                'No matches in the pages searched so far.',
+              ])
+            : t('common.noResults')}
         </ThemedText>
       ) : null}
       {visits.isError ? (
@@ -191,6 +193,7 @@ export function VisitRows({
             .join(' · ')}
           showChevron
           onPress={() => {
+            void hapticLight();
             close?.();
             router.push({ pathname: '/appointment/[id]', params: { id: visit.id, centerId: center } });
           }}

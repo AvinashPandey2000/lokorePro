@@ -119,7 +119,7 @@ function MockSettingsScreen() {
   return (
     <AppShellScreen title={t('mobile.titleSettings')} subtitle={t('settings.subtitle')} onBack={() => router.back()}>
       <PushPermissionCard />
-      <QueryState query={settings}>
+      <QueryState query={settings} layout="settings">
         {(data) => (
           <>
             <Card padded={false} style={styles.group}>

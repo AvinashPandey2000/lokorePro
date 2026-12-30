@@ -4,11 +4,12 @@ import { Platform } from 'react-native';
 
 import { LiquidTabBar } from '@/components/shell/LiquidTabBar';
 import { useLocale } from '@/core/i18n/useLocale';
-import { fontFamily, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
+import { hapticSelection } from '@/utils/haptics';
 
 export default function TabsLayout() {
   const { t, pick } = useLocale();
-  const { colors } = useTheme();
+  const { colors, typography } = useTheme();
   const tabs = [
     { name: 'dashboard', label: t('mobile.tabDashboard'), sf: { default: 'house', selected: 'house.fill' } },
     { name: 'appointments', label: pick(['RDV', 'Appointment']), sf: 'calendar' },
@@ -20,8 +21,8 @@ export default function TabsLayout() {
   // UIKit owns the glass, selection lens and gestures, as in the patient app.
   if (Platform.OS === 'ios') {
     const labels = {
-      default: { fontFamily: fontFamily.medium, color: colors.tabIdle },
-      selected: { fontFamily: fontFamily.medium, color: colors.tabSelected },
+      default: { fontFamily: typography.micro.fontFamily, fontSize: typography.micro.fontSize, color: colors.tabIdle },
+      selected: { fontFamily: typography.micro.fontFamily, fontSize: typography.micro.fontSize, color: colors.tabSelected },
     };
     return (
       <NativeTabs
@@ -33,7 +34,18 @@ export default function TabsLayout() {
         labelStyle={labels}
       >
         {tabs.map(({ name, label, sf }) => (
-          <NativeTabs.Trigger key={name} name={name} testID={`tab-${name}`} accessibilityLabel={label} disableAutomaticContentInsets>
+          <NativeTabs.Trigger
+            key={name}
+            name={name}
+            testID={`tab-${name}`}
+            accessibilityLabel={label}
+            disableAutomaticContentInsets
+            listeners={({ navigation }) => ({
+              tabPress: ({ data }) => {
+                if (!data.isPrevented && !navigation.isFocused()) void hapticSelection();
+              },
+            })}
+          >
             <NativeTabs.Trigger.Icon sf={sf} />
             <NativeTabs.Trigger.Label>{label}</NativeTabs.Trigger.Label>
           </NativeTabs.Trigger>

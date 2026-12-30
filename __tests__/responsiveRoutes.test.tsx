@@ -48,15 +48,23 @@ jest.setTimeout(30000);
 beforeAll(async () => {
   await AsyncStorage.clear();
 });
-afterEach(() => jest.restoreAllMocks());
+const originalWindow = RN.Dimensions.get('window');
+afterEach(() => {
+  jest.restoreAllMocks();
+  RN.Dimensions.set({ window: originalWindow });
+});
 
 describe.each([
   { width: 320, height: 568, fontScale: 1.3, language: 'fr', scheme: 'dark' },
+  { width: 375, height: 667, fontScale: 1, language: 'fr', scheme: 'light' },
+  { width: 390, height: 844, fontScale: 1, language: 'en', scheme: 'light' },
+  { width: 402, height: 874, fontScale: 1, language: 'en', scheme: 'light' },
+  { width: 844, height: 390, fontScale: 1, language: 'en', scheme: 'dark' },
   { width: 430, height: 932, fontScale: 1, language: 'en', scheme: 'light' },
   { width: 1024, height: 1366, fontScale: 1.15, language: 'fr', scheme: 'light' },
 ] as const)('$width pt / $language / $scheme', ({ width, height, fontScale, language, scheme }) => {
   beforeEach(async () => {
-    jest.spyOn(RN, 'useWindowDimensions').mockReturnValue({ width, height, fontScale, scale: 2 });
+    RN.Dimensions.set({ window: { width, height, fontScale, scale: 2 } });
     jest.spyOn(RN, 'useColorScheme').mockReturnValue(scheme);
     await changeLanguage(language);
   });

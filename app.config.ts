@@ -50,7 +50,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: BUNDLE_ID,
-    versionCode: 5,
+    versionCode: 6,
     adaptiveIcon: {
       foregroundImage: './assets/images/adaptive-icon-foreground.png',
       backgroundColor: BRAND,
@@ -59,7 +59,14 @@ const config: ExpoConfig = {
     googleServicesFile: './google-services.json',
     allowBackup: false,
     permissions: ['android.permission.POST_NOTIFICATIONS'],
-    blockedPermissions: ['android.permission.RECORD_AUDIO'],
+    // System screenshots and recordings do not require gallery access.
+    blockedPermissions: [
+      'android.permission.RECORD_AUDIO',
+      'android.permission.READ_MEDIA_IMAGES',
+      'android.permission.READ_MEDIA_VIDEO',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+    ],
   },
   plugins: [
     'expo-router',
@@ -68,11 +75,19 @@ const config: ExpoConfig = {
     [
       'expo-splash-screen',
       {
-        image: './assets/images/logo-primary.png',
-        imageWidth: 220,
-        resizeMode: 'contain',
         backgroundColor: BRAND,
-        dark: { image: './assets/images/logo-primary.png', backgroundColor: '#00264C' },
+        ios: {
+          image: './assets/images/splash-theme.png',
+          resizeMode: 'cover',
+          enableFullScreenImage_legacy: true,
+        },
+        android: {
+          // Keep the transparent wordmark inside Android's circular launch mask.
+          image: './assets/images/loctoreLogo2.png',
+          imageWidth: 176,
+          resizeMode: 'contain',
+          dark: { image: './assets/images/loctoreLogo2.png', backgroundColor: '#00264C' },
+        },
       },
     ],
     ['expo-font', { fonts: COMMISSIONER_FONTS }],

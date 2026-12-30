@@ -48,7 +48,7 @@ export default function ChooseLanguageScreen() {
   const compact = height < 800 || fontScale > 1.15;
 
   return (
-    <AuthScreen onBack={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))}>
+    <AuthScreen intro onBack={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))}>
       <View style={styles.content}>
         {height >= 680 && fontScale < 1.5 ? (
           <Image

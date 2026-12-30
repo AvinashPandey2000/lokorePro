@@ -4,6 +4,7 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { makeStyles, useTheme } from '@/theme';
+import { hapticSelection } from '@/utils/haptics';
 
 import { ThemedText } from './ThemedText';
 
@@ -95,7 +96,10 @@ export function SubTabs<K extends string>({ tabs, value, onChange, style }: SubT
           return (
             <Pressable
               key={tab.key}
-              onPress={() => onChange(tab.key)}
+              onPress={() => {
+                if (!active) void hapticSelection();
+                onChange(tab.key);
+              }}
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
               onLayout={(event) => {

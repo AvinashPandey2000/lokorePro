@@ -1,80 +1,78 @@
-import { useEffect, useRef, useState } from 'react';
-import { Keyboard, View, useWindowDimensions } from 'react-native';
+import type { ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useIsFocused } from 'expo-router';
+import { BackHandler, FlatList, Keyboard, View, useWindowDimensions } from 'react-native';
 
+import { SkeletonList } from '@/components/Skeleton';
 import { Avatar } from '@/components/Avatar';
 import { Banner } from '@/components/Banner';
 import { Button } from '@/components/Button';
-import { Card } from '@/components/Card';
 import { ErrorState } from '@/components/ErrorState';
 import { Icon } from '@/components/Icon';
-import { PressableScale } from '@/components/PressableScale';
-import { makeStyles } from '@/theme';
 import { IconTile } from '@/components/IconTile';
-import { InfoRow } from '@/components/InfoRow';
-import { ProgressBar } from '@/components/ProgressBar';
 import { QueryState } from '@/components/QueryState';
 import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
-import { GlassSurface } from '@/components/GlassSurface';
-import { PickerField } from '@/components/PickerField';
-import { Sheet } from '@/components/Sheet';
 import { AppShellScreen } from '@/components/shell/AppShellScreen';
 import { useSearchVisits, normalizeSearch } from '@/features/dashboard/clinicalSearch';
-import { OptionList, Select } from '@/components/Select';
 import { TextField } from '@/components/TextField';
 import { ThemedText } from '@/components/ThemedText';
 import { showToast } from '@/core/feedback/toast';
+import { shortBirthDate } from '@/utils/dateOfBirth';
 import { useLocale } from '@/core/i18n/useLocale';
+import { hapticError, hapticSelection, hapticSuccess, hapticWarning } from '@/utils/haptics';
 import { useIsOnline } from '@/hooks/useIsOnline';
 import { useAccount } from '@/features/invitations/managementHooks';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { birthDateLabel } from '@/utils/dateOfBirth';
 
 import { bookingErrorLabel, isSlotConflict } from '../bookingError';
 import type { Center, Mode, Slot, Write } from '../api/providerService';
 import { uuid } from '../api/providerService';
 import { useCenterPatients, useSaveVisit, useServices, useSlots } from '../providerHooks';
-import { AvailableTimes, SelectedTime } from './TimeGroups';
+import { AvailableTimes } from './TimeGroups';
 import { PaymentTimingField } from './PaymentTimingField';
-import { modes, slotLabel, paymentTimings, statuses, today, useVisitStyles, VisitDate, VisitFacts } from './VisitFacts';
+import { modes, statuses, today, useVisitStyles, VisitFacts } from './VisitFacts';
 
-const useBookingStyles = makeStyles(theme => ({
-  footer: { paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.sm },
-  glass: { overflow: 'hidden', borderRadius: theme.radius.xl, padding: theme.spacing.sm },
-  step: { gap: theme.spacing.md, paddingHorizontal: theme.spacing.xs },
-  choice: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.sm,
-    minHeight: theme.control.iconButton,
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-    borderRadius: theme.radius.md,
-    borderWidth: theme.control.borderWidth,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface,
-    flexGrow: 1,
-    flexBasis: '46%',
-    maxWidth: '100%',
-  },
-  chosen: { backgroundColor: theme.colors.primarySoft, borderColor: theme.colors.primary },
-  choiceText: { flexShrink: 1 },
-  pressed: { opacity: theme.opacity.pressed },
-}));
+import {
+  BookingHeader,
+  BookingDays,
+  BookingSummary,
+  ChoiceCard,
+  serviceIcon,
+  useBookingStyles,
+} from './BookingLayout';
+
+const fullFlow = ['patient', 'service', 'mode', 'time', 'review'] as const;
+const singleModeFlow = ['patient', 'service', 'time', 'review'] as const;
+type Stage = (typeof fullFlow)[number];
+const questions = {
+  patient: ['Pour qui est ce rendez-vous ?', 'Who is this appointment for?'],
+  service: ['Quel est le motif de la visite ?', 'What’s the visit for?'],
+  mode: ['Quel type de consultation ?', 'How will the consultation take place?'],
+  time: ['Choisissez une date et une heure', 'Choose a date and time'],
+  review: ['Vérifiez les informations', 'Check your details'],
+} as const;
 const modeIcons = { f2f: 'medicalHome', tel: 'video', dom: 'home' } as const;
 
 function PatientPicker({
+  heading,
+  ready,
+  onNext,
   center,
   value,
   name,
   onChange,
 }: {
+  heading: ReactNode;
+  ready: boolean;
+  onNext: () => void;
   center: string;
   value: string;
   name?: string;
   onChange: (id: string, name?: string) => void;
 }) {
-  const { pick, t } = useLocale();
-  const [open, setOpen] = useState(false);
+  const { pick, t, lang } = useLocale();
+  const s = useBookingStyles();
+  const styles = useVisitStyles();
   const recent = useSearchVisits(center);
   const [manual, setManual] = useState(Boolean(value && !name));
   const [search, setSearch] = useState('');
@@ -88,68 +86,81 @@ function PatientPicker({
   const results = admin ? directory : recent;
   const loading = admin ? directory.isPending || term !== search.trim() : recent.isPending;
   const failed = results.isError;
-  const patients = new Map<string, string>();
+  const patients = new Map<string, { name: string; dateOfBirth?: string }>();
   if (admin && !loading) {
     for (const page of directory.data?.pages ?? [])
-      for (const item of page.items) patients.set(item.id, item.name);
+      for (const item of page.items) patients.set(item.id, item);
   }
   for (const page of admin ? [] : (recent.data?.pages ?? [])) {
     for (const item of page.items) {
       if (!item.familyMemberId && !item.familyMemberName && item.patientName !== '—')
-        patients.set(item.patientId, item.patientName);
+        patients.set(item.patientId, {
+          name: item.patientName,
+          dateOfBirth: item.patientDateOfBirth ?? patients.get(item.patientId)?.dateOfBirth,
+        });
     }
   }
   const query = normalizeSearch(search.trim());
-  const options = Array.from(patients, ([id, label]) => ({
+  const options = Array.from(patients, ([id, { name: label, dateOfBirth }]) => ({
     value: id,
     label: label + ' · …' + id.slice(-6),
     title: label,
-    detail: 'ID · …' + id.slice(-6),
-    leading: <Avatar name={label} size={36} tone="muted" />,
+    dateOfBirth,
   })).filter(row => admin || normalizeSearch(row.label).includes(query));
   const hasMore = results.hasNextPage && !failed;
   const { fetchNextPage, isFetching } = results;
   const loadMore = () => {
-    if (open && hasMore && !isFetching && search.trim() === term)
+    if (!manual && hasMore && !isFetching && search.trim() === term)
       void fetchNextPage({ cancelRefetch: false });
   };
   // A page of duplicate visits or a filtered-out page cannot trigger a scroll event.
   useEffect(() => {
-    if (open && hasMore && !isFetching && options.length < 6 && search.trim() === term)
+    if (!manual && hasMore && !isFetching && options.length < 6 && search.trim() === term)
       void fetchNextPage({ cancelRefetch: false });
-  }, [open, hasMore, isFetching, fetchNextPage, options.length, results.data, search, term]);
-  const label = pick(['Patients du centre', 'Centre patients']);
-  const close = () => {
-    setOpen(false);
-    setSearch('');
-  };
+  }, [manual, hasMore, isFetching, fetchNextPage, options.length, results.data, search, term]);
+
   const showList = admin || loading || failed || patients.size > 0 || recent.hasNextPage || Boolean(name);
-  const pending = (
-    <ThemedText color="textMuted" accessibilityLiveRegion="polite">
-      {t('common.loading')}
-    </ThemedText>
-  );
+  const listing = !manual && showList;
+  const searchLabel = pick(['Rechercher un patient', 'Search patients']);
   return (
-    <>
-      {!manual && showList ? (
-        <>
-          <PickerField
-            label={label}
-            display={name ? name + ' · …' + value.slice(-6) : ''}
-            placeholder={pick(['Choisir un patient', 'Choose patient'])}
-            leading={<Icon name="user" color="textMuted" />}
-            icon="chevronDown"
-            expanded={open}
-            onOpen={() => setOpen(true)}
-          />
-          <Sheet listBody visible={open} title={label} closeLabel={t('common.close')} onClose={close}>
+    <FlatList
+      style={s.list}
+      contentContainerStyle={s.content}
+      data={listing && !loading ? options : []}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      keyExtractor={item => item.value}
+      onEndReached={loadMore}
+      onEndReachedThreshold={0.4}
+      ListHeaderComponent={
+        <View style={styles.controls}>
+          {heading}
+          {showList ? (
+            <View style={s.patientHeading}>
+              <ThemedText style={styles.flex} variant="title">{pick(['Patients du centre', 'Centre patients'])}</ThemedText>
+              <Button
+                style={s.patientToggle}
+                variant="secondary"
+                size="compact"
+                fullWidth={false}
+                iconLeft={manual ? 'users' : 'idCard'}
+                title={
+                  manual
+                    ? pick(['Choisir dans la liste', 'Select from list'])
+                    : pick(['Saisir l’identifiant patient', 'Enter patient ID'])
+                }
+                onPress={() => {
+                  setManual(!manual);
+                  setSearch('');
+                  onChange('');
+                }}
+              />
+            </View>
+          ) : null}
+          {listing ? (
             <TextField
-              accessibilityLabel={pick(['Rechercher un patient', 'Search patients'])}
-              placeholder={
-                admin
-                  ? pick(['Nom ou téléphone', 'Name or phone'])
-                  : pick(['Nom ou fin d’identifiant', 'Name or last ID digits'])
-              }
+              accessibilityLabel={searchLabel}
+              placeholder={searchLabel}
               value={search}
               onChangeText={setSearch}
               maxLength={100}
@@ -160,76 +171,67 @@ function PatientPicker({
               returnKeyType="search"
               clearButtonMode="while-editing"
             />
-            {loading ? (
-              pending
-            ) : (
-              <OptionList
-                options={options}
-                searchable={false}
-                filter
-                isSelected={id => id === value}
-                onToggle={id => {
-                  onChange(id, patients.get(id));
-                  close();
+          ) : (
+            <>
+              <TextField
+                label={pick(['Identifiant patient du centre', 'Centre patient ID'])}
+                helper={pick([
+                  'Utilisez l’identifiant fourni par le centre.',
+                  'Use the patient ID supplied by the centre.',
+                ])}
+                value={value}
+                onChangeText={id => {
+                  setManual(true);
+                  onChange(id.trim().toLowerCase());
                 }}
-                onEndReached={loadMore}
-                listFooter={
-                  failed ? (
-                    <Button
-                      title={t('common.retry')}
-                      iconLeft="refresh"
-                      variant="secondary"
-                      onPress={() =>
-                        void (results.isFetchNextPageError ? fetchNextPage() : results.refetch())
-                      }
-                    />
-                  ) : hasMore && isFetching ? (
-                    pending
-                  ) : null
-                }
+                error={value && !uuid(value) ? pick(['Identifiant invalide', 'Invalid patient ID']) : null}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="off"
+                leftIcon="idCard"
               />
-            )}
-          </Sheet>
-        </>
-      ) : (
-        <TextField
-          label={pick(['Identifiant patient du centre', 'Centre patient ID'])}
-          helper={pick([
-            'Utilisez l’identifiant fourni par le centre.',
-            'Use the patient ID supplied by the centre.',
-          ])}
-          value={value}
-          onChangeText={id => {
-            setManual(true);
-            onChange(id.trim().toLowerCase());
+
+              <Button
+                title={t('common.continue')}
+                iconRight="arrowRight"
+                disabled={!ready || !uuid(value)}
+                onPress={onNext}
+              />
+            </>
+          )}
+        </View>
+      }
+      renderItem={({ item }) => (
+        <ChoiceCard
+          title={item.title}
+          detail={shortBirthDate(item.dateOfBirth, lang)}
+          selected={item.value === value}
+          leading={<Avatar name={item.title} size={40} tone="muted" />}
+          onPress={() => {
+            if (item.value !== value) void hapticSelection();
+            onChange(item.value, item.title);
+            onNext();
           }}
-          error={value && !uuid(value) ? pick(['Identifiant invalide', 'Invalid patient ID']) : null}
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="off"
-          leftIcon="idCard"
         />
       )}
-      {showList ? (
-        <Button
-          variant="ghost"
-          size="compact"
-          iconLeft={manual ? 'users' : 'idCard'}
-          title={
-            manual
-              ? pick(['Choisir dans la liste', 'Select from list'])
-              : pick(['Saisir l’identifiant patient', 'Enter patient ID'])
-          }
-          onPress={() => {
-            setManual(!manual);
-            onChange('');
-          }}
-        />
-      ) : null}
-    </>
+      ListFooterComponent={
+        listing && failed ? (
+          <Button
+            title={t('common.retry')}
+            variant="secondary"
+            onPress={() => void (results.isFetchNextPageError ? fetchNextPage() : results.refetch())}
+          />
+        ) : listing && loading ? (
+          <SkeletonList layout="people" />
+        ) : listing && hasMore && isFetching ? (
+          <ThemedText accessibilityLiveRegion="polite">{t('common.loading')}</ThemedText>
+        ) : listing && !options.length && !hasMore ? (
+          <ThemedText color="textMuted">{t('common.noResults')}</ThemedText>
+        ) : null
+      }
+    />
   );
 }
-
 interface Props {
   center: Center;
   initialDate: string;
@@ -237,13 +239,13 @@ interface Props {
   onClose: () => void;
 }
 export function BookingForm({ center, initialDate, onDone, onClose }: Props) {
-  const { t, pick } = useLocale();
+  const { pick, t } = useLocale();
   const styles = useVisitStyles();
   const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
   const { width, height, fontScale } = useWindowDimensions();
   const readable = width / Math.max(1, fontScale);
   const sticky = height >= 600 && fontScale <= 1.4 && readable >= 340;
-  const title = pick(['Prendre rendez-vous', 'Book visit']);
+  const title = pick(['Prendre rendez-vous', 'Book appointment']);
   const online = useIsOnline();
   const [patient, setPatient] = useState('');
   const [name, setName] = useState<string>();
@@ -256,17 +258,15 @@ export function BookingForm({ center, initialDate, onDone, onClose }: Props) {
   const style = useBookingStyles();
   const [payment, setPayment] = useState<'pre' | 'post' | 'none'>('none');
   const [notes, setNotes] = useState('');
-  const [stage, setStage] = useState<'details' | 'time' | 'review'>('details');
+  const focused = useIsFocused();
+  const [stage, setStage] = useState<Stage>('patient');
   const review = stage === 'review';
-  const steps = 3;
-  const step = review ? steps : stage === 'time' ? 2 : 1;
-  const progress = Math.round((step / steps) * 100);
-  const heading = review
-    ? pick(['Vérifier le rendez-vous', 'Review appointment'])
-    : stage === 'time'
-      ? pick(['Date et heure', 'Date and time'])
-      : pick(['Patient et consultation', 'Patient and consultation']);
+
   const catalog = useServices(center.centerId);
+  const onlyMode = catalog.data?.modes.length === 1 ? catalog.data.modes[0] : undefined;
+  const stages: readonly Stage[] = onlyMode && stage !== 'mode' ? singleModeFlow : fullFlow;
+  const index = stages.indexOf(stage);
+  const [search, setSearch] = useState('');
   const slots = useSlots(center.centerId, date, service);
   const save = useSaveVisit(center.centerId);
   const selected = catalog.data?.services.find(row => row.id === service);
@@ -280,31 +280,34 @@ export function BookingForm({ center, initialDate, onDone, onClose }: Props) {
     Keyboard.dismiss();
     scrollRef.current?.scrollTo?.({ y: 0, animated: false });
   }, [stage, save.data]);
-  const chooseTime = (value: string) => {
+
+  const pickTime = (value: string) => {
+    const next = openSlots.find(row => row.time === value);
+    if (!next || slots.isError || !online || date < today()) return;
     save.reset();
-    chooseSlot(openSlots.find(row => row.time === value));
+    chooseSlot(next);
+    void slots.refetch();
+    setStage('review');
   };
   const overbooking = pick(['Surréservation', 'Overbooking']);
   const duration = selected?.minutes;
-  const detailsValid = Boolean(
-    uuid(patient) && selected && mode && catalog.data?.modes.includes(mode) && duration && !catalog.isError,
-  );
-  const valid = detailsValid && slot && !slots.isError && date >= today();
+  const patientValid =
+    uuid(patient) && !!catalog.data?.services.length && !!catalog.data.modes.length && !catalog.isError;
+  const detailsValid = patientValid && !!duration && !!mode && !!catalog.data?.modes.includes(mode);
+  const valid = detailsValid && !!slot && !slots.isError && date >= today();
   // A successful write removes its own slot during cache invalidation.
   // Only evaluate availability once the read settles and before submission.
-  const timeUnavailable = choice && !slot && !slots.isFetching && !slots.isError && !save.isPending && !save.isError;
+  const timeUnavailable =
+    choice && !slot && !slots.isFetching && !slots.isError && !save.isPending && !save.isError;
   const savedLabel = pick(['Rendez-vous enregistré', 'Appointment saved']);
   const failedQuery =
     catalog.isError && catalog.data
       ? catalog
-      : stage !== 'details' && slots.isError && slots.data
+      : index >= stages.indexOf('time') && slots.isError && (slots.data || stage !== 'time')
         ? slots
         : undefined;
   const submit = () => {
-    if (stage === 'details') {
-      if (detailsValid) setStage('time');
-      return;
-    }
+    if (!review) return;
     if (
       sending.current ||
       !valid ||
@@ -317,11 +320,6 @@ export function BookingForm({ center, initialDate, onDone, onClose }: Props) {
       slots.isFetching
     )
       return;
-    if (!review) {
-      void slots.refetch();
-      setStage('review');
-      return;
-    }
     const timing = {
       appointmentDate: date,
       startTime: time,
@@ -342,6 +340,7 @@ export function BookingForm({ center, initialDate, onDone, onClose }: Props) {
     sending.current = true;
     save.mutate(write, {
       onSuccess: saved => {
+        void hapticSuccess();
         showToast({ tone: 'success', title: savedLabel, message: pick(statuses[saved.status].label) });
         onDone(saved.appointmentDate);
       },
@@ -350,10 +349,29 @@ export function BookingForm({ center, initialDate, onDone, onClose }: Props) {
         if (isSlotConflict(error)) {
           chooseSlot(undefined);
           setStage('time');
+          void hapticError();
+        } else {
+          void hapticWarning();
         }
       },
     });
   };
+  const { isPending, reset } = save;
+  const back = useCallback(() => {
+    if (isPending) return;
+    reset();
+    const previous = stages[index - 1];
+    if (previous) setStage(previous);
+    else onClose();
+  }, [index, stages, isPending, reset, onClose]);
+  useEffect(() => {
+    if (!focused || save.data || (!index && !save.isPending)) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      back();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [focused, index, save.data, save.isPending, back]);
   if (save.data)
     return (
       <AppShellScreen title={title} onBack={() => onDone(save.data.appointmentDate)}>
@@ -371,280 +389,237 @@ export function BookingForm({ center, initialDate, onDone, onClose }: Props) {
         />
       </AppShellScreen>
     );
+  const ready = !!catalog.data?.services.length && !!catalog.data.modes.length && !catalog.isError && online;
   const patientLabel = [name, '…' + patient.slice(-6)].filter(Boolean).join(' · ');
-  const choose = pick(['Sélectionner', 'Select']);
   const price = selected?.price != null ? selected.price + ' ' + selected.currency : '';
-  const back = () => {
-    if (save.isPending) return;
-    save.reset();
-    if (review) setStage('time');
-    else if (stage === 'time') setStage('details');
-    else onClose();
-  };
-  const actions = (
-    <View style={readable < 340 ? styles.compact : styles.filterRow}>
-      <Button
-        variant="ghost"
-        fullWidth={false}
-        size="compact"
-        disabled={save.isPending}
-        title={step > 1 ? t('common.back') : t('common.cancel')}
-        onPress={back}
+  const header = (
+    <BookingHeader title={title} center={center.centerName} back={back} disabled={save.isPending} />
+  );
+  const uncertain = save.isError && !isSlotConflict(save.error);
+  const heading = (
+    <>
+      {selected && (stage === 'time' || stage === 'mode') ? (
+        <View style={[style.wrap, style.context]}>
+          <View style={[styles.filterRow, styles.flex]}>
+            <Icon name={serviceIcon(selected.name)} color="primaryStrong" />
+            <ThemedText style={styles.flex} variant="bodyLg" color="textBody">
+              {selected.name}
+            </ThemedText>
+          </View>
+          {mode && stage === 'time' ? (
+            <ThemedText variant="label" weight="semibold" color="primaryStrong" style={style.badge}>
+              {pick(modes[mode])}
+            </ThemedText>
+          ) : null}
+        </View>
+      ) : null}
+      <ThemedText
+        accessibilityRole="header"
+        accessibilityLiveRegion="polite"
+        accessibilityValue={{ min: 1, now: index + 1, max: stages.length }}
+        variant={readable < 360 || stage === 'patient' ? 'h2' : 'h1'}
+      >
+        {pick(questions[stage])}
+      </ThemedText>
+      <QueryState query={catalog} layout="field">
+        {data =>
+          !data.services.length || !data.modes.length ? (
+            <Banner tone="info" message={pick(['Aucun service disponible.', 'No services available.'])} />
+          ) : null
+        }
+      </QueryState>
+      {failedQuery && !save.isPending ? (
+        <ErrorState
+          error={failedQuery.error}
+          retrying={failedQuery.isFetching}
+          onRetry={() => void failedQuery.refetch()}
+        />
+      ) : null}
+      <Banner
+        message={
+          !online ? t('errors.offlineBanner') : save.isError ? pick(bookingErrorLabel(save.error)) : null
+        }
       />
-      <View style={readable >= 340 && styles.flex}>
-        {save.isError && !isSlotConflict(save.error) ? (
-          <Button
-            title={pick(['Vérifier le planning', 'Check schedule'])}
-            iconLeft="calendar"
-            onPress={() => onDone(date)}
-          />
-        ) : (
-          <Button
-            title={
-              review
-                ? pick(['Réserver', 'Book appointment'])
-                : stage === 'details'
-                  ? t('common.continue')
-                  : pick(['Vérifier', 'Review appointment'])
-            }
-            iconRight={review ? 'checkCircle' : 'arrowRight'}
-            disabled={!online || (stage === 'details' ? !detailsValid : !valid || slots.isFetching)}
-            loading={save.isPending || (review && slots.isFetching)}
-            onPress={submit}
-          />
-        )}
-      </View>
-    </View>
+      {timeUnavailable && !failedQuery ? (
+        <Banner message={pick(['Choisissez un autre créneau.', 'Select another time.'])} />
+      ) : null}
+    </>
+  );
+  if (stage === 'patient')
+    return (
+      <AppShellScreen title={title} header={header} onBack={back} scrollable={false}>
+        <PatientPicker
+          heading={heading}
+          ready={ready}
+          center={center.centerId}
+          value={patient}
+          name={name}
+          onChange={(id, label) => {
+            setPatient(id);
+            setName(label);
+          }}
+          onNext={() => {
+            if (ready) setStage('service');
+          }}
+        />
+      </AppShellScreen>
+    );
+  if (stage === 'service') {
+    const services = catalog.data?.services ?? [];
+    const searchable = services.length > 3;
+    const term = normalizeSearch(search.trim());
+    const label = pick(['Rechercher un service', 'Search services']);
+    return (
+      <AppShellScreen title={title} header={header} onBack={back} scrollable={false}>
+        <FlatList
+          style={style.list}
+          contentContainerStyle={style.content}
+          keyboardShouldPersistTaps="handled"
+          ListHeaderComponent={
+            <View style={styles.controls}>
+              {heading}
+              {searchable ? (
+                <TextField
+                  accessibilityLabel={label}
+                  placeholder={label}
+                  value={search}
+                  onChangeText={setSearch}
+                  leftIcon="search"
+                  autoCorrect={false}
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  returnKeyType="search"
+                />
+              ) : null}
+            </View>
+          }
+          data={searchable ? services.filter(item => normalizeSearch(item.name).includes(term)) : services}
+          keyExtractor={item => item.id}
+          ListEmptyComponent={
+            term ? <ThemedText color="textMuted">{t('common.noResults')}</ThemedText> : null
+          }
+          renderItem={({ item }) => (
+            <ChoiceCard
+              title={item.name}
+              detail={[item.minutes + ' min', item.price != null ? item.price + ' ' + item.currency : '']
+                .filter(Boolean)
+                .join(' · ')}
+              selected={item.id === service}
+              leading={<IconTile size={40} icon={serviceIcon(item.name)} />}
+              onPress={() => {
+                if (!ready) return;
+                if (item.id !== service) {
+                  void hapticSelection();
+                  chooseSlot(undefined);
+                  setMode(onlyMode ?? null);
+                } else if (onlyMode) setMode(onlyMode);
+                setService(item.id);
+                setSearch('');
+                setStage(onlyMode ? 'time' : 'mode');
+              }}
+            />
+          )}
+        />
+      </AppShellScreen>
+    );
+  }
+  const confirm = uncertain ? (
+    <Button
+      title={pick(['Vérifier le planning', 'Check schedule'])}
+      iconLeft="calendar"
+      onPress={() => onDone(date)}
+    />
+  ) : (
+    <Button
+      style={style.confirm}
+      iconLeft="calendarCheck"
+      title={pick(['Confirmer le rendez-vous', 'Confirm appointment'])}
+      disabled={!valid || !online || slots.isFetching}
+      loading={save.isPending || slots.isFetching}
+      onPress={submit}
+    />
   );
   return (
     <AppShellScreen
       title={title}
+      header={header}
       onBack={back}
       scrollRef={scrollRef}
-      footer={
-        sticky ? (
-          <View style={style.footer}>
-            <GlassSurface style={style.glass}>{actions}</GlassSurface>
-          </View>
-        ) : null
-      }
+      footer={review && sticky ? <View style={style.footer}>{confirm}</View> : null}
     >
-      <View style={styles.form}>
-        <View style={style.step}>
-          <View style={styles.identity}>
-            <IconTile icon={step === 1 ? 'user' : review ? 'clipboard' : 'calendar'} />
-            <View style={styles.flex}>
-              <ThemedText
-                weight="semibold"
-                variant="label"
-                color="primaryStrong"
-                accessibilityLiveRegion="polite"
-              >
-                {pick(['Étape', 'Step']) + ' ' + step + ' / ' + steps}
-              </ThemedText>
-              <ThemedText variant="title" accessibilityRole="header">
-                {heading}
-              </ThemedText>
-            </View>
-          </View>
-          <ProgressBar height={4} pct={progress} accessibilityLabel={heading} />
-        </View>
-        {save.isError && isSlotConflict(save.error) ? (
-          <Banner message={pick(bookingErrorLabel(save.error))} />
+      <View style={[styles.form, review && styles.controls]}>
+        {heading}
+        {stage === 'mode'
+          ? catalog.data?.modes.map(item => (
+              <ChoiceCard
+                key={item}
+                title={pick(modes[item])}
+                leading={<IconTile icon={modeIcons[item]} size={40} />}
+                selected={mode === item}
+                onPress={() => {
+                  if (!ready) return;
+                  if (mode !== item) void hapticSelection();
+                  setMode(item);
+                  setStage('time');
+                }}
+              />
+            ))
+          : null}
+        {stage === 'time' ? (
+          <>
+            <BookingDays
+              date={date}
+              onChange={next => {
+                save.reset();
+                setDate(next);
+                chooseSlot(undefined);
+              }}
+            />
+            {selected ? (
+              <AvailableTimes
+                query={slots}
+                date={date}
+                booking
+                available={openSlots}
+                selected={slot ? time : ''}
+                onSelect={pickTime}
+              />
+            ) : null}
+          </>
         ) : null}
-        <Card style={styles.controls}>
-          <View style={styles.summary}>
-            <IconTile icon="medicalHome" size={40} />
-            <View style={styles.flex}>
-              <ThemedText weight="semibold">{center.centerName}</ThemedText>
-              {stage === 'time' ? (
-                <ThemedText variant="label" color="textBody">
-                  {[patientLabel, selected?.name, mode && pick(modes[mode]), duration && duration + ' min']
-                    .filter(Boolean)
-                    .join(' · ')}
-                </ThemedText>
-              ) : null}
-            </View>
-          </View>
-          {review ? (
-            <View style={styles.compact}>
-              <InfoRow icon="idCard" label="Patient" value={patientLabel} />
-              <InfoRow
-                icon="stethoscope"
-                label="Service"
-                value={[selected?.name, mode && pick(modes[mode]), price].filter(Boolean).join(' · ')}
-              />
-              <InfoRow
-                icon="calendar"
-                label={pick(['Date et heure', 'Date and time'])}
-                value={[birthDateLabel(date), slotLabel(time), duration + ' min', choice?.extra && overbooking]
-                  .filter(Boolean)
-                  .join(' · ')}
-              />
-              <InfoRow
-                icon="cash"
-                label={pick(['Moment du paiement', 'Payment timing'])}
-                value={pick(paymentTimings[payment])}
-                last={!notes.trim()}
-              />
-              {notes.trim() ? <InfoRow icon="fileText" label="Notes" value={notes.trim()} last /> : null}
-              {timeUnavailable && !failedQuery ? (
-                <Banner message={pick(['Choisissez un autre créneau.', 'Select another time.'])} />
-              ) : null}
-            </View>
-          ) : (
-            <>
-              {stage === 'details' ? (
-                <PatientPicker
-                  center={center.centerId}
-                  value={patient}
-                  name={name}
-                  onChange={(id, label) => {
-                    setPatient(id);
-                    setName(label);
-                  }}
-                />
-              ) : null}
-              <QueryState query={catalog}>
-                {data =>
-                  !data.services.length || !data.modes.length ? (
-                    <Banner
-                      tone="info"
-                      message={pick(['Aucun service disponible.', 'No services available.'])}
-                    />
-                  ) : (
-                    <>
-                      {stage === 'details' ? (
-                        <>
-                          <Select
-                            label="Service"
-                            placeholder={choose}
-                            highlightSelection
-                            leading={<Icon name="stethoscope" color="textMuted" />}
-                            searchable={data.services.length > 5}
-                            value={service}
-                            options={data.services.map(s => ({
-                              label: s.name + ' · ' + s.minutes + ' min',
-                              title: s.name,
-                              detail: [s.minutes + ' min', s.price != null ? s.price + ' ' + s.currency : '']
-                                .filter(Boolean)
-                                .join(' · '),
-                              value: s.id,
-                              leading: <IconTile icon="stethoscope" size={36} />,
-                            }))}
-                            onChange={id => {
-                              setService(id);
-                              chooseTime('');
-                            }}
-                          />
-                          {price ? (
-                            <ThemedText weight="semibold" color="primaryStrong">
-                              {price}
-                            </ThemedText>
-                          ) : null}
-                          <ThemedText variant="label" weight="semibold">
-                            {pick(['Type de consultation', 'Consultation type'])}
-                          </ThemedText>
-                          <View style={styles.wrap}>
-                            {data.modes.map(m => (
-                              <PressableScale
-                                key={m}
-                                accessibilityRole="button"
-                                accessibilityState={{ selected: m === mode }}
-                                accessibilityLabel={pick(modes[m])}
-                                style={({ pressed }) => [
-                                  style.choice,
-                                  m === mode && style.chosen,
-                                  pressed && style.pressed,
-                                ]}
-                                onPress={() => setMode(m)}
-                              >
-                                <Icon
-                                  name={modeIcons[m]}
-                                  color={m === mode ? 'primaryStrong' : 'textMuted'}
-                                />
-                                <ThemedText
-                                  style={style.choiceText}
-                                  variant="label"
-                                  weight="semibold"
-                                  color={m === mode ? 'primaryStrong' : 'textBody'}
-                                >
-                                  {pick(modes[m])}
-                                </ThemedText>
-                                {m === mode ? (
-                                  <Icon name="checkCircle" color="primaryStrong" size={16} />
-                                ) : null}
-                              </PressableScale>
-                            ))}
-                          </View>
-                        </>
-                      ) : null}
-                      {stage === 'time' ? (
-                        <>
-                          <VisitDate
-                            future
-                            date={date}
-                            onChange={next => {
-                              setDate(next);
-                              chooseTime('');
-                            }}
-                          />
-                          {timeUnavailable ? (
-                            <Banner
-                              message={pick(['Choisissez un autre créneau.', 'Select another time.'])}
-                            />
-                          ) : null}
-                          {selected ? (
-                            <AvailableTimes
-                              query={slots}
-                              date={date}
-                              inset
-                              available={openSlots}
-                              selected={slot ? time : ''}
-                              onSelect={chooseTime}
-                            />
-                          ) : null}
-                          {slot ? <SelectedTime date={date} time={time} /> : null}
-                          <PaymentTimingField value={payment} onChange={setPayment} />
-                          <TextField
-                            label="Notes"
-                            helper={pick([
-                              'Visibles par le personnel du centre.',
-                              'Visible to centre staff.',
-                            ])}
-                            multiline
-                            spellCheck={false}
-                            maxLength={2000}
-                            value={notes}
-                            onChangeText={setNotes}
-                            autoCorrect={false}
-                          />
-                        </>
-                      ) : null}
-                    </>
-                  )
-                }
-              </QueryState>
-            </>
-          )}
-        </Card>
-        {failedQuery && !save.isPending ? (
-          <ErrorState
-            error={failedQuery.error}
-            retrying={failedQuery.isFetching}
-            onRetry={() => void failedQuery.refetch()}
-          />
+        {review ? (
+          <>
+            <BookingSummary
+              service={[selected?.name, price].filter(Boolean).join(' · ')}
+              mode={mode ? pick(modes[mode]) : ''}
+              date={date}
+              time={[time, duration && duration + ' min', choice?.extra && overbooking]
+                .filter(Boolean)
+                .join(' · ')}
+              patient={patientLabel}
+              name={name}
+              disabled={save.isPending || uncertain}
+              change={back}
+            />
+            <TextField
+              label={pick(['Notes pour le centre (facultatif)', 'Notes for the centre (optional)'])}
+              placeholder={pick(['Ajouter une note ou une description', 'Add notes or a description'])}
+              multiline
+              spellCheck={false}
+              maxLength={2000}
+              value={notes}
+              onChangeText={setNotes}
+              autoCorrect={false}
+              editable={!save.isPending && !uncertain}
+            />
+            <PaymentTimingField
+              value={payment}
+              onChange={setPayment}
+              disabled={save.isPending || uncertain}
+            />
+            {!sticky ? confirm : null}
+          </>
         ) : null}
-        <Banner
-          message={
-            !online
-              ? t('errors.offlineBanner')
-              : save.isError && !isSlotConflict(save.error)
-                ? pick(bookingErrorLabel(save.error))
-                : null
-          }
-        />
-        {!sticky ? actions : null}
       </View>
     </AppShellScreen>
   );

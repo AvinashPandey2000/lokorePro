@@ -53,6 +53,9 @@ describe('TextField', () => {
     const style = StyleSheet.flatten(input.props.style);
     expect(style.lineHeight).toBe(multiline || Platform.OS !== 'ios' ? lightTheme.typography.body.lineHeight : undefined);
     expect(style.fontSize).toBe(lightTheme.typography.body.fontSize);
+    expect(input.props.allowFontScaling).toBe(true);
+    expect(input.props.maxFontSizeMultiplier).toBe(1.2);
+    expect(style.minHeight).toBe(multiline ? 96 : 48);
   });
 
   it('shows an inline error as an alert', async () => {
@@ -184,6 +187,12 @@ describe('AppHeader', () => {
       <AppHeader {...labels} title="Programme du jour" subtitle="vendredi 25 décembre"
         onMenu={onMenu} onBell={onBell} unread={124} />, scheme,
     );
+    expect(screen.getByTestId('shell-header')).toHaveStyle({
+      backgroundColor: scheme === 'dark' ? theme.colors.brandDeep : theme.colors.primary,
+      borderBottomLeftRadius: theme.radius.lg,
+      borderBottomRightRadius: theme.radius.lg,
+    });
+    expect(screen.getByText('Programme du jour')).toHaveStyle({ textAlign: 'center', color: theme.colors.onBrand });
     expect(screen.getByRole('header', { name: 'Programme du jour' }).props.numberOfLines).toBeUndefined();
     expect(screen.getByText('vendredi 25 décembre').props.numberOfLines).toBeUndefined();
     expect(screen.getByText('99+', { includeHiddenElements: true })).toHaveStyle({ color: theme.colors.primaryText });

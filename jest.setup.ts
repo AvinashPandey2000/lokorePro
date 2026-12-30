@@ -22,8 +22,17 @@ jest.mock('react-native-reanimated', () => ({
 
 jest.mock('react-native-keyboard-controller', () => require('react-native-keyboard-controller/jest'));
 
+jest.mock('expo-haptics', () => ({
+  ...jest.requireActual<typeof import('expo-haptics')>('expo-haptics'),
+  impactAsync: jest.fn(async () => undefined),
+  notificationAsync: jest.fn(async () => undefined),
+  selectionAsync: jest.fn(async () => undefined),
+}));
+
 jest.mock('expo-screen-capture', () => ({
   usePreventScreenCapture: jest.fn(),
+  allowScreenCaptureAsync: jest.fn(async () => undefined),
+  preventScreenCaptureAsync: jest.fn(async () => undefined),
   enableAppSwitcherProtectionAsync: jest.fn(async () => undefined),
   disableAppSwitcherProtectionAsync: jest.fn(async () => undefined),
 }));

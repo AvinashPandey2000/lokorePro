@@ -11,9 +11,9 @@ function CenterSchedule({ associationId }: { associationId: string }) {
   const account = useAccount();
   const rights = useRights(associationId);
   return (
-    <QueryState query={account}>
+    <QueryState query={account} layout="schedule">
       {({ id }) => (
-        <QueryState query={rights}>
+        <QueryState query={rights} layout="schedule">
           {data => (
             <AssociationSchedule
               scope={{ associationId, accountId: id }}
@@ -31,7 +31,7 @@ export function ProviderSchedule() {
   const { t } = useLocale();
   return (
     <AppShellScreen title={t('mobile.titleSchedule')}>
-      <CenterScope>
+      <CenterScope layout="schedule">
         {center => <CenterSchedule key={center.associationId} associationId={center.associationId} />}
       </CenterScope>
     </AppShellScreen>

@@ -54,6 +54,14 @@ describe('signed-out guards', () => {
     await waitFor(() => expect(app.getPathname()).toBe('/sign-up-complete-profile'));
   });
 
+  it('shows the document skeleton until the legal page finishes loading', async () => {
+    await renderApp('/web-view?url=https%3A%2F%2Floktore.com%2Fterms&title=Terms');
+    const page = await screen.findByTestId('legal-document');
+    expect(screen.getByRole('progressbar', { busy: true })).toBeOnTheScreen();
+    await fireEvent(page, 'loadEnd');
+    expect(screen.queryByRole('progressbar', { busy: true })).toBeNull();
+  });
+
   it('rejects a WebView URL that is not http(s)', async () => {
     const app = await renderApp('/web-view?url=javascript%3Aalert(1)&title=Terms');
     await waitFor(() => expect(app.getPathname()).toBe('/web-view'));

@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { ProviderPatients } from '@/features/patients/ProviderPatients';
 import { env } from '@/core/config/env';
+import { SkeletonList } from '@/components/Skeleton';
 import { Avatar } from '@/components/Avatar';
 import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
@@ -60,7 +61,9 @@ function MockFile({ id }: { id: string }) {
 
   const completed = visits.filter(appt => appt.st === 'done');
   const visitRows = (compact: boolean, rows = compact ? visits : completed) =>
-    rows.length === 0 ? (
+    appointments.isPending ? (
+      <SkeletonList layout="visit" />
+    ) : rows.length === 0 ? (
       <EmptyState icon={compact ? 'calendar' : 'stethoscope'} title={compact ? t('mobile.emptyAppts') : t('mobile.emptyConsults')} />
     ) : (
       rows.map((appt, index) => (
@@ -97,7 +100,7 @@ function MockFile({ id }: { id: string }) {
         </View>
       }
     >
-      <QueryState query={patient}>
+      <QueryState query={patient} layout="profile">
         {(data) => (
           <>
             <Card elevated style={styles.head}>
@@ -131,7 +134,7 @@ function MockFile({ id }: { id: string }) {
               <>
                 <Card reveal={1}>
                   <SectionHeader title={t('mobile.pdVitals')} />
-                  {clinical.data && clinical.data.vitals.length > 0 ? (
+                  {clinical.isPending ? <SkeletonList layout="stats" /> : clinical.data && clinical.data.vitals.length > 0 ? (
                     <FluidGrid>
                       {clinical.data.vitals.map((vital) => (
                         <View key={vital.label[1]} style={styles.vital}>
@@ -148,7 +151,7 @@ function MockFile({ id }: { id: string }) {
                 </Card>
                 <Card reveal={2}>
                   <SectionHeader title={t('mobile.pdProblems')} />
-                  {clinical.data && clinical.data.problems.length > 0 ? (
+                  {clinical.isPending ? <SkeletonList layout="field" /> : clinical.data && clinical.data.problems.length > 0 ? (
                     clinical.data.problems.map((problem, index, list) => (
                       <ListRow
                         key={problem.label[1]}
@@ -171,7 +174,7 @@ function MockFile({ id }: { id: string }) {
             ) : null}
             {tab === 'rx' ? (
               <Card style={styles.listCard}>
-                {rxs.length === 0 ? (
+                {prescriptions.isPending ? <SkeletonList layout="field" /> : rxs.length === 0 ? (
                   <EmptyState icon="clipboard" title={t('mobile.emptyRx')} />
                 ) : (
                   rxs.map((rx, index) => (

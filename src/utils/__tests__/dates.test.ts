@@ -1,8 +1,16 @@
-import { birthDateLabel, birthDateValue, clampBirthDate, daysInMonth, initialBirthDate } from '../dateOfBirth';
+import { birthDateLabel, birthDateValue, clampBirthDate, daysInMonth, initialBirthDate, shortBirthDate } from '../dateOfBirth';
 import { calendarParts, clampCalendarDate, validTimeRange } from '../dateTime';
 
 describe('date of birth', () => {
   const today = new Date(2026, 7, 3);
+
+  it('formats booking birth dates in the selected language and skips invalid values', () => {
+    expect(shortBirthDate('1983-12-03', 'en')).toBe('3 Dec 1983');
+    expect(shortBirthDate('2000-02-29', 'fr')).toBe('29 févr. 2000');
+    for (const value of [undefined, '', 'invalid', '2001-02-29', '9999-01-01']) {
+      expect(shortBirthDate(value, 'en')).toBeUndefined();
+    }
+  });
 
   it('clamps impossible dates into range', () => {
     expect(clampBirthDate({ year: 1800, month: 13, day: 40 }, today)).toEqual({ year: 1900, month: 12, day: 31 });

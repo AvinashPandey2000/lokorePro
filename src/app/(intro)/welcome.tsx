@@ -45,7 +45,7 @@ export default function WelcomeScreen() {
   const { colors } = useTheme();
   const { t } = useLocale();
   return (
-    <AuthScreen>
+    <AuthScreen intro>
       <View style={styles.content}>
         <View style={styles.artwork}>
           <LinearGradient colors={[colors.primarySoft, colors.card]} style={styles.backdrop} />

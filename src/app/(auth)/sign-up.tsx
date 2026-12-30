@@ -11,6 +11,7 @@ import { useLocale } from '@/core/i18n/useLocale';
 import { AuthFooterLink } from '@/features/auth/components/AuthFooterLink';
 import { RegistrationScreen } from '@/features/auth/components/RegistrationScreen';
 import { useAuthStyles } from '@/features/auth/useAuthStyles';
+import { useIsTablet } from '@/hooks/useIsTablet';
 import { makeStyles, useTheme } from '@/theme';
 
 const REGISTRATION = require('@assets/images/intro/registration.png');
@@ -37,6 +38,7 @@ export default function SignUpScreen() {
   const styles = useStyles();
   const auth = useAuthStyles();
   const { colors, iconSize } = useTheme();
+  const backdrop = useIsTablet() ? colors.card : colors.background;
   const { height, fontScale } = useWindowDimensions();
   const { t } = useLocale();
   const live = env.authMode === 'live';
@@ -47,7 +49,7 @@ export default function SignUpScreen() {
         {height >= 680 && fontScale < 1.5 ? (
           <View style={[styles.artwork, (height < 800 || fontScale > 1.15) && styles.compact]}>
             <Image source={REGISTRATION} style={styles.image} contentFit="contain" accessible={false} />
-            <LinearGradient colors={[`${colors.card}00`, colors.card]} locations={[0, 0.85]} style={styles.fade} />
+            <LinearGradient colors={[`${backdrop}00`, backdrop]} locations={[0, 0.85]} style={styles.fade} />
           </View>
         ) : null}
         <View style={styles.copy}>

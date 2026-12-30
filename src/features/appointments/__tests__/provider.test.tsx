@@ -1,7 +1,9 @@
+import * as Haptics from 'expo-haptics';
+import * as clock from '@/hooks/useClock';
 import { AppError } from '@/core/api/appError';
 import { router } from 'expo-router';
 import { TodayPanel } from '@/features/dashboard/components/TodayPanel';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import * as RN from 'react-native';
 
 import { getJson, postJson, patchJson } from '@/core/api/client';
@@ -15,7 +17,9 @@ import { ProviderAgenda, ProviderDetail } from '../components/ProviderAgenda';
 import { adjacentDay } from '../components/AgendaDay';
 import { RescheduleScreen } from '../components/RescheduleScreen';
 import { BookingForm } from '../components/BookingForm';
-import { slotLabel, today } from '../components/VisitFacts';
+import { PaymentTimingField } from '../components/PaymentTimingField';
+import { BookingHeader } from '../components/BookingLayout';
+import { VisitDate, VisitFacts, slotLabel, today } from '../components/VisitFacts';
 
 jest.mock('@/core/api/client', () => ({ getJson: jest.fn(), postJson: jest.fn(), patchJson: jest.fn() }));
 const centerId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -92,10 +96,32 @@ it('patches only the selected status or complete new timing', async () => {
   await expect(saveVisit(centerId, { kind: 'status', id, status: 'confirmed' })).rejects.toThrow();
 });
 
-it.each([320, 430, 1024])(
+it('keeps standalone date and inline payment controls usable outside the new flow', async () => {
+  const pay = jest.fn();
+  const change = jest.fn();
+  await render(
+    <>
+      <VisitDate future date={timing.appointmentDate} onChange={change} />
+      <PaymentTimingField inline value="none" onChange={pay} />
+    </>,
+    { wrapper: makeWrapper(createTestContext()) },
+  );
+  await fireEvent.press(screen.getByLabelText('Appointment date, 23/01/2099'));
+  await fireEvent.press(await screen.findByText('Done'));
+  expect(change).toHaveBeenCalledWith(timing.appointmentDate);
+  expect(screen.getByRole('button', { name: 'Not set', selected: true })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Before consultation' }));
+  expect(pay).toHaveBeenCalledWith('pre');
+});
+
+async function nextQuestion() {
+  await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+}
+
+it.each([320, 430, 844, 1024])(
   'reviews available slots and shows actual approval state at width %i',
   async width => {
-    jest.spyOn(RN, 'useWindowDimensions').mockReturnValue({ width, height: 760, fontScale: 1.2, scale: 2 });
+    jest.spyOn(RN, 'useWindowDimensions').mockReturnValue({ width, height: width === 844 ? 390 : 760, fontScale: 1.2, scale: 2 });
     jest.mocked(getJson).mockImplementation(async url => {
       if (url.endsWith('booking-services'))
         return {
@@ -115,33 +141,45 @@ it.each([320, 430, 1024])(
       <BookingForm center={center} initialDate={timing.appointmentDate} onDone={done} onClose={jest.fn()} />,
       { wrapper: makeWrapper(createTestContext(), width === 1024 ? 'dark' : 'light') },
     );
-    await fireEvent.changeText(await screen.findByLabelText('Centre patient ID'), patientId);
-    await fireEvent.press(await screen.findByLabelText('Service, Select'));
+    expect(await screen.findByText('Who is this appointment for?')).toBeOnTheScreen();
+    expect(screen.getByText('Test centre')).toBeOnTheScreen();
+    expect(screen.queryByText('Example service')).toBeNull();
+    await fireEvent.changeText(await screen.findByLabelText('Centre patient ID'), 'invalid');
+    expect(screen.getByText('Continue')).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText('Centre patient ID'), patientId);
+    await nextQuestion();
+    expect(screen.getByText('What’s the visit for?')).toBeOnTheScreen();
+    expect(screen.queryByText('Continue')).toBeNull();
     expect(await screen.findByText('20 min · 500 XOF')).toBeOnTheScreen();
-    await fireEvent.press(await screen.findByText('Example service'));
-    expect(screen.getByText('Step 1 / 3')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByText('In person'));
-    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
-    expect(screen.getByText('Step 2 / 3')).toBeOnTheScreen();
-    await fireEvent.press(await screen.findByText('9:30 AM'));
-    expect(screen.getByLabelText('11:00 AM · Overbooking')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Example service'));
+    expect(screen.getByText('Choose a date and time')).toBeOnTheScreen();
+    expect(screen.getByText('In person')).toBeOnTheScreen();
+    expect(await screen.findByLabelText('11:00 · Overbooking')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByLabelText('Next day'));
+    expect(screen.getByRole('button', {name:/24 January 2099/, selected:true})).toBeOnTheScreen();
+    await fireEvent.press(screen.getByLabelText(/23 January 2099/));
+    await fireEvent.press(screen.getByLabelText(/^Appointment date,/));
+    await fireEvent.press(await screen.findByText('Done'));
+    await fireEvent.press(await screen.findByText('09:30'));
+    expect(screen.getByText('Check your details')).toBeOnTheScreen();
     await fireEvent.press(screen.getByLabelText('Payment timing, Not set'));
     await fireEvent.press(screen.getByRole('button', { name: 'After consultation' }));
-    await fireEvent.press(screen.getByLabelText('Appointment date, 23/01/2099'));
-    await fireEvent.press(await screen.findByText('Done'));
-    expect(screen.getByRole('button', { name: 'Review appointment' })).toBeDisabled();
+    const notesLabel='Notes for the centre (optional)';
+    await fireEvent.changeText(screen.getByLabelText(notesLabel),'draft');
+    await fireEvent.press(screen.getByText('Change'));
+    expect(screen.getByText('Choose a date and time')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('09:30'));
+    expect(screen.getByLabelText(notesLabel).props.value).toBe('draft');
+    await fireEvent.changeText(screen.getByLabelText(notesLabel),'');
     await fireEvent.press(screen.getByLabelText('Payment timing, After consultation'));
     await fireEvent.press(screen.getByRole('button', { name: 'Not set' }));
-    await fireEvent.press(screen.getByText('9:30 AM'));
-    await fireEvent.press(screen.getByText('Review appointment'));
-    expect(screen.getByText('Step 3 / 3')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByText('Back'));
-    await fireEvent.press(screen.getByText('Back'));
+    for (let i=0;i<3;i++) await fireEvent.press(screen.getByLabelText('Back'));
     expect(screen.getByLabelText('Centre patient ID').props.value).toBe(patientId);
-    await fireEvent.press(screen.getByText('Continue'));
-    await fireEvent.press(screen.getByText('Review appointment'));
+    await nextQuestion();
+    await fireEvent.press(screen.getByText('Example service'));
+    await fireEvent.press(await screen.findByText('09:30'));
     expect(postJson).not.toHaveBeenCalled();
-    await fireEvent.press(await screen.findByText('Book appointment'));
+    await fireEvent.press(await screen.findByText('Confirm appointment'));
     await waitFor(() => expect(postJson).toHaveBeenCalledTimes(1));
     expect(postJson).toHaveBeenCalledWith(
       '/loktore-centerprovider/api/v1/provider/centers/' + centerId + '/appointments',
@@ -152,6 +190,33 @@ it.each([320, 430, 1024])(
     expect(done).toHaveBeenCalledWith(timing.appointmentDate);
   },
 );
+it('searches a long service list and handles Android Back without losing the patient', async () => {
+  const listeners = jest.spyOn(RN.BackHandler, 'addEventListener');
+  const services = Array.from({ length: 6 }, (_, index) => ({
+    id: serviceId.slice(0, -1) + index,
+    name: 'Service ' + index,
+    minutes: 20,
+    price: 500,
+  }));
+  jest.mocked(getJson).mockImplementation(async url =>
+    url.endsWith('booking-services') ? { services, consultationModes: ['f2f'] } : { items: [], total: 0 },
+  );
+  await render(<BookingForm center={center} initialDate={today()} onDone={jest.fn()} onClose={jest.fn()} />, {
+    wrapper: makeWrapper(createTestContext()),
+  });
+  await fireEvent.changeText(await screen.findByLabelText('Centre patient ID'), patientId);
+  await nextQuestion();
+  await fireEvent.changeText(await screen.findByLabelText('Search services'), 'Service 5');
+  expect(screen.queryByText('Service 0')).toBeNull();
+  await fireEvent.press(screen.getByText('Service 5'));
+  expect(screen.getByText('Service 5')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByLabelText('Back'));
+  const goBack = listeners.mock.calls.at(-1)?.[1];
+  await act(async () => { expect(goBack?.({ type: 'hardwareBackPress', timeStamp: 1 })).toBe(true); });
+  expect(screen.getByLabelText('Centre patient ID').props.value).toBe(patientId);
+  expect(postJson).not.toHaveBeenCalled();
+});
+
 it('explains empty lists without offering a submit', async () => {
   jest.mocked(getJson).mockResolvedValue({ consultationModes: [], services: [], items: [], total: 0 });
   await render(<BookingForm center={center} initialDate={today()} onDone={jest.fn()} onClose={jest.fn()} />, {
@@ -163,15 +228,22 @@ it('explains empty lists without offering a submit', async () => {
 
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
-  router: { push: jest.fn(), navigate: jest.fn() },
+  router: { push: jest.fn(), navigate: jest.fn(), back: jest.fn() },
   useLocalSearchParams: () => ({
     id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
     centerId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   }),
 }));
-jest.mock('@/components/shell/AppShellScreen', () => ({
-  AppShellScreen: ({ children, chrome, footer }: { children: React.ReactNode; chrome?: React.ReactNode; footer?: React.ReactNode }) => <>{chrome}{children}{footer}</>,
-}));
+jest.mock('@/components/shell/AppShellScreen', () => {
+  const { Pressable } = jest.requireActual<typeof RN>('react-native');
+  return {
+    AppShellScreen: ({ children, chrome, footer, header, floatingAction, onBack }: import('@/components/shell/AppShellScreen').AppShellScreenProps) =>
+      <>
+        {!header && onBack ? <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} /> : null}
+        {header}{chrome}{children}{footer}{floatingAction}
+      </>,
+  };
+});
 
 it('retries an empty centre list and refreshes the dashboard after a change', async () => {
   const results = [[], [center], [{ ...center, centerName: 'Updated centre' }]];
@@ -190,6 +262,37 @@ it('retries an empty centre list and refreshes the dashboard after a change', as
   await fireEvent.press(await screen.findByLabelText('Refresh'));
   expect(await screen.findAllByText('Updated centre')).toHaveLength(1);
   expect(screen.queryByText('Test centre')).toBeNull();
+});
+
+it('limits the booking header to two lines and keeps the full center name for accessibility', async () => {
+  const name = 'University Hospital and Community Health Center for Outpatient Consultations';
+  await render(<BookingHeader title="Book appointment" center={name} back={jest.fn()} disabled={false} />,
+    { wrapper: makeWrapper(createTestContext()) });
+  const heading = screen.getByRole('header', { name });
+  expect(heading.props.numberOfLines).toBe(2);
+  expect(heading.props.ellipsizeMode).toBe('tail');
+  expect(heading).toHaveStyle({ lineHeight: lightTheme.typography.h3.lineHeight });
+});
+
+it('groups the local start time with the date and shows duration separately', async () => {
+  RN.Dimensions.set({ window: { width: 320, height: 568, fontScale: 1.3, scale: 2 } });
+  const item = parseVisit({
+    ...visit, appointmentDate: '2026-12-30', startTime: '06:30', durationMinutes: 15,
+  }, centerId);
+  await render(<VisitFacts visit={item} onPress={jest.fn()} />, { wrapper: makeWrapper(createTestContext(), 'dark') });
+  const card = screen.getByRole('button', { name: /Wed 30 Dec 2026 · 06:30, 15 min/ });
+  expect(within(card).getByText('Wed 30 Dec 2026 · 06:30')).toBeOnTheScreen();
+  expect(within(card).getByText('15 min')).toBeOnTheScreen();
+  expect(card).toHaveStyle({ padding: darkTheme.spacing.md, gap: darkTheme.spacing.sm });
+  expect(within(card).getByText('Needs approval')).toBeOnTheScreen();
+  expect(within(card).queryByText('06:30-06:45')).toBeNull();
+});
+
+it('keeps the local appointment date when a visit ends after midnight', async () => {
+  await render(<VisitFacts visit={parseVisit({ ...visit, status: 'confirmed', startTime: '23:55' }, centerId)} onPress={jest.fn()} />,
+    { wrapper: makeWrapper(createTestContext()) });
+  expect(screen.getByText('Fri 23 Jan 2099 · 23:55')).toBeOnTheScreen();
+  expect(screen.getByText('20 min')).toBeOnTheScreen();
 });
 
 it('shows centre counters, the daily list and the appointment review', async () => {
@@ -216,7 +319,12 @@ it('shows centre counters, the daily list and the appointment review', async () 
   expect(context.store.getState().session.selectedCenterId).toBe(centerId);
   await page.rerender(<ProviderAgenda />);
   expect(await screen.findByText('Example Patient')).toBeTruthy();
+  expect(screen.getByText('Fri 23 Jan 2099 · 09:30')).toBeOnTheScreen();
+  expect(screen.getByText('20 min')).toBeOnTheScreen();
+  expect(screen.queryByText('TEST-1')).toBeNull();
+  expect(screen.getByRole('button', { name: /Example Patient/ }).props.accessibilityLabel).not.toContain('TEST-1');
   await page.rerender(<ProviderDetail />);
+  expect(await screen.findByText('TEST-1')).toBeOnTheScreen();
   await fireEvent.press(await screen.findByText('Confirm appointment'));
   expect(await screen.findByText('Confirmed')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Cancel appointment' }));
@@ -252,12 +360,13 @@ it('pages through centre patients and clears the selection for manual entry', as
     wrapper: makeWrapper(createTestContext()),
   });
   expect(screen.queryByText('More patients')).toBeNull();
-  await fireEvent.press(await screen.findByLabelText('Centre patients, Choose patient'));
   await fireEvent.changeText(await screen.findByLabelText('Search patients'), 'example');
   await waitFor(() => expect(getJson).toHaveBeenCalledWith(
     expect.stringContaining('/appointments'), { offset: 1, limit: 50 }, expect.anything(),
   ));
-  expect(await screen.findByText('ID · …bbbbbb')).toBeOnTheScreen();
+  expect(await screen.findByLabelText('Example Patient')).toBeOnTheScreen();
+  expect(screen.queryByText('DOB unavailable')).toBeNull();
+  expect(screen.queryByText(/ID · …/)).toBeNull();
   await fireEvent.press(await screen.findByText('Example Patient'));
   await fireEvent.press(screen.getByText('Enter patient ID'));
   expect(screen.getByLabelText('Centre patient ID').props.value).toBe('');
@@ -270,13 +379,12 @@ it('lets a centre administrator search the patient directory while booking', asy
     if (url.endsWith('/patients') && params?.search === 'Dir' && !params.page)
       return { items: [{ id: serviceId, centerId, fullName: 'Directory Example' }], totalPages: 2 };
     if (url.endsWith('/patients'))
-      return { items: [{ id: patientId, centerId, fullName: 'Directory Patient', phoneE164: '+22670000000' }] };
+      return { items: [{ id: patientId, centerId, fullName: 'Directory Patient', dateOfBirth: '1983-12-23T23:00:00-05:00', phoneE164: '+22670000000' }] };
     return { items: [], total: 0, services: [], consultationModes: [] };
   });
   await render(<BookingForm center={center} initialDate={today()} onDone={jest.fn()} onClose={jest.fn()} />, {
     wrapper: makeWrapper(createTestContext()),
   });
-  await fireEvent.press(await screen.findByLabelText('Centre patients, Choose patient'));
   await fireEvent.changeText(await screen.findByLabelText('Search patients'), 'Dir');
   await waitFor(() =>
     expect(getJson).toHaveBeenCalledWith(
@@ -285,14 +393,15 @@ it('lets a centre administrator search the patient directory while booking', asy
       expect.anything(),
     ),
   );
+  expect(await screen.findByText('23 Dec 1983')).toBeOnTheScreen();
+  expect(screen.queryByText('ID · …bbbbbb')).toBeNull();
   await fireEvent.press(await screen.findByText(/^Directory Patient/));
   expect(getJson).toHaveBeenCalledWith(
     expect.stringContaining('/patients'), { accountId, search: 'Dir', limit: 50, page: 2 }, expect.anything(),
   );
-  expect(screen.getByLabelText(/^Centre patients, Directory Patient/)).toBeOnTheScreen();
-  await fireEvent.press(screen.getByLabelText(/^Centre patients, Directory Patient/));
+  expect(screen.getByLabelText(/^Directory Patient, 23 Dec 1983/)).toBeOnTheScreen();
   await fireEvent.changeText(screen.getByLabelText('Search patients'), 'Other');
-  expect(screen.queryByRole('button', { name: /^Directory Patient, ID/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Directory Patient, 23 Dec 1983/ })).toBeNull();
 });
 
 it.each([320, 430, 1024])('opens the earliest upcoming confirmed visit across pages at %i', async width => {
@@ -312,9 +421,13 @@ it.each([320, 430, 1024])('opens the earliest upcoming confirmed visit across pa
     { wrapper: makeWrapper(createTestContext(), width === 320 ? 'dark' : 'light') });
   await fireEvent.press(await screen.findByText('Sample dependent'));
   expect(router.push).toHaveBeenCalledWith({ pathname: '/appointment/[id]', params: { id, centerId } });
+  expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
   await fireEvent.press(screen.getByText('Schedule'));
   expect(router.navigate).toHaveBeenCalledWith('/schedule');
+  expect(Haptics.impactAsync).toHaveBeenCalledTimes(2);
   await fireEvent.press(screen.getByText('Book visit'));
+  expect(Haptics.impactAsync).toHaveBeenCalledTimes(3);
+  expect(Haptics.impactAsync).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Light);
   expect(router.push).toHaveBeenCalledWith({ pathname: '/book-visit', params: { centerId } });
 });
 
@@ -345,12 +458,23 @@ it('switches centres on the dashboard and uses the selected centre for visits an
   });
   await render(<ProviderDashboard />, { wrapper: makeWrapper(context) });
   const trigger = await screen.findByLabelText('Active center, Test centre');
+  expect(trigger).toHaveStyle({ alignItems: 'stretch', gap: 0, paddingTop: lightTheme.spacing.md });
+  expect(within(trigger).getByText('Switch')).toHaveStyle({ lineHeight: lightTheme.typography.subtext.lineHeight });
   expect(screen.getByLabelText('Appointments: 1')).toBeOnTheScreen();
   await fireEvent.changeText(screen.getByLabelText('Search patients or appointments'), 'example');
+  const refresh = screen.getByRole('button', { name: 'Refresh' });
+  expect(within(trigger).queryByLabelText('Refresh')).toBeNull();
+  const requests = () => jest.mocked(getJson).mock.calls.filter(([url]) => url.endsWith('/me/centers')).length;
+  const before = requests();
+  await fireEvent.press(refresh);
+  await waitFor(() => expect(requests()).toBe(before + 1));
+  expect(screen.queryByLabelText('Search')).toBeNull();
   await fireEvent.press(trigger);
   expect(screen.getByRole('button', { name: 'Test centre', selected: true })).toBeOnTheScreen();
   await fireEvent.changeText(screen.getByLabelText('Search'), 'north');
+  expect(Haptics.selectionAsync).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByRole('button', { name: 'North clinic' }));
+  expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
   expect(context.store.getState().session.selectedCenterId).toBe(id);
   expect(screen.getByLabelText('Active center, North clinic')).toBeOnTheScreen();
   expect(screen.getByLabelText('Search patients or appointments').props.value).toBe('');
@@ -363,35 +487,72 @@ it('switches centres on the dashboard and uses the selected centre for visits an
   await fireEvent.press(screen.getByLabelText('Active center, North clinic'));
   expect(screen.getByLabelText('Search').props.value).toBe('');
   await fireEvent.press(screen.getByRole('button', { name: 'North clinic', selected: true }));
+  expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
   expect(screen.queryByLabelText('Search')).toBeNull();
 });
 
 it.each([
   [390, 844, 1, true],
+  [402, 874, 1, true],
   [844, 390, 1, false],
   [320, 640, 1.6, false],
   [1024, 768, 1.2, true],
 ] as const)('keeps home actions accessible at %i × %i with font scale %s', async (width, height, fontScale, pinned) => {
+  const centerName = 'University Hospital and Community Health Center for Outpatient Consultations';
   RN.Dimensions.set({ window: { width, height, fontScale, scale: 2 } });
   jest.mocked(getJson).mockImplementation(async url => {
-    if (url.endsWith('/me/centers')) return [center];
+    if (url.endsWith('/me/centers')) return [{ ...center, centerName }];
     if (url.endsWith('/settings')) return { canBookAppointments: false };
     return { items: [], total: 0 };
   });
   await render(<ProviderDashboard />, { wrapper: makeWrapper(createTestContext(), width === 1024 ? 'dark' : 'light') });
-  expect(await screen.findByText('Test centre')).toBeOnTheScreen();
+  expect(await screen.findByText(centerName)).toBeOnTheScreen();
   expect(Boolean(screen.queryByTestId('home-centre'))).toBe(pinned);
+  const card = screen.getByTestId(pinned ? 'home-centre' : 'center-card');
+  const headingHeight = lightTheme.iconSize.md;
+  expect(within(card).getByTestId('home-center-heading')).toHaveStyle({ minHeight: headingHeight });
+  expect(lightTheme.spacing.md + headingHeight / 2).toBe(lightTheme.control.iconButton / 2);
+  expect(within(card).getByText('Active center')).toHaveStyle({ lineHeight: lightTheme.typography.caption.lineHeight });
+  expect(within(card).getByText(centerName).props.numberOfLines).toBeUndefined();
+  expect(within(card).getByRole('button', { name: 'Refresh' })).toHaveStyle({ width: 44, height: 44 });
+  for (const name of ['Appointments: 1', 'Needs approval: 1']) {
+    expect(screen.getByRole('button', { name })).toHaveStyle({
+      paddingVertical: lightTheme.spacing.sm, gap: lightTheme.spacing.xs,
+    });
+  }
   for (const [label, path] of [
     ['My Patients', '/patients'], ['Prescriptions', '/prescriptions'],
     ['My Centers', '/centers'], ['Invitations', '/invitations'],
   ]) {
-    await fireEvent.press(screen.getByRole('button', { name: label }));
+    const shortcut = screen.getByRole('button', { name: label });
+    expect(shortcut).toHaveStyle({ paddingVertical: lightTheme.spacing.sm, paddingHorizontal: lightTheme.spacing.md });
+    await fireEvent.press(shortcut);
     expect(router.navigate).toHaveBeenCalledWith(path);
   }
+  expect(Haptics.impactAsync).toHaveBeenCalledTimes(4);
   await fireEvent.press(screen.getByRole('button', { name: 'Needs approval: 1' }));
   expect(router.navigate).toHaveBeenCalledWith({
     pathname: '/appointments', params: { centerId, view: 'approvals', request: expect.any(String) },
   });
+});
+
+it('keeps completed visits and refresh available without the appointment toolbar in prescriptions', async () => {
+  const requests: unknown[] = [];
+  jest.mocked(getJson).mockImplementation(async (url, params) => {
+    if (url.endsWith('/me/centers')) return [center];
+    if (url.endsWith('/settings')) return { canBookAppointments: true };
+    requests.push(params);
+    return { items: [{ ...visit, status: 'completed' }], total: 1 };
+  });
+  await render(<ProviderAgenda prescriptions />, { wrapper: makeWrapper(createTestContext()) });
+  expect(await screen.findByText('Completed visits (1)')).toBeOnTheScreen();
+  expect(screen.queryByTestId('appointment-toolbar')).toBeNull();
+  expect(screen.queryByLabelText('Next day')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Refresh' }));
+  await waitFor(() => expect(requests).toHaveLength(2));
+  expect(requests[1]).toMatchObject({ status: 'completed', offset: 0 });
+  await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+  expect(router.back).toHaveBeenCalled();
 });
 
 it('retains the approval filter while paging and refreshing today’s appointments', async () => {
@@ -404,10 +565,11 @@ it('retains the approval filter while paging and refreshing today’s appointmen
   });
   await render(<ProviderAgenda />, { wrapper: makeWrapper(createTestContext()) });
   await fireEvent.press(await screen.findByLabelText('Status, All statuses'));
+  expect(screen.queryByTestId('book-visit-fab')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Needs approval' }));
   await fireEvent.press(await screen.findByText('Next'));
   await fireEvent.press(await screen.findByText('Previous'));
-  await fireEvent.press(await screen.findByText('Refresh'));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Refresh' }));
   await waitFor(() => expect(requests.slice(-3)).toEqual([0, 12, 0].map(offset =>
     expect.objectContaining({ date: today(), status: 'to_approve', offset }),
   )));
@@ -420,10 +582,8 @@ it('steps through calendar boundaries without going outside the picker range', (
   expect(adjacentDay('9999-12-31', 1)).toBe('9999-12-31');
 });
 
-it.each([320, 402, 1024])('changes day, retains status and restores the full list at width %i', async width => {
-  jest.spyOn(RN, 'useWindowDimensions').mockReturnValue({
-    width, height: width === 1024 ? 768 : 840, fontScale: width === 320 ? 1.4 : 1, scale: 2,
-  });
+it.each([320, 375, 390, 402, 1024])('changes day, retains status and restores the full list at width %i', async width => {
+  RN.Dimensions.set({ window: { width, height: width === 1024 ? 768 : 840, fontScale: width === 320 ? 1.4 : 1, scale: 2 } });
   const requests: unknown[] = [];
   jest.mocked(getJson).mockImplementation(async (url, params) => {
     if (url.endsWith('/me/centers')) return [center];
@@ -433,28 +593,40 @@ it.each([320, 402, 1024])('changes day, retains status and restores the full lis
   });
   await render(<ProviderAgenda />, { wrapper: makeWrapper(createTestContext(), width === 1024 ? 'dark' : 'light') });
   expect(await screen.findByText('No appointments on this day')).toBeOnTheScreen();
-  await fireEvent.press(screen.getByLabelText('Status, All statuses'));
+  const arrowSize = lightTheme.control.iconButton;
+  for (const label of ['Previous day', 'Next day']) {
+    expect(screen.getByLabelText(label)).toHaveStyle({ width: arrowSize, height: arrowSize });
+  }
+  expect(screen.getByLabelText(/^Appointment date, Today/)).toHaveStyle({
+    alignContent: 'center', alignItems: 'center', justifyContent: 'center', minHeight: arrowSize,
+  });
+  const toolbar = within(screen.getByTestId('appointment-toolbar'));
+  expect(toolbar.getByRole('header')).toBeOnTheScreen();
+  expect(toolbar.getByRole('button', { name: 'Refresh' })).toBeOnTheScreen();
+  await fireEvent.press(toolbar.getByLabelText('Status, All statuses'));
   await fireEvent.press(screen.getByRole('button', { name: 'Confirmed' }));
   const theme = width === 1024 ? darkTheme : lightTheme;
   expect(screen.getByLabelText('Status, Confirmed')).toHaveStyle({
     backgroundColor: theme.colors.successSurface,
-    minHeight: theme.control.buttonHeight,
+    minHeight: theme.control.buttonHeightCompact,
   });
   await fireEvent.press(await screen.findByLabelText('Next day'));
   expect(await screen.findByText('Tomorrow')).toBeOnTheScreen();
+  expect(screen.getByLabelText(/^Appointment date, Tomorrow/)).toHaveStyle({ paddingLeft: arrowSize });
+  expect(screen.getByLabelText('Today')).toHaveStyle({ width: arrowSize });
   await waitFor(() => expect(requests.at(-1)).toMatchObject({
     date: adjacentDay(today(), 1), offset: 0, status: 'confirmed',
   }));
   await fireEvent.press(await screen.findByText('Show all statuses'));
   expect(screen.getByLabelText('Status, All statuses')).toBeOnTheScreen();
-  await fireEvent.press(screen.getByText('Book visit'));
+  await fireEvent.press(screen.getByText('Book an appointment'));
   expect(router.push).toHaveBeenCalledWith({
     pathname: '/book-visit', params: { centerId, date: adjacentDay(today(), 1) },
   });
   await fireEvent.press(await screen.findByRole('button', { name: 'Today' }));
   await fireEvent.press(screen.getByLabelText('Previous day'));
   expect(await screen.findByText('Yesterday')).toBeOnTheScreen();
-  expect(screen.getByText('Book visit')).toBeOnTheScreen();
+  expect(screen.getByText('Book an appointment')).toBeOnTheScreen();
   await fireEvent.press(screen.getByLabelText(/^Appointment date, Yesterday/));
   await fireEvent.press(await screen.findByText('Cancel'));
   expect(screen.getByText('Yesterday')).toBeOnTheScreen();
@@ -487,10 +659,27 @@ it('shows the selected status, sends each filter and clears it for All statuses'
     await fireEvent.press(screen.getByRole('button', { name: label, selected: false }));
     expect(screen.getByRole('button', { name: 'Status, ' + label, expanded: false })).toBeOnTheScreen();
     expect(screen.getByLabelText('Status, ' + label)).toHaveStyle({ backgroundColor: lightTheme.colors[surface] });
-    if (!status) await fireEvent.press(await screen.findByText('Refresh'));
+    if (!status) await fireEvent.press(await screen.findByRole('button', { name: 'Refresh' }));
     await waitFor(() => expect(requests.at(-1)).toMatchObject({ date: today(), status, offset: 0 }));
     selected = label;
   }
+});
+
+it.each(['confirmed', 'rescheduled'])('shows outcomes at the scheduled minute for a %s visit', async status => {
+  const current = jest.spyOn(clock, 'useClock').mockReturnValue(new Date(2099, 0, 23, 9, 29, 59));
+  jest.mocked(getJson).mockImplementation(async url =>
+    url.endsWith('/me/centers') ? [center] : { appointment: { ...visit, status }, history: [] },
+  );
+  const detail = await render(<ProviderDetail />, { wrapper: makeWrapper(createTestContext()) });
+  expect(await screen.findByText('Reschedule')).toBeOnTheScreen();
+  expect(screen.getByText('Cancel visit')).toBeOnTheScreen();
+  expect(screen.queryByText('Complete visit')).toBeNull();
+  expect(screen.queryByText('Patient didn’t attend')).toBeNull();
+  current.mockReturnValue(new Date(2099, 0, 23, 9, 30));
+  await detail.rerender(<ProviderDetail />);
+  expect(screen.getByText('Complete visit')).toBeOnTheScreen();
+  expect(screen.getByText('Patient didn’t attend')).toBeOnTheScreen();
+  expect(screen.queryByText('Write prescription')).toBeNull();
 });
 
 it.each([320, 402, 1024])('keeps the center and family member visible on the detail screen at width %i', async width => {
@@ -501,7 +690,7 @@ it.each([320, 402, 1024])('keeps the center and family member visible on the det
   jest.mocked(getJson).mockImplementation(async url => {
     if (url.endsWith('/me/centers')) return [{ ...center, centerName }];
     return {
-      appointment: { ...visit, familyMemberName: 'Example dependent', status: 'confirmed', appointmentDate: today() },
+      appointment: { ...visit, familyMemberName: 'Example dependent', status: 'confirmed', appointmentDate: adjacentDay(today(), -1) },
       history: [{ id, event: 'Booking confirmed', createdAt: '2026-03-10T09:00:00Z' }],
     };
   });
@@ -511,8 +700,8 @@ it.each([320, 402, 1024])('keeps the center and family member visible on the det
   expect(screen.getByText(centerName)).toBeOnTheScreen();
   expect(screen.getByText('TEST-1')).toBeOnTheScreen();
   expect(screen.getByText('Booking confirmed')).toBeOnTheScreen();
-  expect(screen.getByText('Mark completed')).toBeOnTheScreen();
-  await fireEvent.press(screen.getByText('Mark no-show'));
+  expect(screen.getByText('Complete visit')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByText('Patient didn’t attend'));
   expect(screen.getByText('This action cannot be undone.')).toBeOnTheScreen();
   await fireEvent.press(screen.getByText('Back'));
   await fireEvent.press(screen.getByText('Edit'));
@@ -577,7 +766,9 @@ it.each([320, 402, 1024])('requires explicit cancellation for the displayed appo
   );
 });
 
-it.each([320, 402, 1024])('reviews a new date and mode before rescheduling at width %i', async width => {
+it.each([
+  [320, false], [402, false], [1024, false], [402, true],
+] as const)('reviews a new date and mode at width %i (save rejected: %s)', async (width, rejected) => {
   jest.spyOn(RN, 'useWindowDimensions').mockReturnValue({
     width, height: width === 1024 ? 500 : 820, fontScale: width === 320 ? 1.5 : 1, scale: 2,
   });
@@ -595,7 +786,8 @@ it.each([320, 402, 1024])('reviews a new date and mode before rescheduling at wi
     ];
     return { appointment: jest.mocked(patchJson).mock.calls.length ? { ...original, ...changes } : original };
   });
-  jest.mocked(patchJson).mockResolvedValueOnce({ ...original, ...changes, patientName: null });
+  if (rejected) jest.mocked(patchJson).mockRejectedValueOnce(new AppError({ kind: 'validation', message: 'Unavailable' }));
+  else jest.mocked(patchJson).mockResolvedValueOnce({ ...original, ...changes, patientName: null });
   await render(<ProviderDetail />, { wrapper: makeWrapper(createTestContext(), width === 1024 ? 'dark' : 'light') });
   await fireEvent.press(await screen.findByText('Reschedule'));
   expect(await screen.findByText('Morning')).toBeOnTheScreen();
@@ -616,8 +808,17 @@ it.each([320, 402, 1024])('reviews a new date and mode before rescheduling at wi
   expect(screen.getByText('23/01/2099 · 9:30 AM · 20 min')).toBeOnTheScreen();
   expect(screen.getByText('24/01/2099 · 6:00 PM · 20 min')).toBeOnTheScreen();
   expect(patchJson).not.toHaveBeenCalled();
+  expect(Haptics.notificationAsync).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByText('Confirm reschedule'));
+  if (rejected) {
+    await waitFor(() => expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Error));
+    expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Appointment rescheduled')).toBeNull();
+    return;
+  }
   expect(await screen.findByText('Appointment rescheduled')).toBeOnTheScreen();
+  expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1);
+  expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Success);
   expect(screen.getByText('Example Patient')).toBeOnTheScreen();
   expect(screen.getByText('EP', { includeHiddenElements: true })).toBeOnTheScreen();
   expect(screen.getByText('6:00 PM')).toBeOnTheScreen();
@@ -697,21 +898,18 @@ async function reviewBooking(extraOnRefresh = false, context = createTestContext
       return [{ hour: 9.5, extra: ++requests > 1 && extraOnRefresh, associationId: serviceId }];
     if (url.endsWith('/accounts/me'))
       return { id, email: 'provider@example.test', roles: ['HEALTHCARE_PROFESSIONAL'] };
-    return { items: [visit], total: 1 };
+    return { items: [{ ...visit, patientDateOfBirth: '1990-05-04' }], total: 1 };
   });
   const done = jest.fn();
   await render(
     <BookingForm center={center} initialDate={timing.appointmentDate} onDone={done} onClose={jest.fn()} />,
     { wrapper: makeWrapper(context) },
   );
-  await fireEvent.press(await screen.findByLabelText('Centre patients, Choose patient'));
-  await fireEvent.press(await screen.findByText(/^Example Patient/));
-  await fireEvent.press(await screen.findByLabelText('Service, Select'));
+  await fireEvent.press(await screen.findByLabelText('Example Patient, 4 May 1990'));
   await fireEvent.press(await screen.findByText('Example service'));
+  expect(screen.getByText('How will the consultation take place?')).toBeOnTheScreen();
   await fireEvent.press(screen.getByText('In person'));
-  await fireEvent.press(screen.getByText('Continue'));
-  await fireEvent.press(await screen.findByText('9:30 AM'));
-  await fireEvent.press(screen.getByText('Review appointment'));
+  await fireEvent.press(await screen.findByText('09:30'));
   await waitFor(() => expect(requests).toBeGreaterThanOrEqual(2));
   return done;
 }
@@ -719,8 +917,12 @@ async function reviewBooking(extraOnRefresh = false, context = createTestContext
 it('preserves the selected patient and service on a sparse booking response', async () => {
   jest.mocked(postJson).mockResolvedValueOnce({ ...visit, patientName: null, serviceName: null });
   await reviewBooking();
-  await fireEvent.press(await screen.findByText('Book appointment'));
+  expect(Haptics.selectionAsync).toHaveBeenCalledTimes(4);
+  expect(Haptics.notificationAsync).not.toHaveBeenCalled();
+  await fireEvent.press(await screen.findByText('Confirm appointment'));
   expect(await screen.findByText('Appointment saved')).toBeOnTheScreen();
+  expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1);
+  expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Success);
   expect(screen.getByText('Example Patient')).toBeOnTheScreen();
   expect(screen.getByText('Example service · In person')).toBeOnTheScreen();
   expect(postJson).toHaveBeenCalledTimes(1);
@@ -729,7 +931,7 @@ it('preserves the selected patient and service on a sparse booking response', as
 it('requires a fresh selection if the regular slot becomes an overbooking', async () => {
   await reviewBooking(true);
   expect(await screen.findByText('Select another time.')).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: 'Book appointment' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Confirm appointment' })).toBeDisabled();
   expect(postJson).not.toHaveBeenCalled();
 });
 
@@ -738,17 +940,21 @@ it('returns to time selection on a slot refusal', async () => {
     new AppError({ kind: 'validation', code: 'EQUIPMENT_UNAVAILABLE', message: 'Unavailable' }),
   );
   await reviewBooking();
-  await fireEvent.press(await screen.findByText('Book appointment'));
-  expect(await screen.findByText('Step 2 / 3')).toBeOnTheScreen();
+  await fireEvent.press(await screen.findByText('Confirm appointment'));
+  expect(await screen.findByText('Choose a date and time')).toBeOnTheScreen();
   expect(screen.getByText(/required equipment/)).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: 'Review appointment' })).toBeDisabled();
+  expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1);
+  expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Error);
+  expect(screen.queryByText('Confirm appointment')).toBeNull();
 });
 
 it('offers to check the chosen day instead of repeating an uncertain save', async () => {
   jest.mocked(postJson).mockRejectedValueOnce(new AppError({ kind: 'timeout', message: 'Timeout' }));
   const done = await reviewBooking();
-  await fireEvent.press(await screen.findByText('Book appointment'));
+  await fireEvent.press(await screen.findByText('Confirm appointment'));
   await fireEvent.press(await screen.findByText('Check schedule'));
+  expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1);
+  expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Warning);
   expect(done).toHaveBeenCalledWith(timing.appointmentDate);
   expect(postJson).toHaveBeenCalledTimes(1);
 });
@@ -759,7 +965,7 @@ it('does not flag a slot removed during saving and opens the saved day once', as
   const pending = new Promise<typeof visit>(resolve => { complete = resolve; });
   jest.mocked(postJson).mockReturnValueOnce(pending);
   const done = await reviewBooking(false, context);
-  await fireEvent.press(await screen.findByText('Book appointment'));
+  await fireEvent.press(await screen.findByText('Confirm appointment'));
   await waitFor(() => expect(postJson).toHaveBeenCalledTimes(1));
   jest.mocked(getJson).mockResolvedValueOnce([]);
   const queryKey = ['appointments', 'provider', centerId, 'slots', timing.appointmentDate, serviceId];
@@ -769,7 +975,7 @@ it('does not flag a slot removed during saving and opens the saved day once', as
     await new Promise(resolve => setTimeout(resolve, 0));
   });
   expect(context.queryClient.getQueriesData({ queryKey })[0]?.[1]).toEqual([]);
-  await waitFor(() => expect(screen.getByText('Back')).toBeDisabled());
+  await waitFor(() => expect(screen.getByLabelText('Back')).toBeDisabled());
   expect(screen.queryByText('Select another time.')).toBeNull();
   expect(done).not.toHaveBeenCalled();
   complete(visit);

@@ -54,7 +54,7 @@ export function Avatar({ name, initials, uri, size = avatarSize.md, tone = 'bran
         {
           width: size,
           height: size,
-          borderRadius: square ? theme.radius.md : size / 2,
+          borderRadius: square ? theme.radius.md : theme.radius.full,
           backgroundColor: theme.colors[colors.bg],
           alignItems: 'center',
           justifyContent: 'center',
@@ -63,7 +63,13 @@ export function Avatar({ name, initials, uri, size = avatarSize.md, tone = 'bran
         style,
       ]}
     >
-      <ThemedText weight="bold" color={colors.fg} style={{ fontSize: size * 0.36, lineHeight: size * 0.5 }} maxFontSizeMultiplier={1.2}>
+      <ThemedText
+        variant={size >= avatarSize.lg ? 'h2' : size >= avatarSize.md ? 'bodyMedium' : 'subtext'}
+        weight="semibold"
+        accessibilityRole="text"
+        color={colors.fg}
+        numberOfLines={1}
+      >
         {initials ?? initialsOf(name)}
       </ThemedText>
       {showPhoto ? (

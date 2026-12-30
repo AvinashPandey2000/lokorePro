@@ -76,7 +76,7 @@ export default function NotificationsScreen() {
       scrollable={false}
       contentStyle={styles.shell}
     >
-      <QueryState query={query}>
+      <QueryState query={query} layout="list">
         {() => (
           <FlatList
             contentContainerStyle={styles.list}

@@ -194,7 +194,7 @@ function MockAppointmentsScreen() {
         </View>
       }
     >
-      <QueryState query={appointments}>
+      <QueryState query={appointments} layout="agenda">
         {(data) =>
           view === 'list' ? (
             rows.length === 0 ? (

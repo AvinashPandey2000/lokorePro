@@ -33,7 +33,7 @@ function AuthorizedBooking({ center, date }: { center: Center; date: string }) {
     );
   return (
     <AppShellScreen title={pick(['Prendre rendez-vous', 'Book visit'])} onBack={close}>
-      <QueryState query={rights}>
+      <QueryState query={rights} layout="people">
         {() => (
           <EmptyState icon="calendar" title={pick(['Réservation non autorisée', 'Booking unavailable'])} />
         )}
@@ -62,7 +62,7 @@ export default function BookVisit() {
   }
   return (
     <AppShellScreen title={pick(['Prendre rendez-vous', 'Book visit'])} onBack={close}>
-      <QueryState query={centers}>
+      <QueryState query={centers} layout="people">
         {() => <EmptyState icon="medicalHome" title={t('errors.notFound')} />}
       </QueryState>
     </AppShellScreen>

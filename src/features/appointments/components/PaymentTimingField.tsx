@@ -16,15 +16,17 @@ interface Props {
   value: Timing;
   onChange: (value: Timing) => void;
   disabled?: boolean;
+  inline?: boolean;
 }
 
-export function PaymentTimingField({ value, onChange, disabled }: Props) {
+export function PaymentTimingField({ value, onChange, disabled, inline }: Props) {
   const { pick } = useLocale();
   return (
     <Select<Timing>
       label={pick(['Moment du paiement', 'Payment timing'])}
       placeholder={pick(paymentTimings.none)}
       searchable={false}
+      inline={inline}
       highlightSelection
       disabled={disabled}
       value={value}

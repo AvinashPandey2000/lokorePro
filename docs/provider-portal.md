@@ -34,6 +34,10 @@ The active centre defaults to the first available centre and resets on sign-out.
 
 Centre administrators search the directory with `GET /centers/{centerId}/patients`, which the API restricts to the centre's owner. Other doctors pick from their prior visits or enter a centre-supplied patient ID. The prescription list uses completed visits because the portal exposes prescriptions individually.
 
+### Date of birth in the booking list
+
+The centre directory supplies `dateOfBirth`. For doctors using prior visits, the booking list needs an optional `patientDateOfBirth` calendar date (`YYYY-MM-DD`) on each item of `GET /provider/centers/{centerId}/appointments`. The development API currently omits this field from both list and detail responses. The server should return it only for patients whose demographics the signed-in doctor may view at this centre. The booking card shows only the patient name when the birth date is missing or invalid. It excludes dependent visits and never looks up a birth date by name.
+
 ### Dashboard search
 
 The dashboard searches the active centre only. A doctor can search appointment references, patient names and IDs from their own visits. The provider API accepts patient ID and date filters. Name and reference matching runs on loaded pages of 50 visits. Use **Search more appointments** to check further pages. Tap a patient to list their visits or tap an appointment to open it. Focus the empty search field and select **Upcoming appointments** to browse future visits.

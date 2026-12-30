@@ -65,7 +65,7 @@ function MockEarnings() {
           {t('mobile.earnNotice')}
         </ThemedText>
       </View>
-      <QueryState query={earnings}>
+      <QueryState query={earnings} layout="dashboard">
         {(data) => (
           <>
             <View style={styles.kpis}>

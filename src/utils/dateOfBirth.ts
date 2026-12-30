@@ -35,3 +35,15 @@ export const initialBirthDate = (value: string, today: Date): DateParts => {
     today,
   );
 };
+
+/** Keep the original calendar day even when the API sends an ISO timestamp. */
+export function shortBirthDate(value: string | undefined, lang: 'en' | 'fr'): string | undefined {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+  const [year, month, day] = value.split('-').map(Number);
+  if (!year || !month || !day || month > 12 || day > daysInMonth(year, month)) return undefined;
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date > new Date()) return undefined;
+  return date.toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', {
+    day: 'numeric', month: 'short', year: 'numeric',
+  });
+}

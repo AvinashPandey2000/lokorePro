@@ -14,7 +14,7 @@ const useStyles = makeStyles((theme) => ({
   check: { flexDirection: 'row', gap: theme.spacing.sm, alignItems: 'center' },
   label: { flex: 1 },
   row: { flexDirection: 'row', gap: theme.spacing.xs },
-  segment: { flex: 1, height: 4, borderRadius: 2 },
+  segment: { flex: 1, height: 4, borderRadius: theme.radius.full },
 }));
 
 /** Weak → strong: danger, then accent, then the brand blue (no green in this market). */

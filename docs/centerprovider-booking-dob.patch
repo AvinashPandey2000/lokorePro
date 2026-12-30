@@ -1,0 +1,60 @@
+diff --git a/src/routes/provider-appointments.js b/src/routes/provider-appointments.js
+index 40d140d..477a7ca 100644
+--- a/src/routes/provider-appointments.js
++++ b/src/routes/provider-appointments.js
+@@ -49,6 +49,9 @@ function apptRow(r) {
+     familyMemberId:   r.family_member_id ?? null,
+     familyMemberName: r.family_member_name ?? null,
+     patientName: r.family_member_name ?? r.patient_name ?? null,
++    ...(r.patient_date_of_birth !== undefined && {
++      patientDateOfBirth: r.family_member_id || r.family_member_name ? null : r.patient_date_of_birth,
++    }),
+     providerName: r.provider_name ?? null,
+     serviceName: r.service_name ?? null,
+     siteName: r.site_name ?? null,
+@@ -402,10 +405,24 @@ router.get('/centers/:centerId/appointments', validateQuery(listQuerySchema), au
+     if (q.siteId)        { conditions.push(`a.site_id = $${idx++}`);             params.push(q.siteId); }
+ 
+     const where = conditions.join(' AND ');
++    // Use the requesting provider's association, never the appointment's practitioner.
++    const viewer = idx++;
+ 
+     const { rows } = await db.query(
+       `SELECT a.*,
+               cp.first_name || ' ' || cp.last_name AS patient_name,
++              CASE WHEN cp.center_id = a.center_id AND NOT cp.is_deleted
++                     AND a.family_member_id IS NULL AND a.family_member_name IS NULL
++                     AND (
++                       SELECT rights.can_see_patient_records
++                       FROM center_provider_rights rights
++                       WHERE rights.association_id = $${viewer}
++                         AND (rights.site_id = a.site_id OR rights.site_id IS NULL)
++                       ORDER BY (rights.site_id IS NULL), rights.can_see_patient_records ASC
++                       LIMIT 1
++                     )
++                   THEN to_char(cp.date_of_birth, 'YYYY-MM-DD')
++              END AS patient_date_of_birth,
+               pp.first_name || ' ' || pp.last_name AS provider_name,
+               a.service_label AS service_name,
+               s.name AS site_name
+@@ -417,7 +434,7 @@ router.get('/centers/:centerId/appointments', validateQuery(listQuerySchema), au
+        WHERE ${where}
+        ORDER BY a.appointment_date, a.start_time
+        LIMIT $${idx++} OFFSET $${idx++}`,
+-      [...params, q.limit, q.offset],
++      [...params, assocId, q.limit, q.offset],
+     );
+ 
+     const { rows: [{ count }] } = await db.query(
+diff --git a/src/swagger.js b/src/swagger.js
+index a11e549..560db93 100644
+--- a/src/swagger.js
++++ b/src/swagger.js
+@@ -694,6 +694,7 @@ const options = {
+             notes:               { type: 'string', maxLength: 2000, nullable: true },
+             familyMemberId:      { type: 'string', nullable: true, description: 'ID from patient_family_members (patient service). Null means the appointment is for the patient themselves.' },
+             familyMemberName:    { type: 'string', nullable: true, description: 'Resolved full name of the family member. Null when the appointment is for the patient themselves, or when the family member record was not found.' },
++            patientDateOfBirth:  { type: 'string', format: 'date', nullable: true, readOnly: true, description: 'Provider appointment list only. Calendar date for the primary patient, when present and permitted.' },
+             patientName:         { type: 'string', example: 'Fatou Traoré', nullable: true, description: "Name of the patient or family member this appointment is for. When the appointment has a familyMemberId this reflects the family member's resolved name; otherwise it is the patient account holder's name. Read-only — computed by the server." },
+             providerName:        { type: 'string', nullable: true, example: 'Dr Amara Koné', description: 'Resolved full name via JOIN — read-only' },
+             serviceName:         { type: 'string', nullable: true, description: 'Reserved for future JOIN — currently always null' },

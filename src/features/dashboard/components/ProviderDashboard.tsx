@@ -18,6 +18,7 @@ import { today } from '@/features/appointments/components/VisitFacts';
 import { CenterSwitcher } from '@/features/provider/components/CenterSwitcher';
 import { useActiveCenter } from '@/features/provider/portalHooks';
 import { makeStyles } from '@/theme';
+import { hapticLight } from '@/utils/haptics';
 
 import { HomeSearch } from './HomeSearch';
 import { TodayPanel } from './TodayPanel';
@@ -30,13 +31,16 @@ const shortcuts = [
 ] as const;
 
 const useStyles = makeStyles(theme => ({
+  content: { paddingTop: theme.spacing.sm, gap: theme.spacing.md },
+  counter: { paddingVertical: theme.spacing.sm, gap: theme.spacing.xs },
+  refresh: { alignSelf: 'flex-start' },
   pinned: { paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.sm },
-  centerRow: { flexDirection: 'row', gap: theme.spacing.sm, alignItems: 'center' },
   flex: { flex: 1, minWidth: 0 },
   actions: { gap: theme.spacing.sm },
   shortcut: {
     flexGrow: 1, flexDirection: 'row', alignItems: 'center',
-    gap: theme.spacing.sm, padding: theme.spacing.md, borderRadius: theme.radius.md,
+    gap: theme.spacing.sm, paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.sm,
+    borderRadius: theme.radius.md,
   },
 }));
 
@@ -52,27 +56,34 @@ export function ProviderDashboard() {
     weekday: 'long', day: 'numeric', month: 'short',
   });
   const centerBar = active ? (
-    <View style={[styles.centerRow, pinned && styles.pinned]}>
-      <View style={styles.flex}>
-        <CenterSwitcher active={active} centers={centers.data ?? []} select={select} pinned={pinned} />
-      </View>
-      <IconButton
-        icon="refresh"
-        color="primaryStrong"
-        accessibilityLabel={pick(['Actualiser', 'Refresh'])}
-        disabled={centers.isFetching}
-        onPress={() => void centers.refetch()}
+    <View style={pinned && styles.pinned}>
+      <CenterSwitcher
+        active={active}
+        centers={centers.data ?? []}
+        select={select}
+        pinned={pinned}
+        trailing={
+          <IconButton
+            icon="refresh"
+            style={styles.refresh}
+            variant="plain"
+            color="primaryStrong"
+            accessibilityLabel={pick(['Actualiser', 'Refresh'])}
+            disabled={centers.isFetching}
+            onPress={() => void centers.refetch()}
+          />
+        }
       />
     </View>
   ) : null;
   return (
-    <AppShellScreen title={t('mobile.dashTodaySchedule')} subtitle={dayLabel} chrome={pinned ? centerBar : null}>
+    <AppShellScreen contentStyle={styles.content} title={t('mobile.dashTodaySchedule')} subtitle={dayLabel} chrome={pinned ? centerBar : null}>
       {!pinned ? centerBar : null}
       <HomeSearch key={focused ? active?.centerId : 'inactive'} center={active?.centerId} day={today()} time={now.toTimeString().slice(0, 5)} />
-      <QueryState query={centers}>
+      <QueryState query={centers} layout="today">
         {() => active ? (
           <>
-            <CenterStats center={active} select={select} />
+            <CenterStats center={active} select={select} cardStyle={styles.counter} />
             <TodayPanel center={active} date={today()} time={now.toTimeString().slice(0, 5)} />
           </>
         ) : (
@@ -89,7 +100,10 @@ export function ProviderDashboard() {
         <FluidGrid>
           {shortcuts.map(item => (
             <Card key={item.href} style={styles.shortcut} accessibilityLabel={t(item.label)}
-              onPress={() => router.navigate(item.href)}>
+              onPress={() => {
+                void hapticLight();
+                router.navigate(item.href);
+              }}>
               <IconTile icon={item.icon} tone="info" />
               <ThemedText style={styles.flex} variant="label" weight="semibold">{t(item.label)}</ThemedText>
             </Card>

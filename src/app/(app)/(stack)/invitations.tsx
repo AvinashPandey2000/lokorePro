@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
+import { FluidGrid } from '@/components/FluidGrid';
 import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
 import { MetaText } from '@/components/MetaText';
@@ -24,8 +25,6 @@ const useStyles = makeStyles((theme) => ({
   card: { gap: theme.spacing.md },
   head: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
   headText: { flex: 1, minWidth: 0, gap: theme.spacing.xs },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
-  grow: { flexGrow: 1, flexBasis: '46%', minWidth: 0 },
 }));
 
 export default function InvitationsScreen() {
@@ -68,7 +67,7 @@ function MockInvitationsScreen() {
         </View>
       }
     >
-      <QueryState query={invitations}>
+      <QueryState query={invitations} layout="list">
         {(data) =>
           data[tab].length === 0 ? (
             <EmptyState icon="mail" title={t('mobile.emptyInvites')} />
@@ -90,14 +89,10 @@ function MockInvitationsScreen() {
                     {pick(invite.meta)}
                   </MetaText>
                   {invite.state === 'incoming' ? (
-                    <View style={styles.actions}>
-                      <View style={styles.grow}>
-                        <Button title={t('mobile.accept')} size="compact" disabled={pending} onPress={() => answer(invite.id, 'accepted')} />
-                      </View>
-                      <View style={styles.grow}>
-                        <Button title={t('mobile.decline')} variant="secondary" size="compact" disabled={pending} onPress={() => answer(invite.id, 'declined')} />
-                      </View>
-                    </View>
+                    <FluidGrid tabletCols={2}>
+                      <Button paired title={t('mobile.accept')} size="compact" disabled={pending} onPress={() => answer(invite.id, 'accepted')} />
+                      <Button paired title={t('mobile.decline')} variant="secondary" size="compact" disabled={pending} onPress={() => answer(invite.id, 'declined')} />
+                    </FluidGrid>
                   ) : null}
                 </Card>
               );

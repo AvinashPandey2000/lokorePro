@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard, View } from 'react-native';
 
+import { SkeletonList } from '@/components/Skeleton';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -17,6 +18,7 @@ import type { Patient } from '@/features/patients/model';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useProviderIdentity } from '@/features/provider/hooks';
 import { avatarSize, iconSize, makeStyles } from '@/theme';
+import { hapticLight } from '@/utils/haptics';
 
 import { normalizeSearch, directoryTerm } from '../clinicalSearch';
 import { ClinicalResults } from './ClinicalResults';
@@ -24,8 +26,8 @@ import { ClinicalResults } from './ClinicalResults';
 const useStyles = makeStyles(theme => ({
   panel: {
     backgroundColor: theme.colors.brandDeep,
-    gap: theme.spacing.md,
-    padding: theme.spacing.lg,
+    gap: theme.spacing.sm,
+    padding: theme.spacing.md,
     borderRadius: theme.radius.lg,
   },
   row: {
@@ -34,8 +36,8 @@ const useStyles = makeStyles(theme => ({
     gap: theme.spacing.md,
     minHeight: theme.control.iconButton,
   },
-  identity: { flex: 1, minWidth: 0, gap: theme.spacing.xs },
-  results: { gap: theme.spacing.sm },
+  identity: { flex: 1, minWidth: 0 },
+  results: { gap: theme.spacing.sm, padding: theme.spacing.md },
 }));
 
 interface MockData {
@@ -70,7 +72,10 @@ export function HomeSearch(props: HomeSearchProps) {
           accessibilityLabel={[pick(['Ouvrir mon profil', 'Open my profile']), identity?.userName]
             .filter(Boolean)
             .join(', ')}
-          onPress={() => router.push('/profile')}
+          onPress={() => {
+            void hapticLight();
+            router.push('/profile');
+          }}
         >
           {identity ? (
             <Avatar size={avatarSize.lg} name={identity.userName} />
@@ -78,7 +83,7 @@ export function HomeSearch(props: HomeSearchProps) {
             <IconTile icon="doctor" size={avatarSize.lg} round />
           )}
           <View style={styles.identity}>
-            <ThemedText variant="title" weight="bold" color="onBrand">
+            <ThemedText variant="title" color="onBrand">
               {identity ? pick(['Bonjour, ', 'Hello, ']) + identity.userName : 'Loktoré Pro'}
             </ThemedText>
             <ThemedText variant="label" color="onBrandMuted">
@@ -130,7 +135,7 @@ export function HomeSearch(props: HomeSearchProps) {
                   {pick(['Saisissez au moins deux caractères.', 'Enter at least two characters.'])}
                 </ThemedText>
               ) : !upcoming && term !== debounced ? (
-                <ThemedText color="textMuted">{t('common.loading')}</ThemedText>
+                <SkeletonList layout="people" />
               ) : (
                 <ClinicalResults
                   key={term}

@@ -12,5 +12,5 @@ This tracker records evidence from work on the doctor app. It is not a full rele
 | D-05 | Resolved | Network listeners | Query lifecycle teardown releases NetInfo. An old cleanup cannot remove a new subscription. See queryClient tests. |
 | D-04 | Resolved | Test cleanup | Test clients avoid real cache eviction timers. Jest completed 48 suites without forceExit. |
 | D-03 | Open | Production data | `npm run release:production` flags feature imports of the in-memory backend. Replace mock service implementations, validate contracts and rerun with production settings. |
-| D-02 | Open | Native privacy | Signed-in routes now use expo-screen-capture with an iOS app switcher overlay. Verify screen recording, screenshots and recent-app previews on physical devices with synthetic records. Pinning is pending. See [TLS notes](docs/security/ssl-pinning.md). |
+| D-02 | Open | Native privacy | Signed-in routes allow screen capture and unblurred app-switcher previews. Verify screen recording, screenshots and recent-app previews on physical devices with synthetic records. Pinning is pending. See [TLS notes](docs/security/ssl-pinning.md). |
 | D-01 | Resolved | iOS 27 launch | Expo SDK 57 scene support enabled. The iPhone 17 simulator rendered the welcome screen. Regression check in `__tests__/iosStartup.test.ts`. |

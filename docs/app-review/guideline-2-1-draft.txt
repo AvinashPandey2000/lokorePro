@@ -1,0 +1,42 @@
+Hello App Review Team,
+
+Thank you for reviewing Loktore Pro, version [version], build [number]. Please find the requested information below.
+
+1. Physical device demonstration
+
+[Recording link or attached filename] shows the submitted build on [physical device model] running [OS version]. It starts with app launch and demonstrates registration, sign-in, the provider workflow and account deletion. [Give timestamps, including any paid features and content reporting or blocking tools if applicable.]
+
+[Explain which users can create and view content, including clinical notes. Describe any sharing, reporting and blocking controls, or explain why these do not apply.]
+
+2. Purpose and audience
+
+Loktore Pro helps healthcare professionals working with participating healthcare centres manage their schedules and follow up on patient visits. Providers can see upcoming appointments, manage availability and review visits in the selected centre. Access to patient records and prescription tools depends on the provider’s permissions.
+
+[Explain who is eligible to apply, how providers are approved and whether access is limited to particular organizations.]
+
+3. Review access and instructions
+
+Use the approved provider demo account supplied in App Review Information under Sign-In Information. [Give instructions for any extra authentication and additional demo accounts for other roles.] New applicants use Create Account, complete the professional profile and submit a registration request. [Explain email verification and approval.] The reviewer can use the approved demo account without waiting for registration approval.
+
+Sign in and select [demo centre]. Open Today to see the schedule. Open Appointments and select [sample appointment and date]. To test booking, choose Book visit, select [synthetic patient], choose a service, select a consultation mode if prompted, choose a date and time, then review the details. [Explain how to safely confirm and cancel a test booking.] Open My Schedule for availability, My Patients for visit history and Prescriptions for [sample completed visit]. [List required files or state none.]
+
+Account deletion can be initiated at [exact verified path]. [Explain confirmation, completion time and any records retained under applicable law. Provide a separate disposable account for deletion testing.]
+
+4. Services and platforms
+
+Loktore Identity handles authentication and provider registration. Loktore Centre Provider manages centre associations, permissions, appointments, schedules and prescriptions. Loktore Governance supplies country and profession options. [Confirm the identity provider, hosting, email, push notifications, crash reporting and other external services actually enabled in this build. Describe any payment or AI service, or confirm none.]
+
+5. Regional availability
+
+[Specify supported countries and any differences in eligibility, services or content. If there are none, confirm this explicitly.] The interface supports English and French. Features available to an account depend on its centre and permissions.
+
+6. Healthcare authorization
+
+[Legal entity] operates Loktore Pro. [Explain the entity’s role, provider credential checks and authority to provide the services in each supported market.] [List supporting documents or verification links, privacy policy URL and any necessary third-party permissions.]
+
+7. Purchases
+
+[Confirm whether the app offers In-App Purchases. If none, state this and explain any centre subscription, external fees or paid access. Explain whether the payment timing selection simply records when a consultation fee is due. If IAP is offered, list products, prices and steps to access them.]
+
+Thank you,
+[Name, role and review contact]

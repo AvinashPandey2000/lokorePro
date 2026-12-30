@@ -26,6 +26,7 @@ import { useIsOnline } from '@/hooks/useIsOnline';
 import { iconSize } from '@/theme';
 import { birthDateLabel } from '@/utils/dateOfBirth';
 import { slotLabel } from '@/utils/dateTime';
+import { saveFeedback } from '@/utils/haptics';
 
 import { associationRights, validAbsence, validPeriod } from '../api/associationService';
 import type {
@@ -135,7 +136,7 @@ function Editor({
           ? { kind: 'updatePeriod', previous, input: draft }
           : { kind: 'createPeriod', input: draft }
         : { kind: 'saveAbsence', id: entry?.id, input: draft },
-      { onSuccess: onClose },
+      saveFeedback(onClose),
     );
   };
   const dates = (
@@ -272,7 +273,7 @@ function CalendarEntries({ scope, editable, hours }: PanelProps & { hours: boole
   return (
     <>
       {editable ? <Button iconLeft={hours ? 'calendarPlus' : 'calendarMinus'} title={add} onPress={() => setForm('new')} /> : null}
-      <QueryState query={query}>
+      <QueryState query={query} layout="schedule">
         {rows =>
           rows.length ? (
             [...rows]
@@ -416,7 +417,7 @@ function CalendarEntries({ scope, editable, hours }: PanelProps & { hours: boole
             onPress={() =>
               change.mutate(
                 { kind: hours ? 'deletePeriod' : 'deleteAbsence', id: deleting.id },
-                { onSuccess: () => setDeleting(null) },
+                saveFeedback(() => setDeleting(null)),
               )
             }
           />
@@ -438,7 +439,7 @@ function Services({ scope, editable }: PanelProps) {
   return (
     <>
       <ChangeError change={change} />
-      <QueryState query={services}>
+      <QueryState query={services} layout="choices">
         {rows => {
           const available = editable ? rows : rows.filter(row => row.assigned);
           const labelFor = (row: (typeof rows)[number]) =>
@@ -552,7 +553,7 @@ export function AssociationRights({ scope }: { scope: Scope }) {
     if (draft[key] !== undefined && draft[key] !== rights.data?.[key]) changes[key] = draft[key];
   const dirty = Object.keys(changes).length > 0;
   return (
-    <QueryState query={rights}>
+    <QueryState query={rights} layout="schedule">
       {data => (
         <View style={styles.compact}>
           <ThemedText variant="title">{pick(['Autorisations', 'Permissions'])}</ThemedText>
@@ -580,7 +581,7 @@ export function AssociationRights({ scope }: { scope: Scope }) {
             loading={change.isPending}
             onPress={() => {
               if (dirty && !change.isPending)
-                change.mutate({ kind: 'rights', changes }, { onSuccess: () => setDraft({}) });
+                change.mutate({ kind: 'rights', changes }, saveFeedback(() => setDraft({})));
             }}
           />
         </View>

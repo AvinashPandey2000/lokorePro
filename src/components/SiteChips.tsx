@@ -26,7 +26,6 @@ const useStyles = makeStyles((theme) => ({
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.border,
   },
-  label: { letterSpacing: 1 },
 }));
 
 /** Horizontally scrolling active-site selector under the header. */
@@ -34,7 +33,7 @@ export function SiteChips({ label, sites, activeIndex, onChange, style }: SiteCh
   const styles = useStyles();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={[styles.row, style]}>
-      <ThemedText variant="caption" weight="bold" color="textSubtle" style={styles.label}>
+      <ThemedText variant="caption" weight="bold" color="textSubtle">
         {label.toUpperCase()}
       </ThemedText>
       {sites.map((site, index) => (

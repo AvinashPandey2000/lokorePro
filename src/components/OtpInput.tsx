@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
-import { InputAccessoryView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { InputAccessoryView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Animated, {
   Easing,
   interpolate,
@@ -12,7 +12,9 @@ import Animated, {
 } from 'react-native-reanimated';
 import type { SharedValue } from 'react-native-reanimated';
 
-import { makeStyles, useTheme } from '@/theme';
+import { makeStyles, textScaling, useTheme } from '@/theme';
+
+import { AppText } from './AppText';
 
 // Animated one-time-code field. One hidden TextInput drives the visible cells,
 // so typing, deletion, paste and SMS autofill stay in sync. Each cell pops a
@@ -57,7 +59,7 @@ const runShake = (offset: SharedValue<number>): void => {
 };
 
 const useStyles = makeStyles((theme) => ({
-  pressable: { width: '100%' },
+  pressable: { minHeight: theme.control.iconButton, width: '100%' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -73,7 +75,6 @@ const useStyles = makeStyles((theme) => ({
     backgroundColor: theme.colors.surfaceMuted,
     borderRadius: theme.radius.sm,
   },
-  digit: { fontFamily: theme.typography.title.fontFamily, color: theme.colors.onBrand, textAlign: 'center' },
   hiddenInput: { position: 'absolute', width: 1, height: 1, opacity: 0 },
   accessoryBar: {
     alignItems: 'flex-end',
@@ -84,8 +85,6 @@ const useStyles = makeStyles((theme) => ({
     paddingVertical: theme.spacing.sm,
   },
   accessoryButton: { minHeight: theme.control.iconButton, justifyContent: 'center', paddingHorizontal: theme.spacing.md },
-  accessoryLabel: { fontFamily: theme.typography.title.fontFamily, fontSize: theme.typography.bodyLg.fontSize, color: theme.colors.primary },
-  accessoryDisabled: { color: theme.colors.textSubtle },
 }));
 
 function OtpCell({ digit, active, status, size }: { digit: string; active: boolean; status: OtpStatus; size: number }) {
@@ -131,9 +130,15 @@ function OtpCell({ digit, active, status, size }: { digit: string; active: boole
         <LinearGradient colors={gradient} start={GRADIENT_START} end={GRADIENT_END} style={StyleSheet.absoluteFill} />
       </Animated.View>
       <Animated.View style={digitStyle}>
-        <Text allowFontScaling={false} style={[styles.digit, { fontSize: size * 0.43 }]}>
+        <AppText
+          variant={size >= theme.control.iconButton ? 'h1' : 'h3'}
+          accessibilityRole="text"
+          align="center"
+          color="onBrand"
+          numberOfLines={1}
+        >
           {digit}
-        </Text>
+        </AppText>
       </Animated.View>
     </Animated.View>
   );
@@ -195,6 +200,7 @@ export const OtpInput = forwardRef<OtpInputRef, OtpInputProps>(function OtpInput
         ))}
       </Animated.View>
       <TextInput
+        {...textScaling}
         ref={inputRef}
         style={styles.hiddenInput}
         value={code}
@@ -224,7 +230,9 @@ export const OtpInput = forwardRef<OtpInputRef, OtpInputProps>(function OtpInput
               accessibilityState={{ disabled: !complete }}
               style={styles.accessoryButton}
             >
-              <Text style={[styles.accessoryLabel, !complete && styles.accessoryDisabled]}>{submitLabel}</Text>
+              <AppText variant="bodyMedium" color={complete ? 'primary' : 'textSubtle'}>
+                {submitLabel}
+              </AppText>
             </Pressable>
           </View>
         </InputAccessoryView>

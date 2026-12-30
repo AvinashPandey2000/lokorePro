@@ -4,6 +4,7 @@ import type { LayoutChangeEvent, StyleProp, ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { makeStyles, useTheme } from '@/theme';
+import { hapticSelection } from '@/utils/haptics';
 
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
@@ -100,7 +101,10 @@ export function Segmented<K extends string>({
         return (
           <Pressable
             key={option.key}
-            onPress={() => onChange(option.key)}
+            onPress={() => {
+              if (!active) void hapticSelection();
+              onChange(option.key);
+            }}
             accessibilityRole="tab"
             accessibilityLabel={option.label}
             accessibilityState={{ selected: active }}
@@ -108,7 +112,7 @@ export function Segmented<K extends string>({
             style={[styles.item, stacked && styles.stacked, active && !measured && styles.active]}
           >
             {lg && option.icon ? <Icon name={option.icon} size={size === 'responsive' ? theme.iconSize.md : 18} color={color} /> : null}
-            <ThemedText variant={stacked ? 'label' : 'body'} weight="semibold" color={color} style={styles.label} align="center">
+            <ThemedText variant={stacked ? 'subtext' : 'body'} weight="semibold" color={color} style={styles.label} align="center">
               {option.label}
             </ThemedText>
           </Pressable>

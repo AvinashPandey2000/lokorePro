@@ -1,8 +1,8 @@
 import { createContext, useContext, useMemo } from 'react';
 import type { ReactNode } from 'react';
-import { StyleSheet, useColorScheme } from 'react-native';
+import { StyleSheet, useColorScheme, useWindowDimensions } from 'react-native';
 
-import { darkTheme, lightTheme } from './tokens';
+import { createTheme, lightTheme } from './tokens';
 import type { Theme } from './tokens';
 
 const ThemeContext = createContext<Theme>(lightTheme);
@@ -16,11 +16,10 @@ interface ThemeProviderProps {
 export function ThemeProvider({ children, scheme }: ThemeProviderProps) {
   const system = useColorScheme();
   const resolved = scheme ?? (system === 'dark' ? 'dark' : 'light');
-  return (
-    <ThemeContext.Provider value={resolved === 'dark' ? darkTheme : lightTheme}>
-      {children}
-    </ThemeContext.Provider>
-  );
+  const { width, height } = useWindowDimensions();
+  const shortSide = Math.min(width, height);
+  const theme = useMemo(() => createTheme(resolved, shortSide), [resolved, shortSide]);
+  return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
 }
 
 /** The active theme. Every screen and component reads colours through this. */

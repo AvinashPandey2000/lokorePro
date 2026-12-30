@@ -38,6 +38,7 @@ export interface Visit extends Timing {
   centerId: string;
   patientId: string;
   patientName: string;
+  patientDateOfBirth?: string;
   familyMemberName?: string | null;
   familyMemberId?: string | null;
   status: Status;
@@ -105,6 +106,7 @@ export function parseVisit(raw: unknown, center: string): Visit {
     durationMinutes: count(r.durationMinutes),
     consultationMode: r.consultationMode,
     patientName: text(r.patientName) ? r.patientName : '—',
+    patientDateOfBirth: text(r.patientDateOfBirth) ? r.patientDateOfBirth.slice(0, 10) : undefined,
     notes: optionalText(r.notes),
     paymentTiming: r.paymentTiming === 'pre' || r.paymentTiming === 'post' ? r.paymentTiming : null,
     reference: text(r.reference) ? r.reference : '',
@@ -132,6 +134,7 @@ export interface CenterPatient {
   id: string;
   name: string;
   phone: string;
+  dateOfBirth?: string;
 }
 /** The centre directory. The API restricts it to the centre's own administrator. */
 export async function searchCenterPatients(
@@ -147,7 +150,12 @@ function parseCenterPatient(item: unknown, center: string): CenterPatient {
   const row = record(item);
   if (!uuid(row.id) || row.centerId !== center) return invalid();
   const name = [optionalText(row.firstName), optionalText(row.lastName)].filter(Boolean).join(' ');
-  return { id: row.id, name: optionalText(row.fullName) || name || '—', phone: optionalText(row.phoneE164) };
+  return {
+    id: row.id,
+    name: optionalText(row.fullName) || name || '—',
+    phone: optionalText(row.phoneE164),
+    dateOfBirth: text(row.dateOfBirth) ? row.dateOfBirth.slice(0, 10) : undefined,
+  };
 }
 
 export async function getPatientPage(

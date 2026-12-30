@@ -53,7 +53,7 @@ function MockCentersScreen() {
       <ThemedText variant="label" weight="regular" color="textMuted">
         {t('centers.intro')}
       </ThemedText>
-      <QueryState query={centers}>
+      <QueryState query={centers} layout="choices">
         {(data) => (
           <FluidGrid phoneCols={1} tabletCols={2}>
             {data.map((center, index) => {

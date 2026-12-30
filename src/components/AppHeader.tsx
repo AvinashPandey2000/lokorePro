@@ -1,6 +1,9 @@
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { TABLET_CONTENT_MAX } from '@/constants/layout';
 import { useIncreaseCount } from '@/hooks/useIncreaseCount';
 import { iconSize, makeStyles } from '@/theme';
 
@@ -22,20 +25,36 @@ export interface AppHeaderProps {
   style?: StyleProp<ViewStyle>;
 }
 
-const useStyles = makeStyles((theme) => ({
+const useStyles = makeStyles(theme => ({
+  band: {
+    backgroundColor: theme.dark ? theme.colors.brandDeep : theme.colors.primary,
+    borderBottomLeftRadius: theme.radius.lg,
+    borderBottomRightRadius: theme.radius.lg,
+  },
   bar: {
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: TABLET_CONTENT_MAX,
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.lg,
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.sm,
   },
   titleWrap: { flex: 1, minWidth: 0, gap: theme.spacing.xs },
-  // Single-title screens (no slot on the left) keep the content inset.
-  titleInset: { paddingLeft: theme.spacing.sm },
-  iconButton: { borderRadius: theme.radius.pill },
+  spacer: { width: theme.control.iconButton },
+  iconButton: { borderRadius: theme.radius.pill, backgroundColor: theme.colors.onBrandSurface },
 }));
+
+export function HeaderBand({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const styles = useStyles();
+  return (
+    <SafeAreaView testID="shell-header" style={styles.band} edges={['top', 'left', 'right']}>
+      <View style={[styles.bar, style]}>{children}</View>
+    </SafeAreaView>
+  );
+}
 
 /** The app shell's top bar. */
 export function AppHeader({
@@ -53,12 +72,12 @@ export function AppHeader({
   const styles = useStyles();
   const newNotifications = useIncreaseCount(unread);
   return (
-    <View style={[styles.bar, style]}>
+    <HeaderBand style={style}>
       {onBack ? (
         <IconButton
           icon="chevronLeft"
           variant="plain"
-          color="text"
+          color="onBrand"
           glyphSize={iconSize.xl}
           style={styles.iconButton}
           accessibilityLabel={backLabel}
@@ -67,20 +86,27 @@ export function AppHeader({
       ) : onMenu ? (
         <IconButton
           icon="menu"
-          variant="outlined"
-          color="primaryStrong"
+          variant="plain"
+          color="onBrand"
           glyphSize={iconSize.lg}
           style={styles.iconButton}
           accessibilityLabel={menuLabel}
           onPress={onMenu}
         />
-      ) : null}
-      <View style={[styles.titleWrap, !onBack && !onMenu && styles.titleInset]}>
-        <ThemedText variant="h2" accessibilityRole="header" maxFontSizeMultiplier={1.4}>
+      ) : (
+        <View style={styles.spacer} />
+      )}
+      <View style={styles.titleWrap}>
+        <ThemedText
+          variant="h1"
+          align="center"
+          color="onBrand"
+          accessibilityRole="header"
+        >
           {title}
         </ThemedText>
         {subtitle ? (
-          <ThemedText variant="caption" color="textMuted" maxFontSizeMultiplier={1.6}>
+          <ThemedText variant="caption" align="center" color="onBrand">
             {subtitle}
           </ThemedText>
         ) : null}
@@ -88,8 +114,8 @@ export function AppHeader({
       {onBell ? (
         <IconButton
           icon="bell"
-          variant="outlined"
-          color="primaryStrong"
+          variant="plain"
+          color="onBrand"
           glyphSize={iconSize.lg}
           style={styles.iconButton}
           accessibilityLabel={unread > 0 ? `${bellLabel} (${unread})` : bellLabel}
@@ -98,7 +124,9 @@ export function AppHeader({
           animation="ring"
           animationTrigger={newNotifications}
         />
-      ) : null}
-    </View>
+      ) : (
+        <View style={styles.spacer} />
+      )}
+    </HeaderBand>
   );
 }

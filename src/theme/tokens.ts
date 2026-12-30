@@ -1,11 +1,9 @@
+import { Platform } from 'react-native';
 import type { TextStyle, ViewStyle } from 'react-native';
+import { moderateScale, scale } from 'react-native-size-matters';
 
 import { ACTIVE_COUNTRY, COUNTRY_PALETTES } from './palettes';
 import type { ColorPalette } from './palettes';
-
-// Scale half of the design system (DESIGN_RULES §2). Values are plain numbers:
-// no module-load `Dimensions` scaling — layouts adapt through flexbox and
-// `useWindowDimensions` instead.
 
 export const spacing = {
   none: 0,
@@ -13,16 +11,19 @@ export const spacing = {
   sm: 8,
   md: 12,
   lg: 16,
-  xl: 24,
-  xxl: 32,
+  xl: 20,
+  '2xl': 24,
+  '3xl': 32,
+  xxl: 32, // Legacy name for 3xl.
 } as const;
 
 export const radius = {
   sm: 8,
   md: 12,
-  lg: 20,
-  xl: 28,
-  pill: 999,
+  lg: 16,
+  xl: 24,
+  full: 9999,
+  pill: 9999,
 } as const;
 
 export const fontFamily = {
@@ -33,23 +34,59 @@ export const fontFamily = {
   extrabold: 'Commissioner-ExtraBold',
 } as const;
 
-type TypeRole = Required<Pick<TextStyle, 'fontFamily' | 'fontSize' | 'lineHeight'>>;
+export const textScaling = { allowFontScaling: true, maxFontSizeMultiplier: 1.2 } as const;
 
-// Healthcare reading scale (DESIGN_RULES §2): nothing that carries medical or
-// appointment information goes below 12; body copy sits at ~1.45 line height
-// so long French strings (accents, "œ", "ç") never clip.
-export const typography = {
-  h1: { fontFamily: fontFamily.bold, fontSize: 26, lineHeight: 32 },
-  h2: { fontFamily: fontFamily.bold, fontSize: 20, lineHeight: 26 },
-  title: { fontFamily: fontFamily.semibold, fontSize: 17, lineHeight: 24 },
-  bodyLg: { fontFamily: fontFamily.medium, fontSize: 16, lineHeight: 24 },
-  body: { fontFamily: fontFamily.regular, fontSize: 15, lineHeight: 22 },
-  label: { fontFamily: fontFamily.medium, fontSize: 13, lineHeight: 18 },
-  caption: { fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 17 },
-  /** Floating tab bar labels only — the one place 11pt is allowed. */
-  tab: { fontFamily: fontFamily.medium, fontSize: 11, lineHeight: 14 },
-} as const satisfies Record<string, TypeRole>;
+const weights = {
+  regular: '400', medium: '500', semibold: '600', bold: '700', extrabold: '800',
+} as const;
 
+export function fontFace(weight: keyof typeof fontFamily): Pick<TextStyle, 'fontFamily' | 'fontWeight'> {
+  // Android bundles one asset per weight. Asking for bold again looks for a missing _bold.ttf.
+  return { fontFamily: fontFamily[weight], fontWeight: Platform.OS === 'android' ? 'normal' : weights[weight] };
+}
+
+const guideline = 350;
+const initialShortSide = scale(guideline);
+const factor = 0.3;
+
+export function createTypography(shortSide = initialShortSide) {
+  // size-matters captures the initial window. Apply only the resize delta for
+  // split view and cap growth at a large phone so tablet copy stays compact.
+  const width = Math.max(320, Math.min(shortSide, 440));
+  const resizeDelta = (width - initialShortSide) / guideline * factor;
+  function role(size: number, height: number, weight: keyof typeof fontFamily, letterSpacing = 0) {
+    const scaled = moderateScale(size, factor) + size * resizeDelta;
+    const fontSize = Math.max(size === 11 ? 11 : 12, Math.round(scaled * 100) / 100);
+    return {
+      ...fontFace(weight),
+      fontSize,
+      lineHeight: height,
+      letterSpacing,
+    };
+  }
+
+  const h3 = role(15, 20, 'semibold');
+  const bodyMedium = role(14, 20, 'medium');
+  const micro = role(11, 14, 'medium');
+  return {
+    display: role(24, 30, 'bold', -0.4),
+    h1: role(20, 26, 'bold', -0.3),
+    h2: role(17, 22, 'semibold', -0.2),
+    h3,
+    body: role(14, 20, 'regular'),
+    bodyMedium,
+    subtext: role(12, 16, 'medium'),
+    caption: role(12, 16, 'regular'),
+    micro,
+    // Existing callers share the same roles without duplicating measurements.
+    title: h3,
+    bodyLg: bodyMedium,
+    label: bodyMedium,
+    tab: micro,
+  };
+}
+
+export const typography = createTypography();
 export type TypographyRole = keyof typeof typography;
 
 /** Icon sizes. Inline-with-caption icons use `sm`, list/field icons `md`, tab and hero icons `lg`. */
@@ -81,8 +118,9 @@ export const motion = {
   staggerMax: 6,
   /** Pixels an entering card travels upward. */
   enterOffset: 10,
-  pressScale: { button: 0.97, card: 0.985, chip: 0.95, icon: 0.9 },
+  pressScale: { tactile: 0.96, button: 0.97, card: 0.985, chip: 0.95, icon: 0.9 },
   spring: {
+    tactile: { damping: 15, stiffness: 300 },
     press: { damping: 18, stiffness: 420, mass: 0.6 },
     settle: { damping: 20, stiffness: 220, mass: 0.8 },
     pop: { damping: 9, stiffness: 320, mass: 0.6 },
@@ -91,11 +129,11 @@ export const motion = {
 
 /** Standard control sizes (DESIGN_RULES §5). */
 export const control = {
-  buttonHeight: 50,
+  buttonHeight: 48,
   buttonHeightCompact: 44,
   inputHeight: 48,
   borderWidth: 1.5,
-  inputPadding: 14,
+  inputPadding: spacing.md,
   iconButton: 44,
 } as const;
 
@@ -139,7 +177,7 @@ const makeShadows = (colors: ColorPalette, dark: boolean) =>
 
 export type ColorScheme = 'light' | 'dark';
 
-export const createTheme = (scheme: ColorScheme) => {
+export const createTheme = (scheme: ColorScheme, shortSide?: number) => {
   const colors = COUNTRY_PALETTES[ACTIVE_COUNTRY][scheme];
   return {
     scheme,
@@ -147,7 +185,7 @@ export const createTheme = (scheme: ColorScheme) => {
     colors,
     spacing,
     radius,
-    typography,
+    typography: shortSide === undefined ? typography : createTypography(shortSide),
     control,
     opacity,
     iconSize,

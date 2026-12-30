@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { View } from 'react-native';
 
+import { SkeletonList } from '@/components/Skeleton';
 import { GlassSurface } from '@/components/GlassSurface';
 import { PressableScale } from '@/components/PressableScale';
 import { Icon } from '@/components/Icon';
@@ -11,11 +12,14 @@ import { ThemedText } from '@/components/ThemedText';
 import { useLocale } from '@/core/i18n/useLocale';
 import type { Center } from '@/features/appointments/api/providerService';
 import { iconSize, makeStyles } from '@/theme';
+import { hapticSelection } from '@/utils/haptics';
 
 import { useActiveCenter } from '../portalHooks';
 
 interface Props {
+  trailing?: ReactNode;
   compact?: boolean;
+  agenda?: boolean;
   pinned?: boolean;
   active: Center;
   centers: readonly Center[];
@@ -26,16 +30,32 @@ const useStyles = makeStyles(theme => ({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.spacing.md,
-    padding: theme.spacing.md,
     borderRadius: theme.radius.lg,
     overflow: 'hidden',
+  },
+  homeSelector: {
+    flexDirection: 'column', alignItems: 'stretch', gap: theme.spacing.none,
+    // Align the caption with the refresh glyph without reserving the whole touch target below it.
+    paddingTop: theme.spacing.md, paddingBottom: theme.spacing.sm,
+  },
+  homeLabels: { flex: 1, minWidth: 0, flexWrap: 'nowrap' },
+  homeLabel: { flexShrink: 1 },
+  homeHeading: {
+    flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs,
+    paddingRight: theme.control.iconButton, minHeight: theme.iconSize.md,
+  },
+  refresh: { position: 'absolute', top: 0, right: theme.spacing.sm },
+  selector: {
+    flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center',
+    gap: theme.spacing.md, padding: theme.spacing.md, minHeight: theme.control.iconButton,
   },
   solid: {
     backgroundColor: theme.colors.card,
     borderColor: theme.colors.borderStrong,
     borderWidth: 1,
   },
+  agenda: { padding: theme.spacing.sm, gap: theme.spacing.sm },
+  agendaDetails: { gap: 0 },
   pinned: {
     paddingVertical: theme.spacing.sm,
   },
@@ -50,45 +70,56 @@ const useStyles = makeStyles(theme => ({
 
 export function DrawerCenter() {
   const { active, centers, select } = useActiveCenter();
+  if (centers.isPending) return <SkeletonList layout="field" />;
   return active && centers.data && !centers.isError ? (
     <CenterSwitcher compact active={active} centers={centers.data} select={select} />
   ) : null;
 }
 
-export function CenterSwitcher({ active, centers, select, pinned = false, compact = false }: Props) {
+export function CenterSwitcher({ active, centers, select, pinned = false, compact = false, agenda = false, trailing }: Props) {
   const { pick, t } = useLocale();
   const styles = useStyles();
   const [open, setOpen] = useState(false);
   const multiple = centers.length > 1;
+  const home = trailing != null;
   const label = pick(['Centre actif', 'Active center']);
   const close = () => setOpen(false);
-  const content = (
-    <>
-      <IconTile icon="medicalHome" tone="info" />
-      <View style={styles.details}>
-        <View style={styles.heading}>
-          <ThemedText variant="label" color="textMuted">{label}</ThemedText>
-          {multiple ? (
-            <View style={styles.action}>
-              <ThemedText variant="label" weight="semibold" color="primaryStrong">
-                {pick(['Changer', 'Switch'])}
-              </ThemedText>
-              <Icon name="chevronDown" color="primaryStrong" size={iconSize.sm} />
-            </View>
-          ) : null}
+  const heading = (
+    <View style={[styles.heading, home && styles.homeLabels]}>
+      <ThemedText variant={agenda || home ? 'caption' : 'label'} color="textMuted" style={home && styles.homeLabel}>
+        {label}
+      </ThemedText>
+      {multiple ? (
+        <View style={styles.action}>
+          <ThemedText variant={home ? 'subtext' : 'label'} weight="semibold" color="primaryStrong">
+            {pick(['Changer', 'Switch'])}
+          </ThemedText>
+          <Icon name="chevronDown" color="primaryStrong" size={iconSize.sm} />
         </View>
-        <ThemedText variant={compact ? 'label' : pinned ? 'body' : 'title'} weight="semibold" accessibilityLiveRegion="polite">{active.centerName}</ThemedText>
+      ) : null}
+    </View>
+  );
+  const name = (
+    <ThemedText variant={agenda || compact || home ? 'label' : 'title'} weight="semibold" accessibilityLiveRegion="polite">
+      {active.centerName}
+    </ThemedText>
+  );
+  const content = home ? (
+    <>
+      <View style={styles.homeHeading} testID="home-center-heading">
+        <Icon name="medicalHome" color="primaryStrong" size={iconSize.sm} />
+        {heading}
       </View>
+      {name}
+    </>
+  ) : (
+    <>
+      <IconTile icon="medicalHome" tone="info" size={agenda ? iconSize.xl : undefined} />
+      <View style={[styles.details, agenda && styles.agendaDetails]}>{heading}{name}</View>
     </>
   );
-  const surface = pinned ? (
-    <GlassSurface style={[styles.card, styles.pinned]} testID="home-centre">
-      {content}
-    </GlassSurface>
-  ) : (
-    <View style={[styles.card, styles.solid, compact && styles.pinned]}>{content}</View>
-  );
-  return (
+  const selectorStyle = [styles.selector, agenda && styles.agenda, (pinned || compact) && styles.pinned, home && styles.homeSelector];
+  const row = (
     <>
       {multiple ? (
         <PressableScale
@@ -97,11 +128,21 @@ export function CenterSwitcher({ active, centers, select, pinned = false, compac
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
           onPress={() => setOpen(true)}
-          style={({ pressed }) => pressed && styles.pressed}
+          style={({ pressed }) => [selectorStyle, pressed && styles.pressed]}
         >
-          {surface}
+          {content}
         </PressableScale>
-      ) : surface}
+      ) : <View style={selectorStyle}>{content}</View>}
+      {home ? <View style={styles.refresh}>{trailing}</View> : null}
+    </>
+  );
+  return (
+    <>
+      {pinned ? (
+        <GlassSurface style={styles.card} testID="home-centre">{row}</GlassSurface>
+      ) : (
+        <View testID="center-card" style={[styles.card, styles.solid]}>{row}</View>
+      )}
       {multiple && open ? (
         <Sheet visible listBody onClose={close} closeLabel={t('common.close')}
           title={t('mobile.titleCenters') + ' (' + centers.length + ')'}>
@@ -114,7 +155,10 @@ export function CenterSwitcher({ active, centers, select, pinned = false, compac
             searchable={centers.length > 5}
             isSelected={id => id === active.centerId}
             onToggle={id => {
-              if (id !== active.centerId) select(id);
+              if (id !== active.centerId) {
+                void hapticSelection();
+                select(id);
+              }
               close();
             }}
           />

@@ -35,7 +35,7 @@ const useStyles = makeStyles((theme) => ({
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.md,
   },
-  body: { flex: 1, gap: 2 },
+  body: { flex: 1, gap: theme.spacing.xs },
 }));
 
 /** Form-level or screen-level message (DESIGN_RULES §6–7). Icon + text, never colour alone. */

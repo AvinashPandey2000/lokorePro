@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native';
 import * as RN from 'react-native';
 
@@ -31,23 +32,22 @@ jest.mock('expo-router', () => ({
     centerId: '11111111-1111-4111-8111-111111111111',
   }),
 }));
-jest.mock('@/components/shell/AppShellScreen', () => ({
-  AppShellScreen: ({
-    children,
-    chrome,
-    footer,
-  }: {
-    children: React.ReactNode;
-    chrome?: React.ReactNode;
-    footer?: React.ReactNode;
-  }) => (
-    <>
-      {chrome}
-      {children}
-      {footer}
-    </>
-  ),
-}));
+jest.mock('@/components/shell/AppShellScreen', () => {
+  const { Button } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    AppShellScreen: ({
+      children, chrome, footer, floatingAction, onBack,
+    }: import('@/components/shell/AppShellScreen').AppShellScreenProps) => (
+      <>
+        {onBack ? <Button title="Header back" onPress={onBack} /> : null}
+        {chrome}
+        {children}
+        {footer}
+        {floatingAction}
+      </>
+    ),
+  };
+});
 
 const centerId = '11111111-1111-4111-8111-111111111111';
 const associationId = '22222222-2222-4222-8222-222222222222';
@@ -170,7 +170,7 @@ it.each([320, 430, 1024])(
       autoApproveBookings: true,
     });
     await page.rerender(<ProviderAgenda />);
-    expect(await screen.findByText('Book visit')).toBeTruthy();
+    expect(await screen.findByText('Book an appointment')).toBeTruthy();
     expect(get).toHaveBeenCalledWith(
       prefix + '/centers/' + secondId + '/appointments',
       expect.anything(),
@@ -181,6 +181,21 @@ it.each([320, 430, 1024])(
     expect(context.store.getState().session.selectedCenterId).toBeNull();
   },
 );
+it('keeps prescriptions navigable without a booking action before and after selecting a centre', async () => {
+  get.mockResolvedValueOnce([]);
+  const router = jest.requireMock('expo-router').router;
+  await render(<ProviderAgenda prescriptions />, { wrapper: makeWrapper(createTestContext()) });
+  expect(await screen.findByText('No active centers')).toBeOnTheScreen();
+  expect(screen.queryByTestId('book-visit-fab')).toBeNull();
+  await fireEvent.press(screen.getByText('Header back'));
+  expect(router.back).toHaveBeenCalledTimes(1);
+  await fireEvent.press(screen.getByText('Try again'));
+  expect(await screen.findByText('Test Patient')).toBeOnTheScreen();
+  expect(screen.queryByTestId('book-visit-fab')).toBeNull();
+  await fireEvent.press(screen.getByText('Header back'));
+  expect(router.back).toHaveBeenCalledTimes(2);
+});
+
 it('loads the completed visit list, prescription and history and patches changed fields after review', async () => {
   const page = await render(<ProviderAgenda prescriptions />, { wrapper: makeWrapper(createTestContext()) });
   expect(await screen.findByText('Test Patient')).toBeTruthy();
@@ -219,7 +234,7 @@ it('creates only after 404, review and a named medication', async () => {
     return rx;
   });
   await render(<ProviderDetail />, { wrapper: makeWrapper(createTestContext()) });
-  await fireEvent.press(await screen.findByText('Write a prescription'));
+  await fireEvent.press(await screen.findByText('Write prescription'));
   expect(screen.getByRole('button', { name: 'Review prescription' })).toBeDisabled();
   await fireEvent.changeText(screen.getByLabelText('Medication 1'), 'Test item');
   await fireEvent.press(screen.getByText('Add medication'));
@@ -382,9 +397,13 @@ it('keeps edits on rejection, retries and preserves untouched settings on a part
   patch.mockRejectedValueOnce(new Error('denied')).mockResolvedValueOnce({ rights: { canPrescribe: false } });
   await fireEvent.press(screen.getByText('Save changes'));
   expect(await screen.findByText(/Could not save/)).toBeOnTheScreen();
+  expect(Haptics.selectionAsync).toHaveBeenCalledTimes(3);
+  expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Error);
   expect(screen.getByRole('switch', { name: 'Write prescriptions', checked: false })).toBeOnTheScreen();
   await fireEvent.press(screen.getByText('Save changes'));
   expect(await screen.findByText('Settings saved')).toBeOnTheScreen();
+  expect(Haptics.notificationAsync).toHaveBeenCalledTimes(2);
+  expect(Haptics.notificationAsync).toHaveBeenLastCalledWith(Haptics.NotificationFeedbackType.Success);
   expect(screen.getByRole('switch', { name: 'Book appointments', checked: true })).toBeOnTheScreen();
   expect(screen.queryByText('Save changes')).toBeNull();
 });

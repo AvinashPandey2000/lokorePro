@@ -22,7 +22,7 @@ export interface ScreenContainerProps {
   edges?: readonly Edge[];
   /** Tablet column width: `app` (720) for app screens, `form` (468) for auth forms. */
   maxWidth?: 'app' | 'form' | 'none';
-  /** Apply the standard screen padding (24). */
+  /** Apply the standard screen padding (20). */
   padded?: boolean;
   contentContainerStyle?: StyleProp<ViewStyle>;
   /** Root (safe-area) style, e.g. a background matching full-bleed content. */
@@ -67,7 +67,7 @@ export function ScreenContainer({
   ];
 
   return (
-    <SafeAreaView style={[styles.root, style]}edges={edges} testID={testID}>
+    <SafeAreaView style={[styles.root, style]} edges={edges} testID={testID}>
       {scrollable ? (
         <KeyboardAwareScrollView
           style={styles.fill}

@@ -4,6 +4,7 @@ import type { Href } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { SkeletonList } from '@/components/Skeleton';
 import { Avatar } from '@/components/Avatar';
 import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
@@ -24,6 +25,7 @@ import { useProviderIdentity } from '@/features/provider/hooks';
 import { LEGACY_ROWS, menuBadge, MORE_GROUPS } from '@/features/provider/menu';
 import { useSession } from '@/features/session/useSession';
 import { avatarSize, makeStyles } from '@/theme';
+import { hapticLight } from '@/utils/haptics';
 
 const LEGACY_HREFS: Record<string, Href> = {
   LegacyHome: '/legacy/home',
@@ -58,7 +60,7 @@ export default function MoreScreen() {
   const { t, pick } = useLocale();
   const { signOut } = useSession();
   const live = env.authMode === 'live';
-  const identity = useProviderIdentity().data;
+  const { data: identity, isPending: loadingIdentity } = useProviderIdentity();
   const { profession } = usePracticeLabels(usePortalProfile(live), false);
   const incoming = useInvitations().data?.incoming;
   const counts = { Notifications: useUnreadCount(), Invitations: live ? 0 : incoming?.length };
@@ -68,7 +70,10 @@ export default function MoreScreen() {
 
   const open = (target: string) => {
     const href = hrefForTarget(target) ?? LEGACY_HREFS[target];
-    if (href) router.push(href);
+    if (href) {
+      void hapticLight();
+      router.push(href);
+    }
   };
 
   return (
@@ -76,7 +81,10 @@ export default function MoreScreen() {
       <Card
         elevated
         style={styles.hero}
-        onPress={() => router.push('/profile')}
+        onPress={() => {
+          void hapticLight();
+          router.push('/profile');
+        }}
         accessibilityLabel={identity ? profile + ', ' + name : profile}
       >
         <Avatar name={name} initials={identity?.initials} size={avatarSize.lg} />
@@ -84,7 +92,7 @@ export default function MoreScreen() {
           <ThemedText variant="title" color="onBrand">
             {name}
           </ThemedText>
-          {identity ? (
+          {loadingIdentity ? <SkeletonList layout="line" /> : identity ? (
             <ThemedText variant="label" color="onBrandMuted">
               {[profession || pick(identity.specialty), identity.councilId].filter(Boolean).join(' · ')}
             </ThemedText>

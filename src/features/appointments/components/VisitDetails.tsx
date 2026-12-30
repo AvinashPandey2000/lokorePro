@@ -12,6 +12,7 @@ import { TextField } from '@/components/TextField';
 import { ThemedText } from '@/components/ThemedText';
 import { useLocale } from '@/core/i18n/useLocale';
 import { useIsOnline } from '@/hooks/useIsOnline';
+import { saveFeedback } from '@/utils/haptics';
 import type { Visit } from '../api/providerService';
 import { useSaveVisit } from '../providerHooks';
 import { paymentTimings, useVisitStyles } from './VisitFacts';
@@ -70,12 +71,14 @@ export function VisitDetails({ visit, editable }: { visit: Visit; editable: bool
             />
             <FluidGrid tabletCols={2}>
               <Button
+                paired
                 title={t('common.cancel')}
                 variant="secondary"
                 disabled={save.isPending}
                 onPress={() => setDraft(null)}
               />
               <Button
+                paired
                 title={t('common.save')}
                 iconLeft="check"
                 loading={save.isPending}
@@ -84,7 +87,7 @@ export function VisitDetails({ visit, editable }: { visit: Visit; editable: bool
                   if (dirty && !save.isPending)
                     save.mutate(
                       { kind: 'details', id: visit.id, changes },
-                      { onSuccess: () => setDraft(null) },
+                      saveFeedback(() => setDraft(null)),
                     );
                 }}
               />

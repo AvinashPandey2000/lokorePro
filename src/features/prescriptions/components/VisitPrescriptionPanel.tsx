@@ -12,6 +12,7 @@ import type { Center, Visit } from '@/features/appointments/api/providerService'
 import { useVisitStyles } from '@/features/appointments/components/VisitFacts';
 import { useRights } from '@/features/provider/portalHooks';
 import { useIsOnline } from '@/hooks/useIsOnline';
+import { saveFeedback } from '@/utils/haptics';
 import { validPrescription } from '../api/visitPrescription';
 import type { Medication, PrescriptionInput, VisitPrescription } from '../api/visitPrescription';
 import { useVisitPrescription } from '../visitHooks';
@@ -73,7 +74,7 @@ export function VisitPrescriptionPanel({ visit, center }: { visit: Visit; center
   return (
     <Card style={styles.group}>
       <ThemedText variant="title">{t('mobile.titleRx')}</ThemedText>
-      <QueryState query={prescription}>
+      <QueryState query={prescription} layout="details">
         {existing => (
           <>
             {!edit || !draft ? (
@@ -88,14 +89,14 @@ export function VisitPrescriptionPanel({ visit, center }: { visit: Visit; center
                     ])}
                   </ThemedText>
                 )}
-                <QueryState query={rights}>
+                <QueryState query={rights} layout="field">
                   {() =>
                     editable ? (
                       <Button
                         title={
                           existing
                             ? pick(['Modifier l’ordonnance', 'Edit prescription'])
-                            : t('mobile.writeRx')
+                            : pick(['Rédiger une ordonnance', 'Write prescription'])
                         }
                         onPress={() => {
                           save.reset();
@@ -220,7 +221,7 @@ export function VisitPrescriptionPanel({ visit, center }: { visit: Visit; center
                   onPress={() => {
                     if (!edit.review) setEdit({ ...edit, review: true });
                     else if (!save.isPending)
-                      save.mutate({ draft, previous: edit.previous }, { onSuccess: () => setEdit(null) });
+                      save.mutate({ draft, previous: edit.previous }, saveFeedback(() => setEdit(null)));
                   }}
                 />
                 <Button

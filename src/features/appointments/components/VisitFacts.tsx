@@ -9,7 +9,7 @@ import { ThemedText } from '@/components/ThemedText';
 import type { LocalePair } from '@/core/i18n';
 import { useLocale } from '@/core/i18n/useLocale';
 import { avatarSize, iconSize, makeStyles } from '@/theme';
-import { birthDateLabel, birthDateValue } from '@/utils/dateOfBirth';
+import { birthDateValue } from '@/utils/dateOfBirth';
 import { calendarParts, slotLabel } from '@/utils/dateTime';
 
 import type { Mode, Status, Visit } from '../api/providerService';
@@ -17,7 +17,7 @@ import { APPOINTMENT_STATUS } from '../model';
 
 export { slotLabel };
 
-export const today = () => birthDateValue(calendarParts(new Date()));
+export const today = (now = new Date()) => birthDateValue(calendarParts(now));
 export const modes: Record<Mode, LocalePair> = {
   f2f: ['En présentiel', 'In person'],
   tel: ['Téléconsultation', 'Teleconsultation'],
@@ -55,6 +55,18 @@ export const useVisitStyles = makeStyles(theme => ({
   patient: { backgroundColor: theme.colors.brandDeep, padding: theme.spacing.lg, gap: theme.spacing.lg },
   situation: { padding: theme.spacing.lg, gap: theme.spacing.md },
   controls: { gap: theme.spacing.md },
+  agenda: { paddingTop: theme.spacing.sm, gap: theme.spacing.sm },
+  refreshing: { width: theme.control.iconButton, height: theme.control.iconButton },
+  toolbar: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs },
+  filter: { width: '46%', maxWidth: 200 },
+  visitCard: { padding: theme.spacing.md, gap: theme.spacing.sm },
+  visitInfo: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.spacing.xs },
+  dateStrip: {
+    backgroundColor: theme.colors.primarySoft,
+    borderRadius: theme.radius.md,
+    padding: theme.spacing.sm,
+  },
+  bounded: { maxWidth: '100%' },
   divider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSubtle, paddingTop: theme.spacing.md },
   form: { width: '100%', maxWidth: 600, alignSelf: 'center', gap: theme.spacing.lg },
   compact: { gap: theme.spacing.sm },
@@ -69,6 +81,10 @@ export const useVisitStyles = makeStyles(theme => ({
   timeCard: { padding: theme.spacing.md },
   timeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
   timeBody: { gap: theme.spacing.xs, marginTop: theme.spacing.sm },
+  slotBadge: {backgroundColor:theme.colors.primarySoft,borderRadius:theme.radius.pill,paddingHorizontal:theme.spacing.sm,paddingVertical:theme.spacing.xs},
+  moreTimes: {alignSelf:'center'},
+  bookingSlot: { flexBasis: '22%', paddingHorizontal: theme.spacing.xs },
+  bookingTime: { backgroundColor: theme.colors.primarySoft, borderColor: theme.colors.infoBorder },
   timeSlot: { flexBasis: '31%', paddingHorizontal: theme.spacing.xs },
   timeWide: { flexBasis: '47%', paddingHorizontal: theme.spacing.xs },
   option: {
@@ -123,18 +139,17 @@ export function VisitFacts({
   const name =
     visit.familyMemberName ??
     (visit.familyMemberId ? pick(['Membre de la famille', 'Family member']) : visit.patientName);
-  const time = [birthDateLabel(visit.appointmentDate), visit.startTime, visit.durationMinutes + ' min'].join(
-    ' · ',
-  );
+  const { year, month, day } = calendarParts(visit.appointmentDate);
+  const calendarDate = new Date(year, month - 1, day);
+  const locale = pick(['fr-FR', 'en-GB']);
   const service = [visit.serviceName, pick(modes[visit.consultationMode])].filter(Boolean).join(' · ');
+  const date = calendarDate.toLocaleDateString(locale, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
   if (centerName) {
-    const { year, month, day } = calendarParts(visit.appointmentDate);
-    const date = new Date(year, month - 1, day).toLocaleDateString(pick(['fr-FR', 'en-GB']), {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
     return (
       <Card elevated padded={false} style={styles.overview}>
         <View style={styles.patient}>
@@ -180,47 +195,33 @@ export function VisitFacts({
       </Card>
     );
   }
+  const dateTime = date.replace(',', '') + ' · ' + visit.startTime;
+  const duration = visit.durationMinutes + ' min';
   return (
     <Card
       elevated
-      style={styles.controls}
+      style={styles.visitCard}
       onPress={onPress}
-      accessibilityLabel={
-        onPress
-          ? [name, time, pick(status.label), service, visit.reference].filter(Boolean).join(', ')
-          : undefined
-      }
+      accessibilityLabel={onPress ? [name, dateTime, duration, pick(status.label), service].join(', ') : undefined}
     >
-      <View style={styles.head}>
-        <View style={styles.wrap}>
-          <ThemedText variant="h2" color="primaryStrong">
-            {visit.startTime}
-          </ThemedText>
-          <ThemedText variant="label" color="textMuted">
-            {visit.durationMinutes + ' min'}
-          </ThemedText>
-        </View>
-        <Badge label={pick(status.label)} tone={status.tone} icon={status.icon} />
-      </View>
       <View style={styles.identity}>
         <Avatar name={name} size={onPress ? avatarSize.md : avatarSize.lg} tone="muted" />
         <View style={styles.flex}>
           <ThemedText variant="title">{name}</ThemedText>
-          <ThemedText variant="label" color="textMuted">
-            {service}
-          </ThemedText>
+          <View style={styles.visitInfo}>
+            <ThemedText variant="subtext" color="textMuted" style={styles.bounded}>
+              {service}
+            </ThemedText>
+            <Badge label={pick(status.label)} tone={status.tone} icon={status.icon} />
+          </View>
         </View>
         {onPress ? <Icon name="chevronRight" color="primaryStrong" size={iconSize.md} /> : null}
       </View>
-      <View style={[styles.head, styles.divider]}>
-        <MetaText icon="calendar" variant="label">
-          {birthDateLabel(visit.appointmentDate)}
+      <View style={[styles.head, styles.dateStrip]}>
+        <MetaText icon="calendar" variant="label" color="primaryStrong" style={styles.bounded}>
+          {dateTime}
         </MetaText>
-        {visit.reference ? (
-          <MetaText icon="idCard" variant="label">
-            {visit.reference}
-          </MetaText>
-        ) : null}
+        <MetaText icon="clock" color="textBody" iconColor="primaryStrong">{duration}</MetaText>
       </View>
     </Card>
   );

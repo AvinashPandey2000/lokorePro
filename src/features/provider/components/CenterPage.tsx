@@ -62,7 +62,7 @@ export function CenterPage({ title, scope, children, footer, extra }: Props) {
       footer={pinned ? footer : null}
     >
       {!pinned ? picker : null}
-      <QueryState query={centers}>{() => (active ? children : <CenterEmpty centers={centers} />)}</QueryState>
+      <QueryState query={centers} layout="details">{() => (active ? children : <CenterEmpty centers={centers} />)}</QueryState>
       {!pinned ? footer : null}
       {extra}
     </AppShellScreen>
